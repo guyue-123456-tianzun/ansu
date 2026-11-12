@@ -21,6 +21,27 @@ export const dormStatusLongText = (status?: string) => {
 export const alertLevelText = (level?: string) =>
   level === 'urgent' ? '紧急' : level === 'warn' ? '提醒' : '提示'
 
+/** 锁定剩余时间文案：用于管理大屏与学生端。 */
+export const lockRemainingText = (lockUntil?: string | null) => {
+  if (!lockUntil) return '等待管理员解锁'
+  const end = new Date(lockUntil).getTime()
+  if (Number.isNaN(end)) return '等待管理员解锁'
+  const diff = end - Date.now()
+  if (diff <= 0) return '即将自动解锁'
+  const totalMinutes = Math.ceil(diff / 60000)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  return hours > 0 ? `${hours} 小时 ${minutes} 分后自动解锁` : `${minutes} 分钟后自动解锁`
+}
+
+/** 锁定时钟：21:15 这类短格式。 */
+export const lockUntilClock = (lockUntil?: string | null) => {
+  if (!lockUntil) return ''
+  const date = new Date(lockUntil)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
 export const alertStatusText = (status?: string) => {
   const map: Record<string, string> = {
     open: '待通知',

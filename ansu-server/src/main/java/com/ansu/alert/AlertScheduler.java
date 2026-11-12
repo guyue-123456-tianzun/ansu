@@ -9,14 +9,22 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.ansu.common.TimeUtil;
+import com.ansu.dorm.DormLockService;
 
 @Component
 public class AlertScheduler {
 
     private final JdbcTemplate jdbc;
+    private final DormLockService lockService;
 
-    public AlertScheduler(JdbcTemplate jdbc) {
+    public AlertScheduler(JdbcTemplate jdbc, DormLockService lockService) {
         this.jdbc = jdbc;
+        this.lockService = lockService;
+    }
+
+    @Scheduled(fixedDelay = 5000)
+    public void expireLocks() {
+        lockService.expireLocks(LocalDateTime.now(TimeUtil.ZONE));
     }
 
     @Scheduled(fixedDelay = 500)
@@ -42,26 +50,11 @@ public class AlertScheduler {
                 continue;
             }
 
-            Integer before = jdbc.queryForObject(
-                    "SELECT credit_score FROM dorm WHERE id = ?", Integer.class, dormId);
-            int creditBefore = before == null ? 100 : before;
-            int creditAfter = Math.max(0, Math.min(100, creditBefore - 8));
-
-            jdbc.update("""
-                    UPDATE dorm
-                    SET status = 'cut_off', violation_count = violation_count + 1,
-                        last_violation_at = ?, credit_score = ?, updated_at = ?
-                    WHERE id = ?
-                    """, now, creditAfter, now, dormId);
+            // 24h 滚动窗口计分；第 3 次起转 locked 并写 lock_until（扣分与锁定都在这里）
+            DormLockService.ViolationResult result = lockService.applyViolation(dormId, alertId, now);
 
             jdbc.update("UPDATE alert_log SET status = 'resolved', resolved_at = ? WHERE id = ?",
                     now, alertId);
-
-            jdbc.update("""
-                    INSERT IGNORE INTO credit_ledger
-                    (dorm_id, delta, reason, ref_type, ref_id, balance_after, idempotency_key)
-                    VALUES (?, -8, 'violation', 'alert', ?, ?, ?)
-                    """, dormId, alertId, creditAfter, "violation:" + alertId);
 
             jdbc.update("""
                     INSERT IGNORE INTO action_log
@@ -69,17 +62,19 @@ public class AlertScheduler {
                     VALUES ('alert', ?, 'cut_off', 'system', ?, '{}', ?, ?)
                     """, alertId, now, "cut-" + alertId, "cut:" + alertId);
 
-            List<Long> users = jdbc.query(
-                    "SELECT id FROM user_account WHERE dorm_id = ? AND role = 'student' LIMIT 1",
-                    (rs, rowNum) -> rs.getLong(1), dormId);
-            if (!users.isEmpty()) {
-                long userId = users.get(0);
-                jdbc.update("""
-                        INSERT IGNORE INTO notification
-                        (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                        VALUES (?, 'alert', ?, ?, 'alert', ?, 'sent', ?)
-                        """, userId, "已模拟分闸", dormId + " 宿舍未在 5 秒内撤除，已模拟分闸。",
-                        alertId, "notify:" + userId + ":alert:" + alertId + ":cut");
+            if (!result.locked()) {
+                List<Long> users = jdbc.query(
+                        "SELECT id FROM user_account WHERE dorm_id = ? AND role = 'student' LIMIT 1",
+                        (rs, rowNum) -> rs.getLong(1), dormId);
+                if (!users.isEmpty()) {
+                    long userId = users.get(0);
+                    jdbc.update("""
+                            INSERT IGNORE INTO notification
+                            (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
+                            VALUES (?, 'alert', ?, ?, 'alert', ?, 'sent', ?)
+                            """, userId, "已模拟分闸", dormId + " 宿舍未在 5 秒内撤除，已模拟分闸。",
+                            alertId, "notify:" + userId + ":alert:" + alertId + ":cut");
+                }
             }
         }
     }

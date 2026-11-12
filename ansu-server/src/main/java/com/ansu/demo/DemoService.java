@@ -54,11 +54,16 @@ public class DemoService {
             throw new IllegalArgumentException("dormId 不能为空");
         }
         long dormId = request.dormId();
-        Integer dormCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM dorm WHERE id = ?", Integer.class, dormId);
-        if (dormCount == null || dormCount == 0) {
+        List<Map<String, Object>> dormRows = jdbc.queryForList(
+                "SELECT status, lock_until FROM dorm WHERE id = ?", dormId);
+        if (dormRows.isEmpty()) {
             throw new IllegalArgumentException("寝室不存在: " + dormId);
         }
+        Map<String, Object> dormRow = dormRows.get(0);
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE).withNano(0);
+        LocalDateTime lockUntil = TimeUtil.toLocal(dormRow.get("lock_until"));
+        boolean locked = "locked".equals(String.valueOf(dormRow.get("status")))
+                && lockUntil != null && lockUntil.isAfter(now);
 
         String runId = request.demoRunId();
         if (runId == null || runId.isBlank()) {
@@ -66,7 +71,6 @@ public class DemoService {
         }
 
         DeviceProfile device = profile(request.device());
-        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE).withNano(0);
         String idem = "alert:" + runId + ":" + dormId + ":resistive:" + now;
 
         List<Long> existing = jdbc.query(
@@ -112,17 +116,33 @@ public class DemoService {
         Decision decision = safetyEngine.evaluate(device.watts(), device.pf(), device.stepW(),
                 5.0, 18, 42, now.toLocalTime());
 
+        // 锁定中：普通功率违规只记录负荷，不建告警、不分闸、不扣分；
+        // urgent 漏电/温度属于安全覆盖，仍要告警。
+        boolean safetyOverride = "leakage".equals(decision.channel()) || "temp".equals(decision.channel());
+        boolean suppressedByLock = locked && decision.violation() && !safetyOverride;
+
         Long alertId = null;
-        if (decision.violation()) {
-            alertId = alertService.createResistiveAlert(dormId, runId, decision, points, now);
+        if (decision.violation() && !suppressedByLock) {
+            alertId = alertService.createAlert(dormId, runId, decision, points, now,
+                    switch (decision.channel()) {
+                        case "leakage" -> "leakage";
+                        case "temp" -> "temp";
+                        default -> "resistive";
+                    });
         }
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("run_id", runId);
         data.put("event_id", lastEventId);
         data.put("alert_id", alertId);
-        data.put("target_state", decision.violation() ? "warned" : "normal");
-        data.put("expected", decision.violation() ? "cut_off_after_5s" : "none");
+        data.put("locked", locked);
+        data.put("lock_until", TimeUtil.iso(lockUntil));
+        data.put("suppressed_by_lock", suppressedByLock);
+        data.put("message", suppressedByLock
+                ? "宿舍锁定中：本次负荷仅记录，未判定、未分闸、未扣分"
+                : null);
+        data.put("target_state", locked ? "locked" : (decision.violation() ? "warned" : "normal"));
+        data.put("expected", suppressedByLock ? "none" : (decision.violation() ? "cut_off_after_5s" : "none"));
         data.put("decision", Map.of(
                 "channel", decision.channel(),
                 "level", decision.level(),

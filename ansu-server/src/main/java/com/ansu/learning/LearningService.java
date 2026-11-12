@@ -96,6 +96,12 @@ public class LearningService {
         long dormId = ((Number) alert.get("dorm_id")).longValue();
         String runId = alert.get("demo_run_id") == null ? null : String.valueOf(alert.get("demo_run_id"));
         int violationCount = ((Number) alert.get("violation_count")).intValue();
+        String dormStatus = jdbc.queryForObject(
+                "SELECT status FROM dorm WHERE id = ?", String.class, dormId);
+        if ("locked".equals(dormStatus)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "宿舍锁定中，学习不能解锁，请联系管理员");
+        }
         if (violationCount >= 3) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "第 3 次违规学习不能解锁");
         }

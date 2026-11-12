@@ -5,7 +5,7 @@
         <div class="hero-top">
           <div>
             <div class="room">{{ overview?.dorm?.room_no ? overview.dorm.room_no + ' 宿舍' : '学生端' }}</div>
-            <div class="status">{{ dormStatusLongText(overview?.dorm?.status) }}</div>
+            <div class="status">{{ statusText }}</div>
           </div>
           <button class="logout" @click="logout">退出</button>
         </div>
@@ -40,6 +40,12 @@
         <strong>当前没有告警</strong>
         <p>宿舍用电状态正常。管理端注入 800W 后，这里会同步出现提醒。</p>
       </section>
+
+      <section v-if="isLocked" class="lock-card" role="status">
+        <strong>宿舍已锁定</strong>
+        <p>24 小时内第 {{ overview?.dorm?.violation_count ?? 3 }} 次违规，{{ lockRemainingText(overview?.dorm?.lock_until) }}。</p>
+        <p>锁定期间学习不能解锁，需管理员在管理端处理；到期后自动恢复用电。</p>
+      </section>
     </div>
 
     <div class="column">
@@ -60,18 +66,19 @@
 
       <section class="card">
         <div class="card-title">下一步</div>
-        <p class="hint">点告警卡片进详情：可“已撤除”“提交申诉”“安全学习”；宿管在申诉工作台复核。</p>
+        <p v-if="isLocked" class="hint">锁定期间只能等待管理员解锁；解锁后可提交申诉或完成安全学习。到期会自动恢复用电。</p>
+        <p v-else class="hint">点告警卡片进详情：可“已撤除”“提交申诉”“安全学习”；宿管在申诉工作台复核。</p>
       </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
-import { alertStatusText, dormStatusLongText } from '../../utils/labels'
+import { alertStatusText, dormStatusLongText, lockRemainingText } from '../../utils/labels'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -79,6 +86,14 @@ const overview = ref<any>(null)
 const loading = ref(true)
 const error = ref('')
 let timer: number | undefined
+
+const isLocked = computed(() => overview.value?.dorm?.status === 'locked')
+const statusText = computed(() => {
+  const dorm = overview.value?.dorm
+  if (!dorm) return '加载中'
+  if (dorm.status === 'locked') return `已锁定 · ${lockRemainingText(dorm.lock_until)}`
+  return dormStatusLongText(dorm.status)
+})
 
 function shortTime(value?: string) {
   if (!value) return ''
@@ -274,6 +289,23 @@ onUnmounted(() => {
 }
 .empty-card strong {
   font-size: 14px;
+}
+.lock-card {
+  margin-top: 14px;
+  background: #f1f5f9;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+  padding: 16px;
+}
+.lock-card strong {
+  font-size: 14px;
+  color: #334155;
+}
+.lock-card p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #55657a;
+  line-height: 1.6;
 }
 .empty-card p,
 .hint {

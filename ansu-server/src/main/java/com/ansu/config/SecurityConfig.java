@@ -38,7 +38,9 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/demo", "/api/health", "/actuator/health").permitAll()
+                        // /error 必须放行：否则控制器抛出的 4xx 会被错误转发再次鉴权，
+                        // 统一被兜成 401，前端永远看不到真正的业务错误码。
+                        .requestMatchers("/api/auth/demo", "/api/health", "/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

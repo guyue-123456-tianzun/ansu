@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-11-12T10:18:54.108Z",
+  "dorm": {
+    "id": 314,
+    "room_no": "314",
+    "floor": 3,
+    "status": "locked",
+    "credit_score": 60,
+    "violation_count": 3,
+    "lock_until": "2026-11-12T21:18:52+08:00",
+    "power_w": 812
+  },
+  "studentHome": {
+    "heroClass": "hero locked",
+    "statusText": "已锁定 · 3 小时 0 分后自动解锁",
+    "lockCard": "宿舍已锁定 |  | 24 小时内第 3 次违规，3 小时 0 分后自动解锁。 |  | 锁定期间学习不能解锁，需管理员在管理端处理；到期后自动恢复用电。",
+    "horizontalOverflow": false
+  },
+  "dashboard1024": {
+    "pageScrollHeight": 1086,
+    "viewportHeight": 900,
+    "lockBanner": "宿舍已锁定 | 24 小时内第 3 次违规 · 3 小时 0 分后自动解锁 | 解锁",
+    "unlockButton": true,
+    "counts": [
+      "正常:19",
+      "提醒:0",
+      "分闸:0",
+      "锁定:1",
+      "闭环率:100%",
+      "总功率:2377W"
+    ],
+    "dormRowText": "314 812W 锁定 · 3 小时 0 分后自动解锁",
+    "layout": {
+      "metricsH": 170,
+      "chartPanelH": 458,
+      "alertPanelH": 320,
+      "layoutH": 975
+    }
+  },
+  "dashboard1440": {
+    "pageScrollHeight": 1000,
+    "viewportHeight": 1000,
+    "lockBanner": "宿舍已锁定 | 24 小时内第 3 次违规 · 3 小时 0 分后自动解锁 | 解锁",
+    "unlockButton": true,
+    "counts": [
+      "正常:19",
+      "提醒:0",
+      "分闸:0",
+      "锁定:1",
+      "闭环率:100%",
+      "总功率:2377W"
+    ],
+    "dormRowText": "314 812W 锁定 · 3 小时 0 分后自动解锁",
+    "layout": {
+      "metricsH": 86,
+      "chartPanelH": 791,
+      "alertPanelH": 890,
+      "layoutH": 890
+    }
+  },
+  "unlockDialog": {
+    "visible": true,
+    "text": "管理员解锁 | 314 宿舍已锁定（3 小时 0 分后自动解锁）。请填写解锁原因，操作会记入日志并通知学生。 | 取消 | 确认解锁"
+  },
+  "afterUnlock": {
+    "lockBanner": null,
+    "dormRowText": "314 812W 正常"
+  },
+  "afterUnlockApi": {
+    "status": "normal",
+    "lock_until": null,
+    "credit": 60
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

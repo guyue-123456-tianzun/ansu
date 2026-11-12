@@ -38,7 +38,9 @@
           <span class="dot" :class="d.status" />
           <span class="room">{{ d.room_no }}</span>
           <span class="power">{{ d.power_w }}W</span>
-          <span class="state">{{ dormStatusText(d.status) }}</span>
+          <span class="state">
+            {{ d.status === 'locked' ? '锁定 · ' + lockRemainingText(d.lock_until) : dormStatusText(d.status) }}
+          </span>
         </button>
       </aside>
 
@@ -52,6 +54,9 @@
           </div>
           <div class="metric danger">
             <span>分闸</span><b>{{ summary ? summary.counts.cut_off : '—' }}</b>
+          </div>
+          <div class="metric locked">
+            <span>锁定</span><b>{{ summary ? summary.counts.locked : '—' }}</b>
           </div>
           <div class="metric">
             <span>闭环率</span><b>{{ summary ? Math.round(summary.closure_rate * 100) + '%' : '—' }}</b>
@@ -68,6 +73,22 @@
               <div class="muted small">当前功率 {{ selectedDormData?.power_w ?? 0 }}W · 信用分 {{ selectedDormData?.credit_score ?? 100 }}</div>
             </div>
             <el-tag :type="tagType(selectedDormData?.status)">{{ dormStatusText(selectedDormData?.status) }}</el-tag>
+          </div>
+          <div v-if="selectedDormData?.status === 'locked'" class="lock-banner" role="status">
+            <div class="lock-text">
+              <strong>宿舍已锁定</strong>
+              <span class="muted small">
+                24 小时内第 {{ selectedDormData.violation_count }} 次违规 · {{ lockRemainingText(selectedDormData.lock_until) }}
+              </span>
+            </div>
+            <el-button
+              v-if="isAdmin"
+              type="warning"
+              size="small"
+              :loading="unlocking"
+              @click="unlockSelected"
+            >解锁</el-button>
+            <span v-else class="muted small">需管理员解锁</span>
           </div>
           <div class="chart-wrap">
             <div ref="chartRef" class="chart" />
@@ -108,11 +129,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElTag } from 'element-plus'
-import { ElMessage } from '../../utils/feedback'
+import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
-import { alertLevelText, alertStatusText, alertTypeText, dormStatusText } from '../../utils/labels'
+import { alertLevelText, alertStatusText, alertTypeText, dormStatusText, lockRemainingText } from '../../utils/labels'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -125,11 +146,13 @@ const alerts = ref<any[]>([])
 const selectedDorm = ref(314)
 const injecting = ref(false)
 const resetting = ref(false)
+const unlocking = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: EChartsType | null = null
 let timer: number | undefined
 
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
+const isAdmin = computed(() => auth.user?.role === 'admin')
 
 // 图表区的非正常态：加载中 / 失败 / 无数据，避免出现一块空白面板
 const chartHint = computed(() => {
@@ -264,6 +287,36 @@ async function resetDemo() {
 function logout() {
   auth.logout()
   router.push('/login')
+}
+
+async function unlockSelected() {
+  const dorm = selectedDormData.value
+  if (!dorm) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      `${dorm.room_no} 宿舍已锁定（${lockRemainingText(dorm.lock_until)}）。请填写解锁原因，操作会记入日志并通知学生。`,
+      '管理员解锁',
+      {
+        confirmButtonText: '确认解锁',
+        cancelButtonText: '取消',
+        inputPlaceholder: '例如：现场核实为误判',
+      },
+    )
+    reason = value || ''
+  } catch {
+    return
+  }
+  unlocking.value = true
+  try {
+    await http.post(`/manager/dorms/${dorm.id}/unlock`, { reason })
+    ElMessage.success('已解锁，用电已恢复')
+    await refresh()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '解锁失败')
+  } finally {
+    unlocking.value = false
+  }
 }
 
 onMounted(() => {
@@ -423,7 +476,7 @@ function resizeChart() {
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 .metric {
@@ -442,6 +495,28 @@ function resizeChart() {
 .metric b { font-size: clamp(18px, 2vw, 24px); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .metric.warning b { color: var(--warning); }
 .metric.danger b { color: var(--danger); }
+.metric.locked b { color: #475569; }
+.lock-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: #f1f5f9;
+  border: 1px solid #dbe4ee;
+}
+.lock-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lock-text strong {
+  font-size: 13px;
+  color: #334155;
+}
 .chart-panel {
   flex: 1;
   min-height: 0;
@@ -532,7 +607,6 @@ function resizeChart() {
 }
 @media (max-width: 599px) {
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metric:last-child { grid-column: span 2; }
   .actions :deep(.el-button) { min-height: 40px; }
 }
 .alert-item {

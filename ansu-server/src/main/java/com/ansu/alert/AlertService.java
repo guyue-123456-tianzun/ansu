@@ -26,7 +26,17 @@ public class AlertService {
     @Transactional
     public long createResistiveAlert(long dormId, String runId, Decision decision,
                                      List<Map<String, Object>> points, LocalDateTime eventTime) {
-        String idem = "alert:" + runId + ":" + dormId + ":resistive:" + eventTime;
+        return createAlert(dormId, runId, decision, points, eventTime, "resistive");
+    }
+
+    /**
+     * 创建告警。alertType 用于锁定中仍要放行的 urgent 漏电/温度（安全覆盖）。
+     */
+    @Transactional
+    public long createAlert(long dormId, String runId, Decision decision,
+                            List<Map<String, Object>> points, LocalDateTime eventTime,
+                            String alertType) {
+        String idem = "alert:" + runId + ":" + dormId + ":" + alertType + ":" + eventTime;
         List<Long> existing = jdbc.query("SELECT id FROM alert_log WHERE idempotency_key = ?",
                 (rs, rowNum) -> rs.getLong(1), idem);
         if (!existing.isEmpty()) {
@@ -51,16 +61,17 @@ public class AlertService {
                 INSERT INTO alert_log
                 (dorm_id, ts, level, alert_type, trigger_value, threshold, snapshot_json,
                  status, rule_version, demo_run_id, idempotency_key, notified_at)
-                VALUES (?, ?, ?, 'resistive', ?, ?, ?, 'notified', ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'notified', ?, ?, ?, ?)
                 """,
-                dormId, eventTime, decision.level(), decision.steadyW(), decision.thresholdW(),
+                dormId, eventTime, decision.level(), alertType, decision.steadyW(), decision.thresholdW(),
                 snapshotJson, decision.thresholdVersion(), runId, idem, eventTime);
 
         Long alertId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
         jdbc.update("""
                 UPDATE dorm
-                SET status = 'warned', active_alert_id = ?, active_run_id = ?, updated_at = ?
+                SET status = CASE WHEN status = 'locked' THEN 'locked' ELSE 'warned' END,
+                    active_alert_id = ?, active_run_id = ?, updated_at = ?
                 WHERE id = ?
                 """, alertId, runId, eventTime, dormId);
 

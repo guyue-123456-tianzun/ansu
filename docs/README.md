@@ -7,3 +7,6 @@
 - [design/04-原文对账与修订记录.md](design/04-原文对账与修订记录.md)：原文冲突与裁决
 
 - [ui/README.md](ui/README.md)：前端视觉优化 R0 审计、基线截图与待确认项
+
+- [s4-lock.md](s4-lock.md)：S4-1 第 3 次违规锁定 / 管理员解锁（规则、接口、验证）
+- [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态与解锁弹窗截图

@@ -165,13 +165,22 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 学生端响应式：手机单列；宽屏（≥900px）双列，不再只占中间 430px
 - 信用分范围 0–100：基础 100，学习/无违规加分到 100 为止；界面显示“xx / 100”
 
+## S4 已完成：第 3 次违规锁定 / 管理员解锁
+
+- `DormLockService`：滚动 24h 窗口第 1/2/≥3 次违规分别 -8/-12/-20；第 3 次起 `status=locked`、`lock_until=+3h`
+- 锁定中注入：只写 `load_record`，不建告警、不分闸、不扣分（urgent 漏电/温度仍走安全覆盖）
+- 锁定中学习/撤除：`422 42201`「锁定中不能解锁」
+- `POST /api/manager/dorms/{id}/unlock`：仅 `admin` 可调，必须带 `reason`，写 `action_log(admin_unlock)` 并通知学生
+- 到期自动解锁：`AlertScheduler` 每 5 秒扫 `lock_until <= now`，恢复 `normal` 并记 `lock_expired`
+- 前端：大屏新增「锁定」指标与锁定提示条 + 解锁按钮（仅 admin 可见）；学生端锁定态换深灰卡并显示剩余时间
+- 详见 [docs/s4-lock.md](docs/s4-lock.md)
+
 ## 下一批
 
 1. 通知列表与已读
-2. 第 3 次锁定 / 管理员解锁
-3. 30 秒恢复的前端倒计时与状态提示
-4. 学习 A/B 卷与月度加分上限
-5. RAG 上传/解析/分块/检索
+2. 30 秒恢复的前端倒计时与状态提示
+3. 学习 A/B 卷与月度加分上限
+4. RAG 上传/解析/分块/检索
 
 ## 当前验证状态
 
