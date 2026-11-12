@@ -125,10 +125,13 @@ public class AppealService {
         String where = status == null || status.isBlank() ? "" : " WHERE p.status = ?";
         String sql = """
                 SELECT p.id, p.alert_id, p.dorm_id, d.room_no, p.reason_type, p.statement,
-                       p.status, p.deadline_at, p.review_note, p.created_at,
+                       p.status, p.deadline_at, p.review_note, p.created_at, p.reviewed_at,
+                       p.original_penalty, d.credit_score,
+                       a.trigger_value, a.threshold, a.alert_type,
                        u.display_name AS submitter
                 FROM appeal p
                 JOIN dorm d ON d.id = p.dorm_id
+                JOIN alert_log a ON a.id = p.alert_id
                 JOIN user_account u ON u.id = p.submitted_by
                 """ + where + " ORDER BY p.id DESC LIMIT 100";
         return status == null || status.isBlank()

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安宿 · 前端设计稿总览</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { width: 1600px; height: 1160px; overflow: hidden; background: #eef2f7; }
+  .board { width: 1600px; height: 1160px; padding: 34px 40px 36px; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; }
+  .head .left { display: flex; align-items: center; gap: 14px; }
+  .head .logo { width: 46px; height: 46px; border-radius: 14px; }
+  .head .logo svg { width: 26px; height: 26px; }
+  .head h1 { font-size: 26px; font-weight: 600; letter-spacing: -.5px; }
+  .head h1 span { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 10px; letter-spacing: 0; }
+  .head .meta { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .head .meta b { color: var(--ink); font-weight: 600; }
+
+  .palette { margin-top: 18px; display: flex; align-items: center; gap: 10px; }
+  .palette .lbl { font-size: 11px; color: var(--faint); margin-right: 4px; }
+  .sw { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--line-soft); border-radius: 99px; padding: 5px 10px 5px 5px; font-size: 10.5px; color: var(--ink-2); }
+  .sw i { width: 18px; height: 18px; border-radius: 50%; }
+  .palette .note { margin-left: auto; font-size: 11px; color: var(--faint); }
+
+  .label-row { margin-top: 24px; display: flex; align-items: center; gap: 8px; }
+  .label-row h2 { font-size: 13px; font-weight: 600; }
+  .label-row span { font-size: 10.5px; color: var(--faint); }
+  .label-row .line { flex: 1; height: 1px; background: var(--line); }
+
+  .desk { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .shot { background: #fff; border: 1px solid rgba(20,32,51,.07); border-radius: 14px; padding: 8px; box-shadow: 0 10px 26px rgba(11,37,69,.06); }
+  .shot .img { width: 100%; height: 306px; border-radius: 9px; overflow: hidden; background: #f2f5f9; border: 1px solid var(--line-soft); }
+  .shot .img img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .shot .cap { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 1px; }
+  .shot .cap b { font-size: 12px; font-weight: 600; }
+  .shot .cap span { font-size: 10px; color: var(--faint); }
+  .shot .cap .n { font-size: 9.5px; color: var(--muted); background: #f2f5f9; border-radius: 5px; padding: 1px 6px; }
+
+  .mob { margin-top: 12px; display: grid; grid-template-columns: repeat(4, 240px); justify-content: space-between; gap: 14px; }
+  .mob .shot .img { height: 474px; }
+  .mob .shot .img img { object-fit: contain; background: #e9eef5; }
+
+  .foot { margin-top: auto; padding-top: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--faint); }
+  .foot b { color: var(--ink-2); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <div class="left">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="#7cc9f2"/></svg></div>
+      <div>
+        <h1>安宿 ANSU · 前端视觉设计稿<span>v1 · 2026.11</span></h1>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">宿舍用电安全共治平台 · 7 个核心页面 · 演示数据</div>
+      </div>
+    </div>
+    <div class="meta"><b>清晰 · 克制 · 可信</b><br>1440 桌面 / 390 移动 · 4px 间距体系</div>
+  </div>
+
+  <div class="palette">
+    <span class="lbl">语义色</span>
+    <span class="sw"><i style="background:#0b2545"></i>Navy 品牌</span>
+    <span class="sw"><i style="background:#1d4ed8"></i>Accent 主操作</span>
+    <span class="sw"><i style="background:#15803d"></i>Success 正常</span>
+    <span class="sw"><i style="background:#b45309"></i>Warning 提醒</span>
+    <span class="sw"><i style="background:#b91c1c"></i>Danger 分闸</span>
+    <span class="sw"><i style="background:#475569"></i>Info 锁定</span>
+    <span class="note">状态均为「颜色 + 文字 + 图标」，不依赖单一色相</span>
+  </div>
+
+  <div class="label-row"><h2>桌面端</h2><span>登录 · 管理大屏 · 申诉工作台</span><div class="line"></div><span>1440 × 900 / 960</span></div>
+  <div class="desk">
+    <div class="shot">
+      <div class="img"><img src="png/01-login.png" alt="登录"></div>
+      <div class="cap"><b>登录 / 演示身份</b><span class="n">01</span></div>
+    </div>
+    <div class="shot">
+      <div class="img"><img src="png/02-admin-dashboard.png" alt="安全大屏"></div>
+      <div class="cap"><b>管理安全大屏</b><span class="n">02</span></div>
+    </div>
+    <div class="shot">
+      <div class="img"><img src="png/05-appeals.png" alt="申诉工作台"></div>
+      <div class="cap"><b>申诉工作台</b><span class="n">03</span></div>
+    </div>
+  </div>
+
+  <div class="label-row"><h2>移动端</h2><span>学生宿舍卡 · 告警证据 · 安全学习 · 通知</span><div class="line"></div><span>390 × 844</span></div>
+  <div class="mob">
+    <div class="shot">
+      <div class="img"><img src="png/03-student-home.png" alt="学生宿舍卡"></div>
+      <div class="cap"><b>学生宿舍卡</b><span class="n">04</span></div>
+    </div>
+    <div class="shot">
+      <div class="img"><img src="png/04-alert-detail.png" alt="告警证据"></div>
+      <div class="cap"><b>告警证据页</b><span class="n">05</span></div>
+    </div>
+    <div class="shot">
+      <div class="img"><img src="png/06-learning.png" alt="安全学习"></div>
+      <div class="cap"><b>安全学习</b><span class="n">06</span></div>
+    </div>
+    <div class="shot">
+      <div class="img"><img src="png/07-notifications.png" alt="通知列表"></div>
+      <div class="cap"><b>通知列表</b><span class="n">07</span></div>
+    </div>
+  </div>
+
+  <div class="foot"><span><b>设计说明：</b>沿用原有业务语义与状态机，仅重构表现层；所有数值为演示数据。</span><span>安宿 · 前端设计稿 · 可继续细化为 Vue 组件</span></div>
+</div>
+</body>
+</html>

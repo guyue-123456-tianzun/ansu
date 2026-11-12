@@ -1,84 +1,199 @@
 <template>
-  <div class="phone">
-    <div class="column">
-      <header class="hero" :class="overview?.dorm?.status">
-        <div class="hero-top">
-          <div>
-            <div class="room">{{ overview?.dorm?.room_no ? overview.dorm.room_no + ' 宿舍' : '学生端' }}</div>
-            <div class="status">{{ statusText }}</div>
+  <div class="m-page">
+    <header class="m-appbar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="#7cc9f2" />
+          </svg>
+        </div>
+        <div>
+          <div class="t">安宿</div>
+          <div class="s">MY DORM</div>
+        </div>
+      </div>
+      <div class="right">
+        <button class="icon-btn" aria-label="通知" @click="router.push('/m/notifications')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke-width="1.7" stroke-linecap="round" /></svg>
+          <span v-if="overview?.unread_notifications" class="badge">{{ overview.unread_notifications }}</span>
+        </button>
+        <button class="avatar" @click="profileOpen = true">{{ avatarLetter }}</button>
+      </div>
+    </header>
+
+    <div class="m-scroll">
+      <div class="col main-col">
+        <!-- Hero -->
+        <section class="hero" :class="overview?.dorm?.status">
+          <span class="glow" />
+          <div class="hero-top">
+            <div class="dorm">
+              {{ overview?.dorm?.room_no ?? '——' }} 宿舍
+              <span class="b">· 1 号楼</span>
+            </div>
+            <span class="chip" :class="statusChipClass">
+              <span class="chip-dot" />{{ statusShortText }}
+            </span>
           </div>
-          <button class="logout" @click="logout">退出</button>
-        </div>
-        <div class="power">{{ overview?.power_w ?? '--' }}<span>W</span></div>
-        <div class="hero-meta">
-          <span>今日 {{ overview?.today_kwh ?? 0 }} kWh</span>
-          <span>信用分 {{ overview?.dorm?.credit_score ?? 100 }} / 100</span>
-          <button class="hero-link" @click="router.push('/m/notifications')">
-            未读 {{ overview?.unread_notifications ?? 0 }} →
-          </button>
-        </div>
-      </header>
 
-      <div v-if="overview?.recovery" class="recovery-banner" role="status" aria-live="polite">
-        <div class="recovery-head">
-          <strong>{{ recoveryLeft > 0 ? `已撤除，${recoveryLeft} 秒后恢复用电` : '正在确认恢复…' }}</strong>
-          <span class="recovery-note">恢复后不撤销本次违规</span>
+          <div class="power">
+            <span class="v num">{{ overview?.power_w ?? '--' }}</span><span class="u">W</span>
+            <div v-if="overThreshold > 0" class="chg">
+              <b>超过阈值 {{ overThreshold }}W</b>
+              阈值 {{ Math.round(overview.active_alert.threshold) }}W
+            </div>
+          </div>
+
+          <svg class="hero-wave" viewBox="0 0 390 78" fill="none" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="hw" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity=".28" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M0 66 L150 66 L166 66 L172 40 L178 66 L196 66 L260 66 L268 64 L274 26 L280 64 L294 66 L390 66 L390 78 L0 78 Z" fill="url(#hw)" />
+            <path d="M0 66 L150 66 L166 66 L172 40 L178 66 L196 66 L260 66 L268 64 L274 26 L280 64 L294 66 L390 66" stroke="#7cc9f2" stroke-width="1.3" opacity=".7" />
+          </svg>
+
+          <div class="hero-stats">
+            <div class="hs"><div class="k">今日用电</div><div class="v num">{{ overview?.today_kwh ?? 0 }} <small>kWh</small></div></div>
+            <div class="hs"><div class="k">信用分</div><div class="v num">{{ overview?.dorm?.credit_score ?? 100 }} <small>/ 100</small></div></div>
+            <div class="hs"><div class="k">累计违规</div><div class="v num">{{ overview?.dorm?.violation_count ?? 0 }} <small>次</small></div></div>
+          </div>
+
+          <div v-if="overview?.recovery" class="recover">
+            <div class="r-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#9bd8f7" stroke-width="1.8" /><path d="M12 7.5V12l3 2" stroke="#9bd8f7" stroke-width="1.8" stroke-linecap="round" /></svg>
+              危险负载已自动撤除，<b>{{ recoveryLeft > 0 ? `${recoveryLeft} 秒后恢复供电` : '正在恢复供电' }}</b>
+              <span class="time num">{{ countdownText }}</span>
+            </div>
+            <div class="bar"><i :style="{ width: recoveryProgress + '%' }" /></div>
+          </div>
+
+          <div v-else-if="isLocked" class="recover lock">
+            <div class="r-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" stroke="#ffd7a8" stroke-width="1.8" /><path d="M8.4 10V7.6a3.6 3.6 0 0 1 7.2 0V10" stroke="#ffd7a8" stroke-width="1.8" /></svg>
+              宿舍已锁定，<b>{{ lockRemainingText(overview?.dorm?.lock_until) }}</b>
+              <span class="time num">需管理员解锁</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 告警卡 -->
+        <section
+          v-if="overview?.active_alert"
+          class="mcard alert-card"
+          role="button"
+          tabindex="0"
+          @click="openAlert"
+          @keydown.enter="openAlert"
+        >
+          <div class="alert-icon">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21 19H3L12 3.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M12 9v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="16.2" r="1" fill="currentColor" /></svg>
+          </div>
+          <div class="alert-main">
+            <div class="row1">
+              <span class="ttl">{{ overview.active_alert.title }}</span>
+              <span class="chip small" :class="alertStatusChip">{{ alertStatusText(overview.active_alert.status) }}</span>
+            </div>
+            <div class="desc">{{ alertDesc }}</div>
+            <div class="foot">
+              <span class="tm">{{ shortTime(overview.active_alert.created_at) }} · 证据 8 条</span>
+              <span class="go">查看证据
+                <svg viewBox="0 0 24 24" fill="none"><path d="M9 5.5 15.5 12 9 18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </div>
+          </div>
+        </section>
+        <section v-else class="mcard empty-card">
+          <strong>当前没有告警</strong>
+          <p>宿舍用电状态正常。管理端注入 800W 后，这里会同步出现提醒。</p>
+        </section>
+
+        <div v-if="error" class="state-banner" role="alert">
+          <span>数据加载失败：{{ error }}</span>
+          <button class="retry" @click="refresh">重试</button>
         </div>
-        <div class="recovery-track"><span :style="{ width: recoveryProgress + '%' }" /></div>
       </div>
 
-      <div v-if="error" class="state-banner error" role="alert">
-        <span>数据加载失败：{{ error }}</span>
-        <button class="retry" @click="refresh">重试</button>
+      <div class="col side-col">
+        <!-- 今日概览 -->
+        <section class="mcard">
+          <div class="card-h">
+            <h3>今日概览</h3>
+            <span class="more">{{ clock }} 更新</span>
+          </div>
+          <div class="ov-grid">
+            <div class="ov"><div class="k">当前功率</div><div class="v num" :class="{ danger: overThreshold > 0 }">{{ overview?.power_w ?? 0 }}<small>W</small></div></div>
+            <div class="ov"><div class="k">今日用电</div><div class="v num">{{ overview?.today_kwh ?? 0 }}<small>kWh</small></div></div>
+            <div class="ov"><div class="k">累计违规</div><div class="v num">{{ overview?.dorm?.violation_count ?? 0 }}<small>次</small></div></div>
+            <div class="ov"><div class="k">安全评分</div><div class="v num">{{ overview?.dorm?.credit_score ?? 100 }}<small>/ 100</small></div></div>
+          </div>
+        </section>
+
+        <!-- 信用分 -->
+        <section class="mcard credit">
+          <div class="card-h">
+            <h3>信用分</h3>
+            <span class="chip accent">本月 {{ monthDeltaText }}</span>
+          </div>
+          <div class="score-row">
+            <span class="n num">{{ overview?.dorm?.credit_score ?? 100 }}</span>
+            <span class="d">/ 100</span>
+            <span class="tag label">{{ creditLevel }}</span>
+          </div>
+          <div class="progress"><i :style="{ width: (overview?.dorm?.credit_score ?? 100) + '%' }" /></div>
+          <p class="label tip-line">基础 100 分 · 学习 +3/次 · 申诉通过撤销扣分</p>
+        </section>
+
+        <!-- 建议 -->
+        <section class="tips">
+          <div class="ti">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.3a6 6 0 0 0-3.6 10.8V17h7.2v-2.9A6 6 0 0 0 12 3.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.6 20h4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          </div>
+          <div class="tx">
+            <b>下一步：</b>
+            <template v-if="isLocked">锁定期间只能等待管理员解锁；解锁后可提交申诉或完成安全学习。</template>
+            <template v-else-if="overview?.recovery">设备已撤除，等待恢复供电；恢复后仍可通过学习或申诉处理本次违规。</template>
+            <template v-else>点告警卡片进详情：可“已撤除 / 提交申诉 / 安全学习”；宿管会在申诉工作台复核。</template>
+          </div>
+        </section>
       </div>
-      <div v-else-if="loading && !overview" class="state-banner loading" aria-live="polite">正在加载宿舍状态…</div>
-
-      <section v-if="overview?.active_alert" class="alert-card" role="button" tabindex="0" :aria-label="`查看 ${overview.active_alert.title} 证据`" @click="openAlert" @keydown.enter="openAlert" @keydown.space.prevent="openAlert">
-        <div class="alert-head">
-          <span class="pulse" />
-          <strong>{{ overview.active_alert.title }}</strong>
-          <span class="state">{{ alertStatusText(overview.active_alert.status) }}</span>
-        </div>
-        <p>功率阶跃，已记录证据。点击查看发生了什么、为什么判定、现在可以做什么。</p>
-        <div class="alert-foot">
-          <span>{{ shortTime(overview.active_alert.created_at) }}</span>
-          <span>查看证据 →</span>
-        </div>
-      </section>
-
-      <section v-else class="empty-card">
-        <strong>当前没有告警</strong>
-        <p>宿舍用电状态正常。管理端注入 800W 后，这里会同步出现提醒。</p>
-      </section>
-
-      <section v-if="isLocked" class="lock-card" role="status">
-        <strong>宿舍已锁定</strong>
-        <p>24 小时内第 {{ overview?.dorm?.violation_count ?? 3 }} 次违规，{{ lockRemainingText(overview?.dorm?.lock_until) }}。</p>
-        <p>锁定期间学习不能解锁，需管理员在管理端处理；到期后自动恢复用电。</p>
-      </section>
     </div>
 
-    <div class="column">
-      <section class="card">
-        <div class="card-title">今日概览</div>
-        <div class="rows">
-          <div class="row"><span>当前功率</span><b>{{ overview?.power_w ?? 0 }} W</b></div>
-          <div class="row"><span>今日用电</span><b>{{ overview?.today_kwh ?? 0 }} kWh</b></div>
-          <div class="row"><span>累计违规</span><b>{{ overview?.dorm?.violation_count ?? 0 }} 次</b></div>
-          <div class="row"><span>宿舍信用</span><b>{{ overview?.dorm?.credit_score ?? 100 }} / 100</b></div>
+    <!-- 底部导航 -->
+    <nav class="m-tabbar">
+      <button class="tab active" @click="router.push('/m/home')">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9.5 20v-5h5v5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+        首页<span class="dot-ind" />
+      </button>
+      <button class="tab" @click="router.push('/m/notifications')">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        通知<span v-if="overview?.unread_notifications" class="tab-badge">{{ overview.unread_notifications }}</span>
+      </button>
+      <button class="tab" @click="profileOpen = true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        我的
+      </button>
+    </nav>
+
+    <!-- 我的 -->
+    <div v-if="profileOpen" class="sheet-mask" @click.self="profileOpen = false">
+      <div class="sheet">
+        <div class="sheet-bar" />
+        <div class="sheet-user">
+          <div class="avatar lg">{{ avatarLetter }}</div>
+          <div>
+            <div class="sheet-name">{{ auth.user?.display_name || '演示用户' }}</div>
+            <div class="label">{{ roleText }} · {{ overview?.dorm?.room_no ?? '——' }} 宿舍</div>
+          </div>
         </div>
-      </section>
-
-      <section class="card">
-        <div class="card-title">信用怎么算</div>
-        <p class="hint">基础分 100；安全学习每次 +3（每月最多 +6）；整月无违规 +2；申诉通过撤销本次扣分。上限 100；学习/无违规加分到 100 为止。</p>
-      </section>
-
-      <section class="card">
-        <div class="card-title">下一步</div>
-        <p v-if="isLocked" class="hint">锁定期间只能等待管理员解锁；解锁后可提交申诉或完成安全学习。到期会自动恢复用电。</p>
-        <p v-else class="hint">点告警卡片进详情：可“已撤除”“提交申诉”“安全学习”；宿管在申诉工作台复核。</p>
-      </section>
+        <div class="sheet-row"><span>未读通知</span><b>{{ overview?.unread_notifications ?? 0 }} 条</b></div>
+        <div class="sheet-row"><span>累计违规</span><b>{{ overview?.dorm?.violation_count ?? 0 }} 次</b></div>
+        <div class="sheet-row"><span>信用分</span><b>{{ overview?.dorm?.credit_score ?? 100 }} / 100</b></div>
+        <button class="sheet-logout" @click="logout">退出登录</button>
+      </div>
     </div>
   </div>
 </template>
@@ -88,21 +203,50 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
-import { alertStatusText, dormStatusLongText, lockRemainingText } from '../../utils/labels'
+import { alertStatusText, dormStatusText, lockRemainingText } from '../../utils/labels'
 
 const router = useRouter()
 const auth = useAuthStore()
 const overview = ref<any>(null)
 const loading = ref(true)
 const error = ref('')
+const profileOpen = ref(false)
+const clock = ref('')
 let timer: number | undefined
 
+const avatarLetter = computed(() => (auth.user?.role === 'student' ? '学' : (auth.user?.display_name || '安').slice(-2)))
+
 const isLocked = computed(() => overview.value?.dorm?.status === 'locked')
-const statusText = computed(() => {
-  const dorm = overview.value?.dorm
-  if (!dorm) return '加载中'
-  if (dorm.status === 'locked') return `已锁定 · ${lockRemainingText(dorm.lock_until)}`
-  return dormStatusLongText(dorm.status)
+
+const statusShortText = computed(() => {
+  const s = overview.value?.dorm?.status
+  if (!s) return '加载中'
+  return dormStatusText(s)
+})
+const statusChipClass = computed(() => {
+  const s = overview.value?.dorm?.status
+  if (s === 'cut_off') return 'danger'
+  if (s === 'warned') return 'warn'
+  if (s === 'locked') return 'lock'
+  return 'ok'
+})
+const alertStatusChip = computed(() => {
+  const s = overview.value?.active_alert?.status
+  if (s === 'resolved' || s === 'closed') return 'ok'
+  if (s === 'reviewing') return 'info'
+  return 'warn'
+})
+const alertDesc = computed(() => {
+  const a = overview.value?.active_alert
+  if (!a) return ''
+  const t = Math.round(a.trigger_value || 0)
+  const th = Math.round(a.threshold || 500)
+  return `功率由 32W 持续升至 ${t}W，超过安全阈值 ${th}W，系统已在 5 秒内完成分闸。`
+})
+const overThreshold = computed(() => {
+  const a = overview.value?.active_alert
+  if (!a) return 0
+  return Math.max(0, Math.round((a.trigger_value || 0) - (a.threshold || 0)))
 })
 
 const nowTick = ref(Date.now())
@@ -124,6 +268,32 @@ const recoveryProgress = computed(() => {
   const total = recoveryTotal.value
   return Math.min(100, Math.max(0, Math.round(((total - recoveryLeft.value) / total) * 100)))
 })
+const countdownText = computed(() => {
+  const left = recoveryLeft.value
+  return `00:${String(left).padStart(2, '0')}`
+})
+
+const monthDeltaText = computed(() => {
+  const delta = overview.value?.credit_month_delta ?? 0
+  return delta >= 0 ? `+${delta}` : String(delta)
+})
+const creditLevel = computed(() => {
+  const score = overview.value?.dorm?.credit_score ?? 100
+  if (score >= 90) return '良好'
+  if (score >= 75) return '一般'
+  return '需改善'
+})
+const roleText = computed(() => {
+  const map: Record<string, string> = {
+    student: '学生',
+    manager: '宿管',
+    admin: '管理员',
+    counselor: '辅导员',
+    repair: '维修工',
+    guest: '访客',
+  }
+  return map[auth.user?.role || 'student'] || '学生'
+})
 
 function shortTime(value?: string) {
   if (!value) return ''
@@ -139,7 +309,6 @@ async function refresh() {
     error.value = ''
   } catch (e: any) {
     error.value = e?.response?.data?.message || '网络异常，请检查后端是否启动'
-    console.error(e)
   } finally {
     loading.value = false
   }
@@ -151,14 +320,22 @@ function openAlert() {
 }
 
 function logout() {
+  profileOpen.value = false
   auth.logout()
   router.push('/login')
 }
 
+function updateClock() {
+  const d = new Date()
+  clock.value = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  nowTick.value = d.getTime()
+}
+
 onMounted(() => {
+  updateClock()
   refresh()
-  timer = window.setInterval(refresh, 1000)
-  tickTimer = window.setInterval(() => { nowTick.value = Date.now() }, 500)
+  timer = window.setInterval(refresh, 1500)
+  tickTimer = window.setInterval(updateClock, 500)
 })
 
 onUnmounted(() => {
@@ -168,7 +345,577 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.m-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.m-appbar {
+  height: 52px;
+  flex: none;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(242, 245, 249, 0.92);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: blur(8px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--navy-3), var(--navy));
+  box-shadow: 0 6px 16px rgba(11, 37, 69, 0.28);
+  flex: none;
+}
+.logo svg {
+  width: 17px;
+  height: 17px;
+}
+.brand .t {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.brand .s {
+  font-size: 9.5px;
+  color: var(--faint);
+  letter-spacing: 0.5px;
+  margin-top: -2px;
+}
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+}
+.avatar {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--info-soft);
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.avatar.lg {
+  width: 46px;
+  height: 46px;
+  font-size: 14px;
+}
+
+.m-scroll {
+  flex: 1;
+  padding: 6px 16px 84px;
+  min-width: 0;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 16px 16px 14px;
+  color: #fff;
+  background: radial-gradient(130% 120% at 92% 0%, #17497e 0%, #0b2545 58%, #081c36 100%);
+  box-shadow: 0 16px 34px rgba(11, 37, 69, 0.26);
+}
+.hero.cut_off {
+  background: radial-gradient(130% 120% at 92% 0%, #7f1d1d 0%, #5c1414 58%, #401010 100%);
+}
+.hero.warned {
+  background: radial-gradient(130% 120% at 92% 0%, #7c3a0b 0%, #5a2a08 58%, #3f1d05 100%);
+}
+.hero.locked {
+  background: radial-gradient(130% 120% at 92% 0%, #3b4a5f 0%, #24344a 58%, #16233a 100%);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  -webkit-mask-image: radial-gradient(80% 60% at 80% 10%, #000, transparent 75%);
+  mask-image: radial-gradient(80% 60% at 80% 10%, #000, transparent 75%);
+  pointer-events: none;
+}
+.glow {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -80px;
+  top: -100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28), transparent 68%);
+}
+.hero-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hero-top .dorm {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hero-top .dorm .b {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 400;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hero .chip.danger {
+  color: #ffc9c9;
+  background: rgba(248, 113, 113, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+}
+.hero .chip.warn {
+  color: #ffe0b3;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+.hero .chip.lock {
+  color: #ffe3b8;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.hero .chip.ok {
+  color: #c7f2d6;
+  background: rgba(21, 128, 61, 0.18);
+  border: 1px solid rgba(21, 128, 61, 0.3);
+}
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.power {
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.power .v {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -2px;
+}
+.power .u {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 7px;
+  letter-spacing: 0.5px;
+}
+.power .chg {
+  margin-left: auto;
+  margin-bottom: 5px;
+  text-align: right;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1.5;
+}
+.power .chg b {
+  display: block;
+  font-size: 12px;
+  color: #ffb4b4;
+  font-weight: 500;
+}
+.hero-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 58px;
+  height: 78px;
+  opacity: 0.45;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero-stats {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hs {
+  flex: 1;
+}
+.hs + .hs {
+  padding-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hs .k {
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.hs .v {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.hs .v small {
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 400;
+}
+.recover {
+  position: relative;
+  z-index: 2;
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  padding: 8px 11px;
+}
+.recover .r-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.82);
+  flex-wrap: wrap;
+}
+.recover .r-top b {
+  font-weight: 600;
+  color: #fff;
+}
+.recover .r-top .time {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9bd8f7;
+  letter-spacing: 0.4px;
+}
+.recover .bar {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.recover .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #38bdf8, #7cc9f2);
+  transition: width 0.3s linear;
+}
+
+/* ---------- 卡片 ---------- */
+.mcard {
+  margin-top: 10px;
+  border-radius: 18px;
+  padding: 13px 15px;
+  background: #fff;
+  border: 1px solid rgba(20, 32, 51, 0.06);
+  box-shadow: 0 6px 18px rgba(11, 37, 69, 0.045);
+}
+.card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-h h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.card-h .more {
+  font-size: 11px;
+  color: var(--faint);
+}
+.alert-card {
+  display: flex;
+  gap: 11px;
+  background: linear-gradient(180deg, #fffdf6, #fff);
+  border-color: #f3e2bd;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.alert-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #d97706;
+}
+.alert-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.alert-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.alert-main {
+  flex: 1;
+  min-width: 0;
+}
+.alert-main .row1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.alert-main .ttl {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.chip.small {
+  height: 19px;
+  font-size: 10px;
+  padding: 0 6px;
+}
+.chip.warn {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.chip.ok {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.chip.info {
+  color: var(--info);
+  background: var(--info-soft);
+}
+.chip.accent {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.alert-main .desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.alert-main .foot {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.alert-main .foot .tm {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.alert-main .foot .go {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--warning);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.alert-main .foot .go svg {
+  width: 12px;
+  height: 12px;
+}
+.empty-card strong {
+  font-size: 13.5px;
+}
+.empty-card p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.ov-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 9px;
+}
+.ov {
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 11px;
+  padding: 7px 10px;
+}
+.ov .k {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ov .v {
+  margin-top: 1px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.ov .v small {
+  font-size: 10px;
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 2px;
+}
+.ov .v.danger {
+  color: var(--danger);
+}
+
+.credit .score-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+}
+.credit .score-row .n {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+.credit .score-row .d {
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 3px;
+}
+.credit .score-row .tag {
+  margin-left: auto;
+}
+.label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.tip-line {
+  margin: 5px 0 0;
+  line-height: 1.5;
+}
+.progress {
+  margin-top: 9px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e8eef6;
+  overflow: hidden;
+}
+.progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.tips {
+  margin-top: 12px;
+  border-radius: 16px;
+  padding: 13px 15px;
+  background: #eef6ff;
+  border: 1px solid #dcebfb;
+  display: flex;
+  gap: 10px;
+}
+.tips .ti {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: var(--shadow-1);
+}
+.tips .ti svg {
+  width: 15px;
+  height: 15px;
+}
+.tips .tx {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.tips .tx b {
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .state-banner {
+  margin-top: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -176,242 +923,170 @@ onUnmounted(() => {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-}
-.state-banner.error {
   background: var(--danger-soft);
   color: #8f1111;
   border: 1px solid #f5c2c2;
 }
-.state-banner.loading {
-  background: var(--accent-soft);
-  color: var(--ink-2);
-}
-.recovery-banner {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 14px;
-  padding: 14px 16px;
-}
-.recovery-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.recovery-head strong {
-  font-size: 14px;
-  color: #075985;
-}
-.recovery-note {
-  font-size: 12px;
-  color: #475569;
-}
-.recovery-track {
-  margin-top: 10px;
-  height: 6px;
-  border-radius: 999px;
-  background: #e0f2fe;
-  overflow: hidden;
-}
-.recovery-track span {
-  display: block;
-  height: 100%;
-  background: #0284c7;
-  transition: width 0.25s linear;
-}
 .retry {
   border: 0;
-  background: var(--surface);
+  background: #fff;
   color: var(--danger);
   border-radius: var(--radius-sm);
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: var(--text-sm);
-}
-.phone {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  min-height: 100%;
-  padding: 16px;
-}
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.column > * {
-  margin-top: 0;
-}
-@media (min-width: 900px) {
-  .phone {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    gap: 18px;
-    padding: 24px 32px;
-    align-items: start;
-  }
-}
-.hero {
-  background: var(--navy);
-  color: #fff;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 16px 40px rgba(11, 37, 69, 0.2);
-  transition: background 0.3s ease;
-}
-.hero.warned { background: #7c3a0b; }
-.hero.cut_off { background: #7f1d1d; }
-.hero.locked { background: #334155; }
-.hero-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.room {
-  font-size: 14px;
-  opacity: 0.8;
-}
-.status {
-  margin-top: 4px;
-  font-size: 13px;
-  color: #9fd3ff;
-}
-.logout {
-  border: 0;
-  background: rgba(0, 0, 0, 0.24);
-  color: #fff;
-  border-radius: var(--radius-md);
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: var(--text-sm);
-}
-.power {
-  margin-top: 16px;
-  font-size: 42px;
-  font-weight: 700;
-}
-.power span {
-  font-size: 16px;
-  margin-left: 4px;
-  opacity: 0.75;
-}
-.hero-meta {
-  display: flex;
-  gap: 14px;
-  margin-top: 8px;
-  font-size: 12px;
-  color: #b7c6d9;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.hero-link {
-  border: 0;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  border-radius: 999px;
-  padding: 0 10px;
   min-height: 32px;
-  font-size: 12px;
-  cursor: pointer;
+  padding: 0 12px;
 }
-.hero-link:hover {
-  background: rgba(255, 255, 255, 0.26);
-}
-.alert-card {
-  margin-top: 14px;
-  width: 100%;
-  text-align: left;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--warning-soft);
-  border: 1px solid #fde3a7;
-  cursor: pointer;
-}
-.alert-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.pulse {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--warning-2);
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.15);
-}
-.state {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--warning);
-}
-.alert-card p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: #5b4a2e;
-  line-height: 1.6;
-}
-.alert-foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--warning);
-}
-.empty-card,
-.card {
-  margin-top: 14px;
+
+/* ---------- 底栏 ---------- */
+.m-tabbar {
+  position: sticky;
+  bottom: 0;
+  height: 64px;
+  flex: none;
   background: #fff;
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 8px 24px rgba(11, 37, 69, 0.06);
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 6px 12px 8px;
+  z-index: 6;
 }
-.empty-card strong {
-  font-size: 14px;
-}
-.lock-card {
-  margin-top: 14px;
-  background: #f1f5f9;
-  border: 1px solid #dbe4ee;
-  border-radius: 16px;
-  padding: 16px;
-}
-.lock-card strong {
-  font-size: 14px;
-  color: #334155;
-}
-.lock-card p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: #55657a;
-  line-height: 1.6;
-}
-.empty-card p,
-.hint {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.card-title {
-  font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-.rows {
+.m-tabbar .tab {
+  position: relative;
+  border: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--faint);
+  cursor: pointer;
 }
-.row {
+.m-tabbar .tab svg {
+  width: 20px;
+  height: 20px;
+}
+.m-tabbar .tab.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.dot-ind {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 1px;
+}
+.tab-badge {
+  position: absolute;
+  top: -2px;
+  right: 26%;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9px;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- 我的 ---------- */
+.sheet-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 37, 69, 0.34);
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: min(430px, 100%);
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  padding: 10px 18px 22px;
+  box-shadow: var(--shadow-3);
+}
+.sheet-bar {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: #dbe4ee;
+  margin: 0 auto 14px;
+}
+.sheet-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sheet-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sheet-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line-soft);
   font-size: 13px;
   color: var(--ink-2);
 }
-.row b {
+.sheet-row b {
+  font-weight: 600;
   color: var(--ink);
+}
+.sheet-logout {
+  margin-top: 16px;
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #f5c2c2;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- 桌面 ---------- */
+@media (min-width: 900px) {
+  .m-page {
+    min-height: 100dvh;
+  }
+  .m-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 16px;
+    align-items: start;
+    padding: 24px 32px 32px;
+    max-width: 1180px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .m-appbar {
+    padding: 0 32px;
+  }
+  .power .v {
+    font-size: 54px;
+  }
+  .m-tabbar {
+    display: none;
+  }
+  .mcard {
+    margin-top: 0;
+  }
+  .side-col > * + * {
+    margin-top: 12px;
+  }
+  .main-col > * + * {
+    margin-top: 12px;
+  }
+  .tips {
+    margin-top: 0;
+  }
 }
 </style>

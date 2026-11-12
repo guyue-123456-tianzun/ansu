@@ -101,7 +101,7 @@ public class QueryService {
 
         Long totalAlerts = jdbc.queryForObject("SELECT COUNT(*) FROM alert_log", Long.class);
         Long closedAlerts = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM alert_log WHERE status IN ('resolved','closed')", Long.class);
+                "SELECT COUNT(*) FROM alert_log WHERE resolved_at IS NOT NULL", Long.class);
         double closureRate = totalAlerts == null || totalAlerts == 0
                 ? 0.0
                 : (closedAlerts == null ? 0.0 : closedAlerts.doubleValue() / totalAlerts);
@@ -122,9 +122,57 @@ public class QueryService {
         data.put("closure_rate", Math.round(closureRate * 100) / 100.0);
         data.put("total_power_w", totalPower);
         data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 10) / 10.0);
+        data.put("today", todayStats());
+        data.put("pending_appeals", pendingAppeals());
+        data.put("latest_appeal", latestAppeal());
         data.put("alerts", alerts(20));
         data.put("dorms", dormList);
         return data;
+    }
+
+    /** 今日告警/闭环/平均响应，供大屏 KPI 与告警流统计。 */
+    public Map<String, Object> todayStats() {
+        LocalDateTime dayStart = LocalDate.now(TimeUtil.ZONE).atStartOfDay();
+        Integer todayCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM alert_log WHERE created_at >= ?", Integer.class, dayStart);
+        Integer closed = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM alert_log WHERE resolved_at >= ?", Integer.class, dayStart);
+        Double avg = jdbc.queryForObject("""
+                SELECT AVG(TIMESTAMPDIFF(SECOND, created_at, resolved_at)) FROM alert_log
+                WHERE created_at >= ? AND resolved_at IS NOT NULL
+                """, Double.class, dayStart);
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("alerts", todayCount == null ? 0 : todayCount);
+        stats.put("closed", closed == null ? 0 : closed);
+        stats.put("avg_response_s", avg == null ? 0.0 : Math.round(avg * 10) / 10.0);
+        return stats;
+    }
+
+    public int pendingAppeals() {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM appeal WHERE status IN ('submitted','reviewing')
+                """, Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    public Map<String, Object> latestAppeal() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT p.id, p.room_no, p.reason_type, p.created_at
+                FROM (SELECT a.id, a.reason_type, a.created_at, d.room_no
+                      FROM appeal a JOIN dorm d ON d.id = a.dorm_id
+                      WHERE a.status IN ('submitted','reviewing')) p
+                ORDER BY p.id DESC LIMIT 1
+                """);
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> row = rows.get(0);
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", l(row.get("id")));
+        item.put("room_no", s(row.get("room_no")));
+        item.put("reason_type", s(row.get("reason_type")));
+        item.put("created_at", TimeUtil.iso(ldt(row.get("created_at"))));
+        return item;
     }
 
     public List<Map<String, Object>> alerts(int limit) {
@@ -238,12 +286,20 @@ public class QueryService {
                 ? recoveryInfo(alertId, ldt(row.get("removed_at")), now)
                 : null;
 
+        List<Integer> penalties = jdbc.query("""
+                SELECT delta FROM credit_ledger
+                WHERE ref_type = 'alert' AND ref_id = ? AND reason = 'violation'
+                ORDER BY id DESC LIMIT 1
+                """, (rs, rowNum) -> rs.getInt(1), alertId);
+        int penalty = penalties.isEmpty() ? 0 : penalties.get(0);
+
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alert", alert);
         data.put("evidence", evidence);
         data.put("explain", explain);
         data.put("dorm_status", dormStatus);
         data.put("recovery", recovery);
+        data.put("penalty", penalty);
         data.put("available_actions", List.of("remove", "appeal", "learn"));
         return data;
     }
@@ -285,8 +341,8 @@ public class QueryService {
                 """, Long.class, userId);
 
         List<Map<String, Object>> activeRows = jdbc.queryForList("""
-                SELECT id, level, alert_type, status, created_at FROM alert_log
-                WHERE dorm_id = ? ORDER BY id DESC LIMIT 1
+                SELECT id, level, alert_type, status, created_at, trigger_value, threshold
+                FROM alert_log WHERE dorm_id = ? ORDER BY id DESC LIMIT 1
                 """, dormId);
 
         Map<String, Object> activeAlert = null;
@@ -298,6 +354,8 @@ public class QueryService {
             activeAlert.put("type", s(a.get("alert_type")));
             activeAlert.put("status", s(a.get("status")));
             activeAlert.put("title", "疑似阻性负载");
+            activeAlert.put("trigger_value", d(a.get("trigger_value")));
+            activeAlert.put("threshold", d(a.get("threshold")));
             activeAlert.put("created_at", TimeUtil.iso(ldt(a.get("created_at"))));
         }
 
@@ -306,6 +364,11 @@ public class QueryService {
         data.put("power_w", Math.round(powerKw * 1000));
         data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 10) / 10.0);
         data.put("unread_notifications", unread == null ? 0 : unread);
+        Integer monthDelta = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(delta), 0) FROM credit_ledger
+                WHERE dorm_id = ? AND created_at >= ?
+                """, Integer.class, dormId, LocalDate.now(TimeUtil.ZONE).withDayOfMonth(1).atStartOfDay());
+        data.put("credit_month_delta", monthDelta == null ? 0 : monthDelta);
         data.put("active_alert", activeAlert);
         data.put("recovery", "cut_off".equals(s(dormRow.get("status")))
                 ? recoveryInfo(l(dormRow.get("active_alert_id")), ldt(dormRow.get("removed_at")), now)

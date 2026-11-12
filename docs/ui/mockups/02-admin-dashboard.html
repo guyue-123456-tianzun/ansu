@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安宿 · 安全大屏</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { width: 1440px; height: 960px; overflow: hidden; }
+  .admin { width: 1440px; height: 960px; display: flex; flex-direction: column; }
+
+  /* 顶栏 */
+  .topbar {
+    height: 66px; flex: none; background: #fff;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 32px; gap: 26px;
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 11px; }
+  .topbar .brand .logo { width: 34px; height: 34px; border-radius: 10px; }
+  .topbar .brand .logo svg { width: 19px; height: 19px; }
+  .topbar .brand .t { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+  .topbar .brand .s { font-size: 10.5px; color: var(--faint); letter-spacing: .8px; margin-top: -1px; }
+
+  .nav { display: flex; align-items: center; gap: 4px; margin-left: 14px; }
+  .nav a {
+    height: 34px; padding: 0 14px; border-radius: 9px; text-decoration: none;
+    display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted);
+  }
+  .nav a svg { width: 16px; height: 16px; opacity: .75; }
+  .nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .nav a.on svg { opacity: 1; }
+  .topbar .spacer { flex: 1; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px;
+    border-radius: 99px; background: var(--success-soft); color: var(--success);
+    font-size: 12px; font-weight: 500;
+  }
+  .live .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.35)} 50%{box-shadow:0 0 0 5px rgba(21,128,61,0)} }
+  .who { display: flex; align-items: center; gap: 9px; padding-left: 8px; }
+  .who .n { font-size: 12.5px; font-weight: 500; }
+  .who .r { font-size: 11px; color: var(--faint); }
+
+  /* 内容 */
+  .content { flex: 1; padding: 20px 32px 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .page-head { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+  .page-head h1 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; display: flex; align-items: center; gap: 12px; }
+  .page-head .meta { font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: 0; display: flex; align-items: center; gap: 8px; }
+  .page-head .meta .sep { width: 1px; height: 12px; background: var(--line); }
+  .head-actions { display: flex; align-items: center; gap: 8px; }
+  .run-id { font-size: 11.5px; color: var(--faint); font-family: Consolas, monospace; margin-right: 4px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; flex: none; }
+  .kpis .kpi { padding: 12px 16px; }
+  .kpis .kpi .k-value { font-size: 25px; margin-top: 4px; }
+  .kpis .kpi .k-label .dot { width: 6px; height: 6px; box-shadow: none; }
+  .kpis .kpi .trend { font-size: 11px; color: var(--faint); }
+  .kpis .kpi.warn .k-value { color: var(--warning); }
+  .kpis .kpi.danger .k-value { color: var(--danger); }
+  .kpis .kpi.ok .k-value { color: var(--success); }
+
+  .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px 1fr 322px; gap: 16px; }
+
+  /* 宿舍列表 */
+  .dorms { display: flex; flex-direction: column; overflow: hidden; }
+  .dorms .head { padding: 16px 16px 12px; flex: none; }
+  .dorms .head .section-title h3 { font-size: 14px; }
+  .filter { display: flex; gap: 4px; margin-top: 10px; background: #f2f5f9; border-radius: 8px; padding: 3px; }
+  .filter span { flex: 1; text-align: center; font-size: 11.5px; color: var(--muted); padding: 4px 0; border-radius: 6px; }
+  .filter span.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: var(--shadow-1); }
+  .dorm-list { flex: 1; overflow: hidden; padding: 2px 8px 10px; mask-image: linear-gradient(#000 86%, rgba(0,0,0,.25) 97%, transparent); }
+  .dorm {
+    display: flex; align-items: center; gap: 9px; padding: 9px 8px; border-radius: 10px;
+    position: relative;
+  }
+  .dorm + .dorm { margin-top: 1px; }
+  .dorm .id { font-size: 13px; font-weight: 600; width: 34px; letter-spacing: .2px; }
+  .dorm .st { font-size: 10.5px; color: var(--faint); margin-top: 1px; }
+  .dorm .st.ok { color: var(--success); }
+  .dorm .st.warn { color: var(--warning); }
+  .dorm .st.danger { color: var(--danger); }
+  .dorm .w { margin-left: auto; font-size: 12px; color: var(--ink-2); font-weight: 500; }
+  .dorm .w i { font-style: normal; font-size: 9.5px; color: var(--faint); margin-left: 1px; }
+  .dorm.active { background: var(--danger-soft); box-shadow: inset 2px 0 0 var(--danger); }
+  .dorm.active .id { color: var(--danger); }
+  .dorm.active .w { color: var(--danger); font-weight: 700; }
+  .dorm.locked { background: #f7f8fa; }
+  .dorm.locked .id { color: var(--info); }
+  .lock-mini { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--info); background: var(--info-soft); border-radius: 5px; padding: 1px 5px; margin-top: 2px; }
+  .lock-mini svg { width: 9px; height: 9px; }
+
+  /* 中间 */
+  .center { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .chart-card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 20px 12px; }
+  .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .chart-head .t { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 9px; }
+  .chart-head .t .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .chart-facts { display: flex; gap: 22px; margin-top: 8px; }
+  .fact .fl { font-size: 11px; color: var(--faint); }
+  .fact .fv { font-size: 15px; font-weight: 600; margin-top: 1px; }
+  .fact .fv small { font-size: 10px; color: var(--faint); font-weight: 400; margin-left: 2px; }
+  .chart-body { flex: 1; min-height: 0; margin-top: 4px; position: relative; }
+  .chart-body svg { width: 100%; height: 100%; }
+  .recovery-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 500; }
+  .recovery-pill .bar { width: 52px; height: 4px; border-radius: 9px; background: rgba(29,78,216,.18); overflow: hidden; }
+  .recovery-pill .bar i { display: block; height: 100%; width: 70%; background: var(--accent); border-radius: 9px; }
+  .chart-foot { flex: none; display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 11.5px; color: var(--faint); }
+  .chart-foot .legend { display: flex; gap: 18px; }
+  .chart-foot .legend i { display: inline-block; width: 9px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .chart-foot b { color: var(--ink-2); font-weight: 500; }
+
+  /* 闭环流 */
+  .flow { flex: none; height: 168px; padding: 16px 20px; }
+  .flow-head { display: flex; align-items: center; justify-content: space-between; }
+  .flow-head h3 { font-size: 14px; font-weight: 600; }
+  .flow-head span { font-size: 11.5px; color: var(--faint); }
+  .flow-track { margin-top: 20px; display: flex; align-items: flex-start; }
+  .step { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .step + .step::before {
+    content: ""; position: absolute; top: 17px; right: 50%; width: 100%; height: 1.5px;
+    background: var(--line); z-index: 0;
+  }
+  .step.done + .step::before { background: linear-gradient(90deg, #86c8a0, #b9d9c5); }
+  .step .circle {
+    width: 34px; height: 34px; border-radius: 50%; background: #fff; z-index: 1;
+    display: grid; place-items: center; border: 1.5px solid var(--line); color: var(--faint);
+  }
+  .step .circle svg { width: 16px; height: 16px; }
+  .step.done .circle { background: var(--success-soft); border-color: #9fceb0; color: var(--success); }
+  .step.now .circle { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 4px rgba(29,78,216,.13); }
+  .step .name { margin-top: 8px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .step .time { font-size: 10.5px; color: var(--faint); margin-top: 1px; }
+  .step.now .name { color: var(--accent); }
+
+  /* 右栏 */
+  .right { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .alerts-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .alerts-head { padding: 16px 18px 12px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+  .alerts-head h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .alerts-head .cnt { font-size: 11px; font-weight: 500; color: var(--danger); background: var(--danger-soft); border-radius: 99px; padding: 1px 7px; }
+  .alerts-head .link { font-size: 11.5px; color: var(--accent); }
+  .alert-list { flex: 1; overflow: hidden; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .alert-stat { flex: none; margin: 2px 12px 6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .alert-stat div { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 9px; padding: 7px 9px; font-size: 10px; color: var(--faint); }
+  .alert-stat b { display: block; font-size: 14px; line-height: 18px; color: var(--ink); font-weight: 600; margin-top: 1px; }
+  .alerts-foot { flex: none; margin: 0 12px 12px; padding: 10px 6px 0; border-top: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--faint); }
+  .alerts-foot .link { color: var(--accent); font-weight: 500; }
+  .alert-item { border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px; background: #fff; }
+  .alert-item.hot { background: #fffbfb; border-color: #f3cfcf; }
+  .alert-item .a-top { display: flex; align-items: center; gap: 8px; }
+  .alert-item .a-tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px; }
+  .alert-item .a-tag.d { color: var(--danger); background: var(--danger-soft); }
+  .alert-item .a-tag.w { color: var(--warning); background: var(--warning-soft); }
+  .alert-item .a-tag.i { color: var(--info); background: var(--info-soft); }
+  .alert-item .a-title { font-size: 12.5px; font-weight: 600; }
+  .alert-item .a-time { margin-left: auto; font-size: 10.5px; color: var(--faint); }
+  .alert-item .a-desc { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+  .alert-item .a-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .alert-item .a-foot .who2 { font-size: 10.5px; color: var(--faint); }
+  .alert-item .a-foot .act { font-size: 11px; color: var(--accent); font-weight: 500; }
+
+  .todo-card { flex: none; padding: 14px 16px; }
+  .todo-card .tr { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .todo-card .tr .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--warning-soft); color: var(--warning); }
+  .todo-card .tr .ic svg { width: 14px; height: 14px; }
+  .todo-card .tr .tx { font-size: 12px; line-height: 1.4; }
+  .todo-card .tr .tx b { font-weight: 600; }
+  .todo-card .tr .tm { margin-left: auto; font-size: 10.5px; color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="admin">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="#7cc9f2"/></svg></div>
+      <div><div class="t">安宿</div><div class="s">ANSU · SAFETY CONSOLE</div></div>
+    </div>
+    <nav class="nav">
+      <a class="on" href="#"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.7"/></svg>安全大屏</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>申诉工作台<span class="chip warn" style="height:18px;padding:0 6px;font-size:10px;margin-left:2px">12</span></a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>通知中心</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m7 15 3.5-4 3 2.5L19 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>数据分析</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="live"><span class="pulse"></span>实时数据 · 5s</span>
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="badge">3</span></div>
+    <div class="who"><div class="avatar">陈</div><div><div class="n">陈老师</div><div class="r">宿管 · 1 号楼</div></div></div>
+  </header>
+
+  <div class="content">
+    <div class="page-head">
+      <h1>安全大屏
+        <span class="meta"><span>1 号楼</span><span class="sep"></span><span>20 间宿舍</span><span class="sep"></span><span>更新于 16:33:28</span></span>
+      </h1>
+      <div class="head-actions">
+        <span class="run-id">run 02f3d785</span>
+        <button class="btn"><svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>重置演示</button>
+        <button class="btn"><svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>申诉工作台</button>
+        <button class="btn danger"><svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>注入 800W 阻性负载</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k-label"><span class="dot ok"></span>正常</div><div class="k-value num">18</div><div class="trend">20 间中</div></div>
+      <div class="kpi"><div class="k-label"><span class="dot warn"></span>提醒</div><div class="k-value num">0</div><div class="trend">无待确认</div></div>
+      <div class="kpi danger"><div class="k-label"><span class="dot danger"></span>分闸</div><div class="k-value num">1</div><div class="trend">314 · 恢复中</div></div>
+      <div class="kpi"><div class="k-label"><span class="dot info"></span>锁定</div><div class="k-value num">1</div><div class="trend">312 · 剩余 2h58m</div></div>
+      <div class="kpi ok"><div class="k-label"><span class="dot ok"></span>闭环率</div><div class="k-value num">100<small style="font-size:14px;font-weight:500;color:var(--faint)">%</small></div><div class="trend">近 7 日</div></div>
+      <div class="kpi"><div class="k-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="color:var(--accent-2)"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>总功率</div><div class="k-value num">2377<small style="font-size:13px;font-weight:500;color:var(--faint)"> W</small></div><div class="trend">较上小时 +3.2%</div></div>
+    </div>
+
+    <div class="grid">
+      <!-- 宿舍列表 -->
+      <aside class="card dorms">
+        <div class="head">
+          <div class="section-title"><h3>宿舍状态</h3><span class="count">20 间</span></div>
+          <div class="filter"><span class="on">全部</span><span>异常 1</span><span>锁定</span></div>
+        </div>
+        <div class="dorm-list">
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">101</div><div class="st ok">正常</div></div><div class="w num">75<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">102</div><div class="st ok">正常</div></div><div class="w num">49<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">103</div><div class="st ok">正常</div></div><div class="w num">75<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">104</div><div class="st ok">正常</div></div><div class="w num">79<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">105</div><div class="st ok">正常</div></div><div class="w num">105<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">201</div><div class="st ok">正常</div></div><div class="w num">95<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">202</div><div class="st ok">正常</div></div><div class="w num">82<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">203</div><div class="st ok">正常</div></div><div class="w num">106<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">204</div><div class="st ok">正常</div></div><div class="w num">111<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">205</div><div class="st ok">正常</div></div><div class="w num">56<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">311</div><div class="st ok">正常</div></div><div class="w num">82<i>W</i></div></div>
+          <div class="dorm locked"><span class="dot info"></span><div><div class="id num">312</div><div class="lock-mini"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.8"/></svg>锁定 02:58</div></div><div class="w num">88<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">313</div><div class="st ok">正常</div></div><div class="w num">112<i>W</i></div></div>
+          <div class="dorm active"><span class="dot danger"></span><div><div class="id num">314</div><div class="st danger">分闸 · 恢复中</div></div><div class="w num">812<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">315</div><div class="st ok">正常</div></div><div class="w num">64<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">401</div><div class="st ok">正常</div></div><div class="w num">91<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">402</div><div class="st ok">正常</div></div><div class="w num">78<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">403</div><div class="st ok">正常</div></div><div class="w num">88<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">404</div><div class="st ok">正常</div></div><div class="w num">73<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">405</div><div class="st ok">正常</div></div><div class="w num">67<i>W</i></div></div>
+          <div class="dorm"><span class="dot ok"></span><div><div class="id num">501</div><div class="st ok">正常</div></div><div class="w num">54<i>W</i></div></div>
+        </div>
+      </aside>
+
+      <!-- 中间图表 + 闭环 -->
+      <section class="center">
+        <div class="card chart-card">
+          <div class="chart-head">
+            <div>
+              <div class="t">314 宿舍 · 最近 60 分钟 <span class="chip danger"><span class="dot"></span>已分闸</span></div>
+              <div class="chart-facts">
+                <div class="fact"><div class="fl">当前功率</div><div class="fv num">812<small>W</small></div></div>
+                <div class="fact"><div class="fl">判定阈值</div><div class="fv num">500<small>W</small></div></div>
+                <div class="fact"><div class="fl">信用分</div><div class="fv num">92<small>/ 100</small></div></div>
+                <div class="fact"><div class="fl">本次响应</div><div class="fv num">5.0<small>s</small></div></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+              <span class="recovery-pill"><span class="dot" style="width:5px;height:5px;background:var(--accent);box-shadow:none"></span>恢复中 · 28s<span class="bar"><i></i></span></span>
+              <span style="font-size:11px;color:var(--faint)">16:33:23 自动撤除</span>
+            </div>
+          </div>
+
+          <div class="chart-body">
+            <svg viewBox="0 0 760 330" preserveAspectRatio="none" fill="none">
+              <defs>
+                <linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1d4ed8" stop-opacity=".16"/>
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="lineG" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#0284c7"/>
+                  <stop offset="72%" stop-color="#1d4ed8"/>
+                  <stop offset="100%" stop-color="#b91c1c"/>
+                </linearGradient>
+              </defs>
+              <!-- 网格 -->
+              <g stroke="#eef2f7" stroke-width="1">
+                <line x1="46" y1="30" x2="748" y2="30"/>
+                <line x1="46" y1="84" x2="748" y2="84"/>
+                <line x1="46" y1="138" x2="748" y2="138"/>
+                <line x1="46" y1="192" x2="748" y2="192"/>
+                <line x1="46" y1="246" x2="748" y2="246"/>
+                <line x1="46" y1="300" x2="748" y2="300"/>
+              </g>
+              <!-- Y 轴 -->
+              <g fill="#8a99ad" font-size="11" font-family="Microsoft YaHei UI">
+                <text x="6" y="34">1,000</text>
+                <text x="18" y="88">800</text>
+                <text x="18" y="142">600</text>
+                <text x="18" y="196">400</text>
+                <text x="18" y="250">200</text>
+                <text x="40" y="304">0</text>
+              </g>
+              <!-- 面积 -->
+              <path d="M46 291 L300 291 L318 290 L330 286 L338 270 L344 240 L349 190 L353 140 L357 100 L361 85 L366 81 L520 81 L520 300 L46 300 Z" fill="url(#areaG)"/>
+              <!-- 阈值线 500W -->
+              <line x1="46" y1="165" x2="748" y2="165" stroke="#d97706" stroke-width="1.3" stroke-dasharray="5 5" opacity=".75"/>
+              <rect x="646" y="153" width="86" height="22" rx="6" fill="#fff8e8"/>
+              <text x="656" y="168" fill="#b45309" font-size="11" font-weight="600" font-family="Microsoft YaHei UI">阈值 500W</text>
+              <!-- 功率线 -->
+              <path d="M46 291 L300 291 L318 290 L330 286 L338 270 L344 240 L349 190 L353 140 L357 100 L361 85 L366 81 L520 81" stroke="url(#lineG)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+              <!-- 分闸点 -->
+              <line x1="520" y1="64" x2="520" y2="300" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="4 5" opacity=".5"/>
+              <circle cx="520" cy="81" r="5" fill="#fff" stroke="#b91c1c" stroke-width="2.5"/>
+              <circle cx="520" cy="81" r="10" fill="#b91c1c" opacity=".10"/>
+              <rect x="532" y="70" width="120" height="22" rx="6" fill="#fdecec"/>
+              <text x="542" y="85" fill="#b91c1c" font-size="11" font-weight="600" font-family="Microsoft YaHei UI">16:33:23 分闸</text>
+              <!-- 触发点 -->
+              <circle cx="330" cy="286" r="4" fill="#d97706"/>
+              <circle cx="330" cy="286" r="8.5" fill="#d97706" opacity=".12"/>
+              <rect x="236" y="246" width="118" height="22" rx="6" fill="#fff8e8" opacity=".96"/>
+              <text x="246" y="261" fill="#b45309" font-size="11" font-weight="600" font-family="Microsoft YaHei UI">16:33:18 触发</text>
+              <!-- 阴影区（分闸后） -->
+              <rect x="520" y="30" width="228" height="270" fill="#b91c1c" opacity=".03"/>
+              <!-- X 轴 -->
+              <g fill="#8a99ad" font-size="11" font-family="Microsoft YaHei UI">
+                <text x="46" y="322">16:33:00</text>
+                <text x="190" y="322">16:33:08</text>
+                <text x="334" y="322">16:33:16</text>
+                <text x="478" y="322">16:33:24</text>
+                <text x="622" y="322">16:33:32</text>
+                <text x="712" y="322">16:33:40</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="chart-foot">
+            <div class="legend"><span><i style="background:#1d4ed8"></i>实时功率</span><span><i style="background:#d97706"></i>安全阈值</span><span><i style="background:#b91c1c"></i>分闸时刻</span></div>
+            <span>采样间隔 1s · 数据来自 314 宿舍智能电表</span>
+          </div>
+        </div>
+
+        <div class="card flow">
+          <div class="flow-head">
+            <h3>本次告警闭环</h3>
+            <span>16:33:18 触发 · 用时 5 秒完成撤除</span>
+          </div>
+          <div class="flow-track">
+            <div class="step done"><div class="circle"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15.5 8 10l4 4 5-6 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="name">识别</div><div class="time">16:33:18</div></div>
+            <div class="step done"><div class="circle"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div class="name">告警</div><div class="time">16:33:19</div></div>
+            <div class="step done"><div class="circle"><svg viewBox="0 0 24 24" fill="none"><path d="M6 5h12v14H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h6M9 12.5h6M9 16h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="name">证据固化</div><div class="time">16:33:20</div></div>
+            <div class="step done"><div class="circle"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div class="name">自动分闸</div><div class="time">16:33:23</div></div>
+            <div class="step now"><div class="circle"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="name">30s 后恢复</div><div class="time">16:33:53</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右栏 -->
+      <aside class="right">
+        <div class="card alerts-card">
+          <div class="alerts-head">
+            <h3>告警流 <span class="cnt">3</span></h3>
+            <span class="link">查看全部 →</span>
+          </div>
+          <div class="alert-list">
+            <div class="alert-item hot">
+              <div class="a-top"><span class="a-tag d">分闸</span><span class="a-title">314 · 疑似阻性负载</span><span class="a-time">16:33</span></div>
+              <div class="a-desc">功率 812W，超过阈值 500W；持续 5 秒后自动分闸，30 秒后恢复供电。</div>
+              <div class="a-foot"><span class="who2">证据 8 条 · 已通知 2 人</span><span class="act">查看证据 →</span></div>
+            </div>
+            <div class="alert-item">
+              <div class="a-top"><span class="a-tag i">锁定</span><span class="a-title">312 · 24h 内第 3 次违规</span><span class="a-time">15:02</span></div>
+              <div class="a-desc">信用分 -20，宿舍锁定 3 小时；学生端已展示解锁说明。</div>
+              <div class="a-foot"><span class="who2">剩余 02:58:12</span><span class="act">管理员解锁 →</span></div>
+            </div>
+            <div class="alert-item">
+              <div class="a-top"><span class="a-tag w">提醒</span><span class="a-title">205 · 功率接近阈值</span><span class="a-time">14:47</span></div>
+              <div class="a-desc">当前 456W，已达阈值的 91%，请留意大功率设备使用。</div>
+              <div class="a-foot"><span class="who2">已推送提醒</span><span class="act">查看详情 →</span></div>
+            </div>
+          </div>
+          <div class="alert-stat">
+            <div>今日告警<b>6</b></div>
+            <div>已闭环<b>5</b></div>
+            <div>平均响应<b>4.8s</b></div>
+          </div>
+          <div class="alerts-foot"><span>今日告警 6 条 · 已闭环 5 条</span><span class="link">全部告警 →</span></div>
+        </div>
+
+        <div class="card todo-card">
+          <div class="section-title"><h3>待办</h3><span class="count">2 项</span></div>
+          <div class="tr">
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            <div class="tx"><b>申诉待复核</b><br><span class="muted" style="font-size:11px">314 · 理由：充电器短路</span></div>
+            <span class="tm">2 分钟前</span>
+          </div>
+          <div class="tr">
+            <div class="ic" style="background:var(--info-soft);color:var(--info)"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.7"/></svg></div>
+            <div class="tx"><b>解锁申请</b><br><span class="muted" style="font-size:11px">312 · 锁定剩余 2h58m</span></div>
+            <span class="tm">15:05</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</body>
+</html>

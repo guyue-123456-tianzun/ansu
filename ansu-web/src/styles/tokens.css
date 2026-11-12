@@ -31,14 +31,19 @@
   --ink: #142033;
   --ink-2: #43536a;
   --muted: #5b6b80;
+  --faint: #8a99ad;
   --line: #dfe6ef;
+  --line-soft: #ecf1f7;
   --bg: #f2f5f9;
   --surface: #ffffff;
   --navy: #0b2545;
+  --navy-2: #10365f;
+  --navy-3: #17497e;
   --accent: #1d4ed8;
   --accent-2: #0284c7;
   --accent-strong: #0369a1;
-  --accent-soft: #eaf6fd;
+  --accent-soft: #eaf1fe;
+  --sky: #38bdf8;
   --success: #15803d;
   --success-soft: #eaf7ee;
   --warning: #b45309;
@@ -46,6 +51,7 @@
   --warning-soft: #fff8e8;
   --danger: #b91c1c;
   --danger-soft: #fdecec;
+  --danger-deep: #991b1b;
   --info: #475569;
   --info-soft: #eef2f7;
 
@@ -54,12 +60,13 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
+  --radius-2xl: 24px;
   --radius-pill: 999px;
 
   /* shadow */
   --shadow-1: 0 1px 2px rgba(11, 37, 69, 0.04);
-  --shadow-2: 0 8px 24px rgba(11, 37, 69, 0.06);
-  --shadow-3: 0 18px 50px rgba(11, 37, 69, 0.12);
+  --shadow-2: 0 1px 2px rgba(11, 37, 69, 0.04), 0 12px 32px rgba(11, 37, 69, 0.055);
+  --shadow-3: 0 24px 70px rgba(11, 37, 69, 0.16);
 
   /* layout */
   --page-gutter: 16px;

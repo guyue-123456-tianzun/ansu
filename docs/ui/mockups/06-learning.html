@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安宿 · 安全学习</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { width: 390px; height: 844px; overflow: hidden; }
+  .phone { width: 390px; height: 844px; background: #f2f5f9; }
+
+  .m-appbar { background: #fff; border-bottom: 1px solid var(--line-soft); padding: 0 14px; height: 50px; }
+  .m-appbar .back { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2); }
+  .m-appbar .back svg { width: 18px; height: 18px; }
+  .m-appbar .m-title { font-size: 15px; font-weight: 600; }
+  .timer { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 99px; background: var(--info-soft); color: var(--ink-2); font-size: 11px; font-weight: 500; }
+  .timer svg { width: 13px; height: 13px; color: var(--muted); }
+
+  .m-scroll { padding: 14px 16px 0; }
+
+  /* 进度 */
+  .prog-head { display: flex; align-items: center; justify-content: space-between; }
+  .prog-head .t { font-size: 11.5px; color: var(--muted); }
+  .prog-head .t b { color: var(--ink); font-weight: 600; }
+  .prog-head .s { font-size: 10.5px; color: var(--faint); }
+  .segs { margin-top: 8px; display: flex; gap: 5px; }
+  .segs span { flex: 1; height: 5px; border-radius: 99px; background: #e3eaf3; }
+  .segs span.done { background: #7fa6f2; }
+  .segs span.now { background: var(--accent); }
+
+  /* 题卡 */
+  .q-card { margin-top: 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(20,32,51,.06); box-shadow: 0 8px 24px rgba(11,37,69,.055); padding: 17px 17px 18px; position: relative; overflow: hidden; }
+  .q-card::after { content: ""; position: absolute; right: -40px; top: -50px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(29,78,216,.06), transparent 68%); }
+  .q-tags { display: flex; align-items: center; gap: 7px; }
+  .q-tags .qno { height: 22px; padding: 0 8px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; letter-spacing: .3px; }
+  .q-tags .type { height: 22px; padding: 0 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; font-weight: 500; display: inline-flex; align-items: center; }
+  .q-tags .pt { margin-left: auto; font-size: 10.5px; color: var(--faint); display: flex; align-items: center; gap: 3px; }
+  .q-tags .pt svg { width: 11px; height: 11px; color: #d97706; }
+  .q-text { margin-top: 12px; font-size: 18px; line-height: 1.55; font-weight: 600; letter-spacing: -0.2px; }
+  .q-sub { margin-top: 6px; font-size: 11px; color: var(--faint); }
+
+  /* 选项 */
+  .options { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+  .opt {
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px 13px; border-radius: 13px; background: #fff;
+    border: 1.5px solid var(--line); box-shadow: var(--shadow-1);
+    position: relative;
+  }
+  .opt .l {
+    width: 26px; height: 26px; border-radius: 8px; flex: none;
+    display: grid; place-items: center; font-size: 12px; font-weight: 600;
+    background: #f2f5f9; color: var(--muted);
+  }
+  .opt .tx { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+  .opt .tx small { display: block; font-size: 10px; color: var(--faint); margin-top: 1px; }
+  .opt .check { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #cdd8e5; flex: none; }
+  .opt.on { border-color: var(--accent); background: #f7faff; box-shadow: 0 6px 18px rgba(29,78,216,.10); }
+  .opt.on .l { background: var(--accent); color: #fff; }
+  .opt.on .tx { color: var(--ink); font-weight: 500; }
+  .opt.on .check { border-color: var(--accent); background: var(--accent); display: grid; place-items: center; }
+  .opt.on .check svg { width: 11px; height: 11px; }
+  .opt.on .check svg path { stroke: #fff; }
+
+  /* 提示 */
+  .hint-card { margin-top: 12px; border-radius: 14px; background: #eef6ff; border: 1px solid #dcebfb; padding: 11px 13px; display: flex; gap: 9px; }
+  .hint-card .ic { width: 26px; height: 26px; border-radius: 8px; background: #fff; color: var(--accent); display: grid; place-items: center; flex: none; box-shadow: var(--shadow-1); }
+  .hint-card .ic svg { width: 14px; height: 14px; }
+  .hint-card .tx { font-size: 11px; line-height: 1.6; color: var(--ink-2); }
+  .hint-card .tx b { color: var(--accent); font-weight: 600; }
+
+  .foot-note { margin-top: 14px; text-align: center; font-size: 10.5px; color: var(--faint); }
+
+  /* 底部 */
+  .bottom { flex: none; background: #fff; border-top: 1px solid var(--line-soft); padding: 11px 16px 22px; box-shadow: 0 -8px 24px rgba(11,37,69,.05); }
+  .bottom .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; font-size: 10.5px; color: var(--faint); }
+  .bottom .row b { color: var(--success); font-weight: 600; }
+  .bottom .btn { width: 100%; height: 48px; border-radius: 13px; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="num">16:35</span>
+    <span class="right">
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4" y="5" width="3" height="6" rx="1"/><rect x="8" y="2.5" width="3" height="8.5" rx="1"/><rect x="12" y="0" width="3" height="11" rx="1" opacity=".85"/></svg>
+      <svg width="15" height="11" viewBox="0 0 24 24" fill="none"><path d="M3 9.5C6 6.7 9.6 5.3 12 5.3s6 1.4 9 4.2M6 13c2-1.9 4-2.9 6-2.9s4 1 6 2.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/></svg>
+      <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="1.5" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <header class="m-appbar">
+    <div class="back"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+    <div class="m-title">安全学习</div>
+    <span class="timer"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="num">04:32</span></span>
+  </header>
+
+  <div class="m-scroll">
+    <div class="prog-head">
+      <span class="t">第 <b>3</b> 题 / 共 5 题</span>
+      <span class="s">已完成 2 题</span>
+    </div>
+    <div class="segs"><span class="done"></span><span class="done"></span><span class="now"></span><span></span><span></span></div>
+
+    <section class="q-card">
+      <div class="q-tags">
+        <span class="qno">Q3</span>
+        <span class="type">单选题</span>
+        <span class="pt"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>+3 信用分</span>
+      </div>
+      <h2 class="q-text">宿舍内使用下列哪种电器时，最容易触发阻性负载告警？</h2>
+      <p class="q-sub">请选择最符合安全规范的一项。</p>
+
+      <div class="options">
+        <div class="opt">
+          <span class="l">A</span>
+          <span class="tx">手机充电器<small>约 5W · 长时间低功率</small></span>
+          <span class="check"></span>
+        </div>
+        <div class="opt">
+          <span class="l">B</span>
+          <span class="tx">笔记本电脑<small>约 65W · 容性负载</small></span>
+          <span class="check"></span>
+        </div>
+        <div class="opt on">
+          <span class="l">C</span>
+          <span class="tx">电热水壶<small>约 1500W · 纯阻性发热</small></span>
+          <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="m4.5 12.5 4.5 4.5 10-10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <div class="opt">
+          <span class="l">D</span>
+          <span class="tx">LED 台灯<small>约 8W · 低功耗照明</small></span>
+          <span class="check"></span>
+        </div>
+      </div>
+
+      <div class="hint-card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.8 1 .9 1.6h5c.1-.6.4-1.2.9-1.6A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+        <div class="tx"><b>提示：</b>阻性负载几乎把电能全部转化为热能，功率因数接近 1，是宿舍违规电器最常见的类型。</div>
+      </div>
+    </section>
+
+    <p class="foot-note">答对 4 题及以上，可恢复 3 点信用分</p>
+  </div>
+
+  <div class="bottom">
+    <div class="row"><span>已答 2 / 5 · 正确 2 题</span><b>保持进度</b></div>
+    <button class="btn primary">提交答案</button>
+  </div>
+</div>
+</body>
+</html>

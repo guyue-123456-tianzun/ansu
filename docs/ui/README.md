@@ -8,6 +8,8 @@
 当前只完成 R0，未修改前端源码。
 
 - [ui-changes.md](ui-changes.md)：逐轮变更、验证与已知剩余
+- [mockups/](mockups/)：设计稿 v1（`mock.css` + 8 个 HTML + `png/`）
+- [screenshots-mockup/](screenshots-mockup/)：按设计稿落地后的 7 页截图（390 / 1440）
 - [screenshots-r1/](screenshots-r1/)：R1 后关键页面截图
 - [r2-metrics.json](r2-metrics.json)：R2 响应式指标
 - [screenshots-r2/](screenshots-r2/)：R2 后管理大屏截图（含 1920、错误/加载）

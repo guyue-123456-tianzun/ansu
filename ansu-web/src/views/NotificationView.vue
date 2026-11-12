@@ -1,51 +1,94 @@
 <template>
-  <div class="page">
-    <div class="container">
-      <header class="topbar">
-        <button class="back" @click="goBack">← 返回</button>
-        <strong>通知</strong>
-        <span class="spacer" />
-        <span class="muted">{{ unread }} 条未读</span>
-        <button class="read-all" :disabled="unread === 0 || marking" @click="markAll">
-          {{ marking ? '处理中…' : '全部已读' }}
-        </button>
-      </header>
+  <div class="m-page">
+    <header class="m-appbar">
+      <button class="icon" aria-label="返回" @click="goBack">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <div class="m-title">通知</div>
+      <button class="readall" :disabled="unread === 0 || marking" @click="markAll">
+        {{ marking ? '处理中…' : '全部已读' }}
+      </button>
+    </header>
 
-      <div v-if="error" class="state-banner error" role="alert">
-        <span>通知加载失败：{{ error }}</span>
-        <button class="retry" @click="load">重试</button>
-      </div>
-      <div v-else-if="loading && items.length === 0" class="loading">正在加载通知…</div>
-      <div v-else-if="items.length === 0" class="empty">
-        <strong>暂无通知</strong>
+    <div class="filters">
+      <button
+        v-for="f in filters"
+        :key="f.key"
+        :class="{ on: filter === f.key }"
+        @click="filter = f.key"
+      >
+        {{ f.label }}
+        <span v-if="f.key === 'unread' && unread" class="n">{{ unread }}</span>
+      </button>
+    </div>
+
+    <div v-if="error" class="state-banner" role="alert">
+      <span>通知加载失败：{{ error }}</span>
+      <button class="retry" @click="load">重试</button>
+    </div>
+
+    <div class="m-scroll">
+      <div v-if="loading && items.length === 0" class="loading">正在加载通知…</div>
+      <div v-else-if="visibleItems.length === 0" class="empty">
+        <strong>{{ filter === 'unread' ? '没有未读通知' : '暂无通知' }}</strong>
         <p>告警、申诉、学习与锁定处理结果都会出现在这里。</p>
       </div>
 
-      <ul v-else class="list">
-        <li
-          v-for="item in items"
-          :key="item.id"
-          class="item"
-          :class="{ unread: !item.read }"
-          role="button"
-          tabindex="0"
-          :aria-label="`${notificationTypeText(item.type)}：${item.title}${item.read ? '' : '（未读）'}`"
-          @click="open(item)"
-          @keydown.enter="open(item)"
-          @keydown.space.prevent="open(item)"
-        >
-          <div class="item-head">
-            <span class="type" :class="item.type">{{ notificationTypeText(item.type) }}</span>
-            <span class="title">{{ item.title }}</span>
-            <span v-if="!item.read" class="dot" aria-hidden="true" />
+      <template v-else>
+        <template v-for="group in groups" :key="group.label">
+          <div class="group-label">
+            <span>{{ group.label }}</span>
+            <span>{{ group.items.length }} 条</span>
           </div>
-          <p class="body">{{ item.body }}</p>
-          <div class="meta">
-            <span>{{ formatTime(item.created_at) }}</span>
-            <span v-if="canJump(item)" class="jump">查看证据 →</span>
+          <div class="list">
+            <button
+              v-for="item in group.items"
+              :key="item.id"
+              class="item"
+              :class="{ unread: !item.read }"
+              @click="open(item)"
+            >
+              <span class="ic" :class="iconClass(item.type)">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <template v-if="item.type === 'alert'">
+                    <path d="M12 3.2 21 19H3L12 3.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    <path d="M12 9v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    <circle cx="12" cy="16.2" r="1" fill="currentColor" />
+                  </template>
+                  <template v-else-if="item.type === 'learning'">
+                    <path d="M12 3 4.8 7.2v5.1c0 4.2 2.9 7.2 7.2 8.7 4.3-1.5 7.2-4.5 7.2-8.7V7.2L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </template>
+                  <template v-else-if="item.type === 'appeal'">
+                    <path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    <path d="M8.5 9h7M8.5 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                  </template>
+                  <template v-else-if="item.type === 'system'">
+                    <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.7" />
+                    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.7" />
+                  </template>
+                  <template v-else>
+                    <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" />
+                    <path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </template>
+                </svg>
+              </span>
+              <span class="body">
+                <span class="b-top">
+                  <span class="ttl">{{ item.title }}</span>
+                  <span class="tm">{{ formatTime(item.created_at) }}</span>
+                </span>
+                <span class="desc">{{ item.body }}</span>
+                <span class="tag" :class="tagClass(item.type)">{{ tagText(item) }}</span>
+              </span>
+              <span class="chev">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M9 5.5 15.5 12 9 18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </button>
           </div>
-        </li>
-      </ul>
+        </template>
+      </template>
+      <div class="tail" />
     </div>
   </div>
 </template>
@@ -66,17 +109,65 @@ const unread = ref(0)
 const loading = ref(true)
 const marking = ref(false)
 const error = ref('')
+const filter = ref<'all' | 'unread' | 'alert' | 'system'>('all')
+
+const filters = [
+  { key: 'all' as const, label: '全部' },
+  { key: 'unread' as const, label: '未读' },
+  { key: 'alert' as const, label: '告警' },
+  { key: 'system' as const, label: '系统' },
+]
 
 const isStudent = computed(() => auth.user?.role === 'student')
+
+const visibleItems = computed(() => {
+  if (filter.value === 'unread') return items.value.filter((i) => !i.read)
+  if (filter.value === 'alert') return items.value.filter((i) => i.type === 'alert')
+  if (filter.value === 'system') return items.value.filter((i) => i.type === 'system')
+  return items.value
+})
+
+const groups = computed(() => {
+  const today: any[] = []
+  const earlier: any[] = []
+  const now = new Date()
+  for (const item of visibleItems.value) {
+    const d = new Date(item.created_at)
+    const sameDay = !Number.isNaN(d.getTime()) && d.toDateString() === now.toDateString()
+    ;(sameDay ? today : earlier).push(item)
+  }
+  const result: { label: string; items: any[] }[] = []
+  if (today.length) result.push({ label: '今天', items: today })
+  if (earlier.length) result.push({ label: '更早', items: earlier })
+  return result
+})
+
+function iconClass(type?: string) {
+  if (type === 'alert') return 'd'
+  if (type === 'learning') return 's'
+  if (type === 'system') return 'w'
+  return 'b'
+}
+function tagClass(type?: string) {
+  if (type === 'alert') return 'd'
+  if (type === 'learning') return 's'
+  if (type === 'system') return 'w'
+  return 'b'
+}
+function tagText(item: any) {
+  if (item.type === 'alert') return item.read ? '已读' : '需查看'
+  if (item.type === 'learning') return '学习记录'
+  if (item.type === 'system') return '系统通知'
+  return notificationTypeText(item.type)
+}
 
 function formatTime(value?: string) {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   const now = new Date()
-  const sameDay = date.toDateString() === now.toDateString()
   const time = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  if (sameDay) return `今天 ${time}`
+  if (date.toDateString() === now.toDateString()) return time
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${month}-${day} ${time}`
@@ -111,9 +202,7 @@ async function open(item: any) {
       // 已读失败不阻塞跳转
     }
   }
-  if (canJump(item)) {
-    router.push(`/m/alerts/${item.ref_id}`)
-  }
+  if (canJump(item)) router.push(`/m/alerts/${item.ref_id}`)
 }
 
 async function markAll() {
@@ -139,52 +228,230 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page {
-  width: 100%;
-  min-height: 100%;
-  padding: 16px;
+.m-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
 }
-@media (min-width: 900px) {
-  .page { padding: 24px 32px; }
-}
-.container {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-}
-.topbar {
+.m-appbar {
+  height: 50px;
+  flex: none;
+  padding: 0 14px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid var(--line-soft);
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
-.topbar strong { font-size: 15px; }
-.spacer { flex: 1; }
-.muted { color: var(--muted); font-size: 12px; }
-.back {
+.m-appbar .icon {
+  width: 34px;
+  height: 34px;
   border: 0;
-  background: #fff;
+  background: transparent;
   border-radius: 10px;
-  padding: 8px 10px;
-  color: var(--navy);
-  min-height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
   cursor: pointer;
 }
-.read-all {
-  border: 1px solid #dbe4ee;
-  background: #fff;
-  color: var(--navy);
-  border-radius: 10px;
-  padding: 0 12px;
-  min-height: 40px;
-  font-size: 13px;
+.m-appbar .icon svg {
+  width: 18px;
+  height: 18px;
+}
+.m-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.readall {
+  border: 0;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 500;
+  min-height: 34px;
+  padding: 0 4px;
   cursor: pointer;
 }
-.read-all:disabled {
-  color: #9aa8b8;
+.readall:disabled {
+  color: var(--faint);
   cursor: not-allowed;
 }
+.filters {
+  padding: 10px 16px 8px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filters button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.filters button.on {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  font-weight: 500;
+}
+.filters .n {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9.5px;
+  display: grid;
+  place-items: center;
+}
+.m-scroll {
+  flex: 1;
+  padding: 0 16px;
+  min-width: 0;
+}
+.group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px 7px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.list {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 32, 51, 0.06);
+  box-shadow: 0 6px 18px rgba(11, 37, 69, 0.045);
+  overflow: hidden;
+}
+.item {
+  display: flex;
+  gap: 11px;
+  padding: 13px 14px;
+  position: relative;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.item + .item {
+  border-top: 1px solid var(--line-soft);
+}
+.item.unread {
+  background: #fbfdff;
+}
+.item .ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.item .ic svg {
+  width: 18px;
+  height: 18px;
+}
+.ic.d { background: var(--danger-soft); color: var(--danger); }
+.ic.w { background: var(--warning-soft); color: var(--warning); }
+.ic.s { background: var(--success-soft); color: var(--success); }
+.ic.b { background: var(--accent-soft); color: var(--accent); }
+.item .body {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.b-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ttl {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item.unread .ttl::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.tm {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--faint);
+  flex: none;
+}
+.desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.tag.d { background: var(--danger-soft); color: var(--danger); }
+.tag.s { background: var(--success-soft); color: var(--success); }
+.tag.b { background: var(--accent-soft); color: var(--accent); }
+.tag.w { background: var(--warning-soft); color: var(--warning); }
+.chev {
+  align-self: center;
+  color: #c4cfdc;
+  display: grid;
+  place-items: center;
+}
+.chev svg {
+  width: 15px;
+  height: 15px;
+}
+.loading,
+.empty {
+  padding: 48px 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.empty strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.empty p {
+  margin: 8px 0 0;
+}
 .state-banner {
+  margin: 0 16px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -195,94 +462,32 @@ onMounted(load)
   background: var(--danger-soft);
   color: #8f1111;
   border: 1px solid #f5c2c2;
-  margin-bottom: 12px;
 }
 .retry {
   border: 0;
   background: #fff;
   color: var(--danger);
   border-radius: var(--radius-sm);
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 12px;
 }
-.loading,
-.empty {
-  padding: 40px 8px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
+.tail {
+  height: 16px;
 }
-.empty strong { color: var(--ink); font-size: 14px; }
-.empty p { margin: 8px 0 0; }
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+
+@media (min-width: 900px) {
+  .m-appbar,
+  .filters,
+  .m-scroll {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .m-scroll {
+    padding: 0 20px;
+  }
+  .m-page {
+    background: var(--bg);
+  }
 }
-.item {
-  background: #fff;
-  border-radius: 14px;
-  padding: 14px 16px;
-  box-shadow: 0 8px 24px rgba(11, 37, 69, 0.06);
-  border-left: 3px solid transparent;
-  cursor: pointer;
-}
-.item.unread {
-  border-left-color: var(--accent-strong, #0369a1);
-}
-.item:focus-visible {
-  outline: 2px solid var(--accent-strong, #0369a1);
-  outline-offset: 2px;
-}
-.item-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.type {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: #eef4fb;
-  color: #0369a1;
-  white-space: nowrap;
-}
-.type.alert { background: #fef2f2; color: #b91c1c; }
-.type.appeal { background: #fff7ed; color: #b45309; }
-.type.learning { background: #f0fdf4; color: #15803d; }
-.type.system { background: #f1f5f9; color: #475569; }
-.title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #dc2626;
-  margin-left: auto;
-  flex: none;
-}
-.body {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--ink-2);
-  max-width: 68ch;
-}
-.meta {
-  margin-top: 8px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--muted);
-}
-.jump { color: var(--accent-strong, #0369a1); }
 </style>

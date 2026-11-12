@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安宿 · 告警证据</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { width: 390px; height: 844px; overflow: hidden; }
+  .phone { width: 390px; height: 844px; background: #f2f5f9; }
+  .m-appbar { background: #fff; border-bottom: 1px solid var(--line-soft); padding: 0 12px; height: 50px; }
+  .m-appbar .back, .m-appbar .more { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2); }
+  .m-appbar .back svg, .m-appbar .more svg { width: 19px; height: 19px; }
+  .m-appbar .m-title { font-size: 15px; font-weight: 600; }
+
+  .m-scroll { padding: 10px 16px 0; }
+
+  /* 摘要 */
+  .summary {
+    position: relative; overflow: hidden; border-radius: 16px;
+    background: #fff; border: 1px solid #f0d3d3;
+    box-shadow: 0 8px 24px rgba(185,28,28,.06);
+    padding: 12px 14px 10px 16px;
+  }
+  .summary::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #dc2626, #991b1b); }
+  .summary .top { display: flex; align-items: center; gap: 8px; }
+  .summary .top .evt { font-size: 10.5px; color: var(--faint); font-family: Consolas, monospace; margin-left: auto; }
+  .summary h2 { margin-top: 8px; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.3px; }
+  .summary .meta { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+  .facts { margin-top: 10px; display: flex; border-top: 1px dashed #f0dcda; padding-top: 11px; }
+  .facts .f { flex: 1; }
+  .facts .f + .f { padding-left: 12px; border-left: 1px solid #f3e4e3; }
+  .facts .k { font-size: 10px; color: var(--faint); }
+  .facts .v { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .facts .v.d { color: var(--danger); }
+  .facts .v small { font-size: 9.5px; color: var(--faint); font-weight: 400; margin-left: 1px; }
+
+  .recover { margin-top: 9px; background: #fdf3f3; border: 1px solid #f6dede; border-radius: 10px; padding: 8px 11px; }
+  .recover .r { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9a3b3b; }
+  .recover .r b { color: var(--danger); font-weight: 600; }
+  .recover .r .t { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--danger); }
+  .recover .bar { margin-top: 6px; height: 3.5px; border-radius: 9px; background: #f2dada; overflow: hidden; }
+  .recover .bar i { display: block; height: 100%; width: 64%; border-radius: 9px; background: linear-gradient(90deg, #ef4444, #b91c1c); }
+
+  /* 证据图 */
+  .ev-card { margin-top: 10px; border-radius: 16px; background: #fff; border: 1px solid rgba(20,32,51,.06); box-shadow: 0 6px 18px rgba(11,37,69,.045); padding: 14px 14px 10px; }
+  .ev-h { display: flex; align-items: center; justify-content: space-between; }
+  .ev-h h3 { font-size: 13px; font-weight: 600; }
+  .ev-h .chip { height: 20px; font-size: 10px; padding: 0 7px; }
+  .ev-chart { margin-top: 6px; height: 78px; }
+  .ev-chart svg { width: 100%; height: 100%; }
+  .ev-foot { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line-soft); padding-top: 8px; font-size: 10px; color: var(--faint); }
+  .ev-foot i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  /* 判定说明 */
+  .explain { margin-top: 10px; border-radius: 16px; background: #fff; border: 1px solid rgba(20,32,51,.06); box-shadow: 0 6px 18px rgba(11,37,69,.045); padding: 12px 15px 3px; }
+  .explain .eh { display: flex; align-items: center; justify-content: space-between; }
+  .explain .eh h3 { font-size: 13px; font-weight: 600; }
+  .explain .eh span { font-size: 10px; color: var(--faint); }
+  .step { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+  .step:last-child { border-bottom: 0; }
+  .step .n { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 600; background: var(--info-soft); color: var(--ink-2); margin-top: 1px; }
+  .step.hot .n { background: var(--danger-soft); color: var(--danger); }
+  .step .body { flex: 1; }
+  .step .body b { display: block; font-size: 12px; font-weight: 600; }
+  .step .body p { margin-top: 3px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+  .step .body p b2 { color: var(--ink-2); font-weight: 600; }
+  .bullets { margin-top: 3px; display: flex; flex-direction: column; gap: 1px; }
+  .bullets span { font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .bullets span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #b6c2d1; flex: none; }
+
+  .action-row { margin-top: 4px; display: flex; gap: 7px; }
+  .action-row .a { flex: 1; height: 30px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 10.5px; color: var(--ink-2); }
+  .action-row .a svg { width: 12px; height: 12px; }
+
+  /* 底部操作 */
+  .bottom {
+    flex: none; background: #fff; border-top: 1px solid var(--line-soft);
+    padding: 9px 16px 14px; display: flex; gap: 10px; align-items: center;
+    box-shadow: 0 -8px 24px rgba(11,37,69,.05);
+  }
+  .bottom .btn { flex: 1; height: 46px; border-radius: 12px; font-size: 14px; }
+  .bottom .btn.primary { flex: 1.2; }
+  .bottom .btn svg { width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="num">16:33</span>
+    <span class="right">
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4" y="5" width="3" height="6" rx="1"/><rect x="8" y="2.5" width="3" height="8.5" rx="1"/><rect x="12" y="0" width="3" height="11" rx="1" opacity=".85"/></svg>
+      <svg width="15" height="11" viewBox="0 0 24 24" fill="none"><path d="M3 9.5C6 6.7 9.6 5.3 12 5.3s6 1.4 9 4.2M6 13c2-1.9 4-2.9 6-2.9s4 1 6 2.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/></svg>
+      <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="1.5" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <header class="m-appbar">
+    <div class="back"><svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="m-title">告警详情</div>
+    <div class="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></div>
+  </header>
+
+  <div class="m-scroll">
+    <!-- 摘要 -->
+    <section class="summary">
+      <div class="top">
+        <span class="chip danger"><span class="dot"></span>已分闸</span>
+        <span class="chip info" style="height:20px;font-size:10px">阻性负载</span>
+        <span class="evt">#A-231117-016</span>
+      </div>
+      <h2>314 宿舍 · 疑似阻性负载</h2>
+      <div class="meta">2026-11-17 16:33:23 · 1 号楼 · 智能电表 314-01</div>
+      <div class="facts">
+        <div class="f"><div class="k">峰值功率</div><div class="v d num">812<small>W</small></div></div>
+        <div class="f"><div class="k">安全阈值</div><div class="v num">500<small>W</small></div></div>
+        <div class="f"><div class="k">响应时长</div><div class="v num">5.0<small>s</small></div></div>
+        <div class="f"><div class="k">信用影响</div><div class="v num" style="color:var(--warning)">−8<small>分</small></div></div>
+      </div>
+      <div class="recover">
+        <div class="r"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>危险负载已撤除，<b>28 秒后自动恢复供电</b><span class="t num">00:28</span></div>
+        <div class="bar"><i></i></div>
+      </div>
+    </section>
+
+    <!-- 证据图 -->
+    <section class="ev-card">
+      <div class="ev-h"><h3>功率证据 · 最近 60 分钟</h3><span class="chip warn">已固化 8 条</span></div>
+      <div class="ev-chart">
+        <svg viewBox="0 0 330 90" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="evG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc2626" stop-opacity=".18"/><stop offset="100%" stop-color="#dc2626" stop-opacity="0"/></linearGradient>
+          </defs>
+          <g stroke="#eef2f7" stroke-width="1"><line x1="30" y1="8" x2="326" y2="8"/><line x1="30" y1="53" x2="326" y2="53"/><line x1="30" y1="80" x2="326" y2="80"/></g>
+          <g fill="#8a99ad" font-size="8.5" font-family="Microsoft YaHei UI"><text x="2" y="11">1000</text><text x="10" y="56">500</text><text x="22" y="83">0</text></g>
+          <line x1="30" y1="53" x2="326" y2="53" stroke="#d97706" stroke-width="1" stroke-dasharray="4 4" opacity=".8"/>
+          <path d="M30 78 L128 78 L138 78 L144 77 L150 72 L154 60 L158 46 L162 33 L166 26 L200 26 L200 80 L30 80 Z" fill="url(#evG)"/>
+          <path d="M30 78 L128 78 L138 78 L144 77 L150 72 L154 60 L158 46 L162 33 L166 26 L200 26" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <line x1="200" y1="14" x2="200" y2="80" stroke="#b91c1c" stroke-width="1" stroke-dasharray="3 4" opacity=".45"/>
+          <circle cx="200" cy="26" r="3.4" fill="#fff" stroke="#b91c1c" stroke-width="2"/>
+          <rect x="206" y="20" width="72" height="17" rx="5" fill="#fdecec"/>
+          <text x="212" y="32" fill="#b91c1c" font-size="9" font-weight="600" font-family="Microsoft YaHei UI">16:33:23 分闸</text>
+          <g fill="#8a99ad" font-size="8.5" font-family="Microsoft YaHei UI"><text x="30" y="89">16:32</text><text x="160" y="89">16:33</text><text x="290" y="89">16:34</text></g>
+        </svg>
+      </div>
+      <div class="ev-foot"><span><i style="background:#b91c1c"></i>实测功率</span><span><i style="background:#d97706"></i>阈值 500W</span><span style="margin-left:auto">峰值 812W · 超阈 312W</span></div>
+    </section>
+
+    <!-- 判定说明 -->
+    <section class="explain">
+      <div class="eh"><h3>判定说明</h3><span>基于 8 条证据 · 可申诉</span></div>
+
+      <div class="step hot">
+        <div class="n">1</div>
+        <div class="body">
+          <b>发生了什么</b>
+          <p>16:33:18 起，314 宿舍功率在 <b2>5 秒内由 32W 升至 812W</b2>，持续超过 500W 安全阈值；系统于 16:33:23 完成分闸。</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="n">2</div>
+        <div class="body">
+          <b>为什么判定为阻性负载</b>
+          <div class="bullets">
+            <span>功率因数接近 1.0，符合电热类设备特征</span>
+            <span>电流波形平稳、无电机类启动突变</span>
+            <span>升温速率与常见违规电器一致</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="n">3</div>
+        <div class="body">
+          <b>现在可以做什么</b>
+          <p>等待自动恢复，或对判定发起申诉；也可完成一次安全学习，恢复信用分。</p>
+
+        </div>
+      </div>
+    </section>
+
+    <div style="height:12px"></div>
+  </div>
+
+  <!-- 底部操作 -->
+  <div class="bottom">
+    <button class="btn"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 4.8 7.2v5.1c0 4.2 2.9 7.2 7.2 8.7 4.3-1.5 7.2-4.5 7.2-8.7V7.2L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>安全学习</button>
+    <button class="btn primary"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 9.5h7M8.5 13.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>提交申诉</button>
+  </div>
+</div>
+</body>
+</html>
