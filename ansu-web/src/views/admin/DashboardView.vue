@@ -12,6 +12,9 @@
         <el-tag v-if="summary?.run_id" type="info">run {{ summary.run_id }}</el-tag>
         <el-button type="danger" :loading="injecting" @click="inject">注入 800W 阻性</el-button>
         <el-button :loading="resetting" @click="resetDemo">重置演示</el-button>
+        <el-button @click="router.push('/admin/notifications')">
+          通知<span v-if="summary?.unread_notifications" class="notify-badge">{{ summary.unread_notifications }}</span>
+        </el-button>
         <el-button @click="router.push('/admin/appeals')">申诉工作台</el-button>
         <el-button @click="logout">退出</el-button>
       </div>
@@ -402,6 +405,18 @@ function resizeChart() {
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
+}
+.notify-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 .layout {
   display: grid;

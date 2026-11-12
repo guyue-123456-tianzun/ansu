@@ -175,12 +175,20 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 前端：大屏新增「锁定」指标与锁定提示条 + 解锁按钮（仅 admin 可见）；学生端锁定态换深灰卡并显示剩余时间
 - 详见 [docs/s4-lock.md](docs/s4-lock.md)
 
+## S4 已完成：通知列表与已读
+
+- `GET /api/notifications?limit=&unread=`：本人通知列表 + `unread_count`
+- `PATCH /api/notifications/{id}`：标记已读，幂等；只能操作自己的通知（他人 404）
+- `PATCH /api/notifications/read-all`：全部已读，返回更新条数
+- `GET /api/dashboard/summary` 增加 `unread_notifications`，供大屏顶栏角标
+- 前端 `/m/notifications`、`/admin/notifications` 共用一页：类型标签、未读圆点、相对时间、点击跳证据、全部已读
+- 详见 [docs/s4-notify.md](docs/s4-notify.md)
+
 ## 下一批
 
-1. 通知列表与已读
-2. 30 秒恢复的前端倒计时与状态提示
-3. 学习 A/B 卷与月度加分上限
-4. RAG 上传/解析/分块/检索
+1. 30 秒恢复的前端倒计时与状态提示
+2. 学习 A/B 卷与月度加分上限
+3. RAG 上传/解析/分块/检索
 
 ## 当前验证状态
 

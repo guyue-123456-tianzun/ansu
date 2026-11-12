@@ -65,6 +65,18 @@ export const alertTypeText = (type?: string) => {
   return map[type || ''] || type || ''
 }
 
+export const notificationTypeText = (type?: string) => {
+  const map: Record<string, string> = {
+    alert: '告警',
+    appeal: '申诉',
+    learning: '学习',
+    repair: '报修',
+    briefing: '简报',
+    system: '系统',
+  }
+  return map[type || ''] || '通知'
+}
+
 export const appealStatusText = (status?: string) => {
   const map: Record<string, string> = {
     submitted: '待复核',

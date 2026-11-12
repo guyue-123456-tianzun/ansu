@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-11-12T10:27:31.011Z",
+  "studentHome": {
+    "unreadLink": "未读 2 →",
+    "overflow": false
+  },
+  "notifyPageMobile": {
+    "url": "/m/notifications",
+    "unreadText": "2 条未读",
+    "itemCount": 2,
+    "unreadItems": 2,
+    "firstItem": "告警 | 已模拟分闸 |  | 314 宿舍未在 5 秒内撤除，已模拟分闸。 |  | 今天 18:27 | 查看证据 →",
+    "overflow": false,
+    "tinyButtons": []
+  },
+  "afterClick": {
+    "url": "/m/alerts/63",
+    "firstId": null
+  },
+  "afterReadAll": {
+    "unreadText": "0 条未读",
+    "unreadItems": 0,
+    "readAllDisabled": true
+  },
+  "adminDashboard": {
+    "notifyButton": "通知\n1",
+    "lockCount": "1"
+  },
+  "adminNotifyPage": {
+    "url": "/admin/notifications",
+    "unreadText": "1 条未读",
+    "titles": [
+      "宿舍锁定待处理"
+    ],
+    "firstBody": "314 宿舍 24 小时内第 3 次违规，已锁定至 11-12 21:27，需管理员解锁或等待到期。",
+    "overflow": false
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

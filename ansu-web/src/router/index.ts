@@ -8,6 +8,8 @@ const router = createRouter({
     { path: '/admin/dashboard', component: () => import('../views/admin/DashboardView.vue') },
     { path: '/admin/appeals', component: () => import('../views/admin/AppealsView.vue') },
     { path: '/m/home', component: () => import('../views/student/HomeView.vue') },
+    { path: '/m/notifications', component: () => import('../views/NotificationView.vue') },
+    { path: '/admin/notifications', component: () => import('../views/NotificationView.vue') },
     { path: '/m/alerts/:id', component: () => import('../views/student/AlertDetailView.vue') },
     { path: '/m/learning/:id', component: () => import('../views/student/LearningView.vue') },
   ],

@@ -13,7 +13,9 @@
         <div class="hero-meta">
           <span>今日 {{ overview?.today_kwh ?? 0 }} kWh</span>
           <span>信用分 {{ overview?.dorm?.credit_score ?? 100 }} / 100</span>
-          <span>未读 {{ overview?.unread_notifications ?? 0 }}</span>
+          <button class="hero-link" @click="router.push('/m/notifications')">
+            未读 {{ overview?.unread_notifications ?? 0 }} →
+          </button>
         </div>
       </header>
 
@@ -237,6 +239,21 @@ onUnmounted(() => {
   margin-top: 8px;
   font-size: 12px;
   color: #b7c6d9;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hero-link {
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 10px;
+  min-height: 32px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hero-link:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 .alert-card {
   margin-top: 14px;
