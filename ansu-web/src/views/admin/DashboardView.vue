@@ -42,7 +42,9 @@
           <span class="room">{{ d.room_no }}</span>
           <span class="power">{{ d.power_w }}W</span>
           <span class="state">
-            {{ d.status === 'locked' ? '锁定 · ' + lockRemainingText(d.lock_until) : dormStatusText(d.status) }}
+            <template v-if="d.status === 'locked'">锁定 · {{ lockRemainingText(d.lock_until) }}</template>
+            <template v-else-if="d.status === 'cut_off' && d.recover_in_s != null">恢复中 · {{ d.recover_in_s }}s</template>
+            <template v-else>{{ dormStatusText(d.status) }}</template>
           </span>
         </button>
       </aside>

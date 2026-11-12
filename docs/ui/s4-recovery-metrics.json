@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-11-12T10:45:41.593Z",
+  "alertId": 71,
+  "detailCountdown": {
+    "headline": "已撤除，28 秒后恢复用电",
+    "note": "恢复后不撤销本次违规与扣分",
+    "barWidth": "7%",
+    "hasBanner": true
+  },
+  "dashboardRow": "314 32W 恢复中 · 25s",
+  "homeCountdown": {
+    "headline": "已撤除，23 秒后恢复用电",
+    "barWidth": "23%",
+    "heroStatus": "已模拟分闸"
+  },
+  "detailAfter": {
+    "banner": "已恢复用电 | 本次违规与扣分仍保留，可用安全学习或申诉处理",
+    "statusCard": "已处理"
+  },
+  "apiAfter": {
+    "status": "normal",
+    "recovery": null,
+    "credit": 92
+  },
+  "homeAfter": {
+    "banner": null,
+    "heroStatus": "用电正常",
+    "power": "32W"
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

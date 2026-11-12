@@ -10,4 +10,5 @@
 
 - [s4-lock.md](s4-lock.md)：S4-1 第 3 次违规锁定 / 管理员解锁（规则、接口、验证）
 - [s4-notify.md](s4-notify.md)：S4-2 通知列表与已读（接口、前端行为、验证）
-- [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗与通知页截图
+- [s4-recovery.md](s4-recovery.md)：S4-3 30 秒恢复倒计时与状态提示
+- [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图

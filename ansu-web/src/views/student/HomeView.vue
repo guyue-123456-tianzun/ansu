@@ -19,6 +19,14 @@
         </div>
       </header>
 
+      <div v-if="overview?.recovery" class="recovery-banner" role="status" aria-live="polite">
+        <div class="recovery-head">
+          <strong>{{ recoveryLeft > 0 ? `已撤除，${recoveryLeft} 秒后恢复用电` : '正在确认恢复…' }}</strong>
+          <span class="recovery-note">恢复后不撤销本次违规</span>
+        </div>
+        <div class="recovery-track"><span :style="{ width: recoveryProgress + '%' }" /></div>
+      </div>
+
       <div v-if="error" class="state-banner error" role="alert">
         <span>数据加载失败：{{ error }}</span>
         <button class="retry" @click="refresh">重试</button>
@@ -97,6 +105,26 @@ const statusText = computed(() => {
   return dormStatusLongText(dorm.status)
 })
 
+const nowTick = ref(Date.now())
+let tickTimer: number | undefined
+const recoveryLeft = computed(() => {
+  const at = overview.value?.recovery?.recover_at
+  if (!at) return 0
+  const end = new Date(at).getTime()
+  if (Number.isNaN(end)) return 0
+  return Math.max(0, Math.ceil((end - nowTick.value) / 1000))
+})
+const recoveryTotal = computed(() => {
+  const info = overview.value?.recovery
+  if (!info?.recover_at || !info?.started_at) return 30
+  const span = (new Date(info.recover_at).getTime() - new Date(info.started_at).getTime()) / 1000
+  return span > 0 ? Math.round(span) : 30
+})
+const recoveryProgress = computed(() => {
+  const total = recoveryTotal.value
+  return Math.min(100, Math.max(0, Math.round(((total - recoveryLeft.value) / total) * 100)))
+})
+
 function shortTime(value?: string) {
   if (!value) return ''
   const date = new Date(value)
@@ -130,10 +158,12 @@ function logout() {
 onMounted(() => {
   refresh()
   timer = window.setInterval(refresh, 1000)
+  tickTimer = window.setInterval(() => { nowTick.value = Date.now() }, 500)
 })
 
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
+  if (tickTimer) window.clearInterval(tickTimer)
 })
 </script>
 
@@ -155,6 +185,40 @@ onUnmounted(() => {
 .state-banner.loading {
   background: var(--accent-soft);
   color: var(--ink-2);
+}
+.recovery-banner {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.recovery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.recovery-head strong {
+  font-size: 14px;
+  color: #075985;
+}
+.recovery-note {
+  font-size: 12px;
+  color: #475569;
+}
+.recovery-track {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  overflow: hidden;
+}
+.recovery-track span {
+  display: block;
+  height: 100%;
+  background: #0284c7;
+  transition: width 0.25s linear;
 }
 .retry {
   border: 0;

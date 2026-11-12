@@ -184,10 +184,17 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 前端 `/m/notifications`、`/admin/notifications` 共用一页：类型标签、未读圆点、相对时间、点击跳证据、全部已读
 - 详见 [docs/s4-notify.md](docs/s4-notify.md)
 
+## S4 已完成：30 秒恢复倒计时
+
+- 撤除接口返回 `recover_at` / `recover_in_s`；overview / 详情 / dorms 输出 `recovery` 与 `recover_in_s`
+- 恢复真正等满 `restore_s`（30s）：定时任务加时间闸，等待期每秒补 32W 记录，避免记录滚出窗口后卡在 `cut_off`
+- 学生端详情与首页显示倒计时横幅 + 进度条，到点复查后显示「已恢复用电」；大屏左栏显示「恢复中 · Ns」
+- 恢复不撤销本次违规与扣分（信用仍 92）
+- 详见 [docs/s4-recovery.md](docs/s4-recovery.md)
+
 ## 下一批
 
-1. 30 秒恢复的前端倒计时与状态提示
-2. 学习 A/B 卷与月度加分上限
+1. 学习 A/B 卷与月度加分上限
 3. RAG 上传/解析/分块/检索
 
 ## 当前验证状态

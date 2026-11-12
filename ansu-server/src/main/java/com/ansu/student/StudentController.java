@@ -83,6 +83,11 @@ public class StudentController {
         data.put("alert_id", id);
         data.put("dorm_status", "cut_off".equals(status) ? "recovering" : "normal");
         data.put("message", "cut_off".equals(status) ? "已撤除，30 秒内恢复用电" : "已撤除");
+        if ("cut_off".equals(status)) {
+            int restoreS = queryService.restoreSeconds();
+            data.put("recover_in_s", restoreS);
+            data.put("recover_at", TimeUtil.iso(now.plusSeconds(restoreS)));
+        }
         return Result.ok(data);
     }
 

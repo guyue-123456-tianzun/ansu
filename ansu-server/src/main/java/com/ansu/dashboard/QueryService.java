@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.ansu.common.TimeUtil;
+import com.ansu.safety.ThresholdService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -20,18 +21,46 @@ public class QueryService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final ThresholdService thresholds;
 
-    public QueryService(JdbcTemplate jdbc, ObjectMapper json) {
+    public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds) {
         this.jdbc = jdbc;
         this.json = json;
+        this.thresholds = thresholds;
+    }
+
+    /** 恢复倒计时：从学生“已撤除”那一刻开始算 restore_s 秒。 */
+    private LocalDateTime recoveryDeadline(LocalDateTime removedAt) {
+        return removedAt == null ? null : removedAt.plusSeconds(restoreSeconds());
+    }
+
+    public int restoreSeconds() {
+        return thresholds.intValue("resistive.restore_s", 30);
+    }
+
+    private Map<String, Object> recoveryInfo(Long alertId, LocalDateTime removedAt, LocalDateTime now) {
+        if (alertId == null || removedAt == null) {
+            return null;
+        }
+        LocalDateTime deadline = recoveryDeadline(removedAt);
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("alert_id", alertId);
+        info.put("started_at", TimeUtil.iso(removedAt));
+        info.put("recover_at", TimeUtil.iso(deadline));
+        info.put("remaining_s", Math.max(0, java.time.Duration.between(now, deadline).getSeconds()));
+        return info;
     }
 
     public List<Map<String, Object>> dorms() {
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT d.id, d.room_no, d.floor, d.status, d.credit_score, d.violation_count,
-                       d.lock_until,
+                       d.lock_until, d.active_alert_id,
                        (SELECT l.p_active_kw FROM load_record l
-                        WHERE l.dorm_id = d.id ORDER BY l.ts DESC LIMIT 1) AS p_kw
+                        WHERE l.dorm_id = d.id ORDER BY l.ts DESC LIMIT 1) AS p_kw,
+                       (SELECT MAX(al.ts) FROM action_log al
+                        WHERE al.subject_type = 'alert' AND al.subject_id = d.active_alert_id
+                          AND al.action = 'student_removed') AS removed_at
                 FROM dorm d ORDER BY d.id
                 """);
         List<Map<String, Object>> result = new ArrayList<>();
@@ -45,6 +74,12 @@ public class QueryService {
             item.put("violation_count", l(row.get("violation_count")));
             item.put("lock_until", TimeUtil.iso(ldt(row.get("lock_until"))));
             item.put("power_w", Math.round(d(row.get("p_kw")) * 1000));
+            boolean cutOff = "cut_off".equals(s(row.get("status")));
+            Map<String, Object> recovery = cutOff
+                    ? recoveryInfo(l(row.get("active_alert_id")), ldt(row.get("removed_at")), now)
+                    : null;
+            item.put("recover_at", recovery == null ? null : recovery.get("recover_at"));
+            item.put("recover_in_s", recovery == null ? null : recovery.get("remaining_s"));
             result.add(item);
         }
         return result;
@@ -141,7 +176,11 @@ public class QueryService {
 
     public Map<String, Object> alertDetail(long alertId, Long dormId) {
         String sql = """
-                SELECT a.*, d.room_no FROM alert_log a
+                SELECT a.*, d.room_no, d.status AS dorm_status,
+                       (SELECT MAX(al.ts) FROM action_log al
+                        WHERE al.subject_type = 'alert' AND al.subject_id = a.id
+                          AND al.action = 'student_removed') AS removed_at
+                FROM alert_log a
                 JOIN dorm d ON d.id = a.dorm_id
                 WHERE a.id = ?
                 """ + (dormId == null ? "" : " AND a.dorm_id = ?");
@@ -193,17 +232,29 @@ public class QueryService {
         explain.put("action", "拔掉设备 30 秒可恢复；如果是误判可申诉；首次违规可完成安全学习提前恢复。");
         explain.put("gen_by", "tmpl");
 
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
+        String dormStatus = s(row.get("dorm_status"));
+        Map<String, Object> recovery = "cut_off".equals(dormStatus)
+                ? recoveryInfo(alertId, ldt(row.get("removed_at")), now)
+                : null;
+
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alert", alert);
         data.put("evidence", evidence);
         data.put("explain", explain);
+        data.put("dorm_status", dormStatus);
+        data.put("recovery", recovery);
         data.put("available_actions", List.of("remove", "appeal", "learn"));
         return data;
     }
 
     public Map<String, Object> studentOverview(long dormId, long userId) {
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> dorms = jdbc.queryForList("""
-                SELECT id, room_no, status, credit_score, violation_count, lock_until
+                SELECT id, room_no, status, credit_score, violation_count, lock_until, active_alert_id,
+                       (SELECT MAX(al.ts) FROM action_log al
+                        WHERE al.subject_type = 'alert' AND al.subject_id = dorm.active_alert_id
+                          AND al.action = 'student_removed') AS removed_at
                 FROM dorm WHERE id = ?
                 """, dormId);
         if (dorms.isEmpty()) {
@@ -256,6 +307,9 @@ public class QueryService {
         data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 10) / 10.0);
         data.put("unread_notifications", unread == null ? 0 : unread);
         data.put("active_alert", activeAlert);
+        data.put("recovery", "cut_off".equals(s(dormRow.get("status")))
+                ? recoveryInfo(l(dormRow.get("active_alert_id")), ldt(dormRow.get("removed_at")), now)
+                : null);
         data.put("active_appeal", null);
         data.put("learning_task", null);
         return data;

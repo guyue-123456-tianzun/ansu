@@ -10,16 +10,19 @@ import org.springframework.stereotype.Component;
 
 import com.ansu.common.TimeUtil;
 import com.ansu.dorm.DormLockService;
+import com.ansu.safety.ThresholdService;
 
 @Component
 public class AlertScheduler {
 
     private final JdbcTemplate jdbc;
     private final DormLockService lockService;
+    private final ThresholdService thresholds;
 
-    public AlertScheduler(JdbcTemplate jdbc, DormLockService lockService) {
+    public AlertScheduler(JdbcTemplate jdbc, DormLockService lockService, ThresholdService thresholds) {
         this.jdbc = jdbc;
         this.lockService = lockService;
+        this.thresholds = thresholds;
     }
 
     @Scheduled(fixedDelay = 5000)
@@ -83,12 +86,32 @@ public class AlertScheduler {
     public void recoverCutOff() {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, active_alert_id FROM dorm
-                WHERE status = 'cut_off' AND active_alert_id IS NOT NULL
+                SELECT d.id, d.active_alert_id,
+                       (SELECT MAX(al.ts) FROM action_log al
+                        WHERE al.subject_type = 'alert' AND al.subject_id = d.active_alert_id
+                          AND al.action = 'student_removed') AS removed_at
+                FROM dorm d
+                WHERE d.status = 'cut_off' AND d.active_alert_id IS NOT NULL
                 """);
         for (Map<String, Object> row : rows) {
             long dormId = ((Number) row.get("id")).longValue();
             long alertId = ((Number) row.get("active_alert_id")).longValue();
+            // 学生已撤除：从撤除那一刻起等满 restore_s 才恢复，前端倒计时与这里一致
+            LocalDateTime removedAt = TimeUtil.toLocal(row.get("removed_at"));
+            if (removedAt != null) {
+                LocalDateTime deadline = removedAt.plusSeconds(thresholds.intValue("resistive.restore_s", 30));
+                if (now.isBefore(deadline)) {
+                    // 等待期内模拟“设备已拔掉、功率维持 32W”，否则 30 秒前的记录滚出窗口后
+                    // “最近 30 秒均为低功率”永远不成立，宿舍会卡在 cut_off。
+                    jdbc.update("""
+                            INSERT IGNORE INTO load_record
+                            (dorm_id, ts, p_active_kw, pf, leakage_ma, temp_c, source, demo_run_id)
+                            SELECT ?, ?, 0.032, 0.98, 5, 28.0, 'mock_event', d.active_run_id
+                            FROM dorm d WHERE d.id = ?
+                            """, dormId, now, dormId);
+                    continue;
+                }
+            }
             List<Double> powers = jdbc.query("""
                     SELECT p_active_kw FROM load_record
                     WHERE dorm_id = ? AND ts >= ?

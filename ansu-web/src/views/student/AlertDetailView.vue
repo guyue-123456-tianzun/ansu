@@ -23,6 +23,20 @@
         <div class="sub">阈值 {{ detail.alert.threshold }}W · {{ shortTime(detail.alert.created_at) }}</div>
       </section>
 
+      <div v-if="recoveryActive" class="recovery-banner" role="status" aria-live="polite">
+        <div class="recovery-head">
+          <strong>{{ recoveryRemaining > 0 ? `已撤除，${recoveryRemaining} 秒后恢复用电` : '正在确认恢复…' }}</strong>
+          <span class="recovery-note">恢复后不撤销本次违规与扣分</span>
+        </div>
+        <div class="recovery-track"><span :style="{ width: progress + '%' }" /></div>
+      </div>
+      <div v-else-if="justRecovered" class="recovery-banner done" role="status">
+        <div class="recovery-head">
+          <strong>已恢复用电</strong>
+          <span class="recovery-note">本次违规与扣分仍保留，可用安全学习或申诉处理</span>
+        </div>
+      </div>
+
       <section class="card">
         <div class="card-title">证据曲线</div>
         <div class="chart-wrap">
@@ -92,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElDialog, ElForm, ElFormItem, ElInput, ElOption, ElSelect } from 'element-plus'
 import { ElMessage } from '../../utils/feedback'
@@ -112,6 +126,56 @@ const appealText = ref('')
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: EChartsType | null = null
 
+const recoverTotal = ref(30)
+const recoveryRemaining = ref(0)
+const justRecovered = ref(false)
+let tickTimer: number | undefined
+let reloadTimer: number | undefined
+
+const recoveryActive = computed(() => detail.value?.dorm_status === 'cut_off' && !!detail.value?.recovery)
+const progress = computed(() => {
+  if (!recoveryActive.value) return 0
+  const done = recoverTotal.value - recoveryRemaining.value
+  return Math.min(100, Math.max(0, Math.round((done / recoverTotal.value) * 100)))
+})
+
+function stopTimers() {
+  if (tickTimer) window.clearInterval(tickTimer)
+  if (reloadTimer) window.clearTimeout(reloadTimer)
+  tickTimer = undefined
+  reloadTimer = undefined
+}
+
+/** 用服务端给的 recover_at 起本地倒计时，到 0 后再拉一次接口确认恢复。 */
+function startCountdown(recovery: any) {
+  if (!recovery?.recover_at) {
+    stopTimers()
+    recoveryRemaining.value = 0
+    return
+  }
+  const deadline = new Date(recovery.recover_at).getTime()
+  const startedAt = recovery.started_at ? new Date(recovery.started_at).getTime() : deadline - 30000
+  recoverTotal.value = Math.max(1, Math.round((deadline - startedAt) / 1000))
+  stopTimers()
+  const update = () => {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    recoveryRemaining.value = left
+    if (left === 0) {
+      if (tickTimer) window.clearInterval(tickTimer)
+      tickTimer = undefined
+      reloadTimer = window.setTimeout(async () => {
+        await load()
+        if (detail.value?.dorm_status !== 'cut_off') {
+          justRecovered.value = true
+          window.setTimeout(() => { justRecovered.value = false }, 6000)
+        }
+      }, 1600)
+    }
+  }
+  update()
+  tickTimer = window.setInterval(update, 250)
+}
+
 function shortTime(value?: string) {
   if (!value) return ''
   const date = new Date(value)
@@ -123,6 +187,7 @@ async function load() {
     const res: any = await http.get(`/student/alerts/${route.params.id}`)
     detail.value = res.data
     error.value = ''
+    startCountdown(res.data.recovery)
     await nextTick()
     renderChart()
   } catch (e: any) {
@@ -176,8 +241,20 @@ async function removeDevice() {
   removing.value = true
   try {
     const res: any = await http.post(`/student/alerts/${route.params.id}/respond`, { action: 'removed' })
-    ElMessage.success(res.data?.message || '已撤除')
-    setTimeout(load, 1200)
+    if (res.data?.recover_at) {
+      // 分闸后的撤除：用倒计时横幅替代 toast，避免两条提示叠在一起
+      detail.value.recovery = {
+        alert_id: Number(route.params.id),
+        started_at: new Date().toISOString(),
+        recover_at: res.data.recover_at,
+        remaining_s: res.data.recover_in_s,
+      }
+      detail.value.dorm_status = 'cut_off'
+      startCountdown(detail.value.recovery)
+    } else {
+      ElMessage.success(res.data?.message || '已撤除')
+      setTimeout(load, 800)
+    }
   } catch (error: any) {
     ElMessage.error(error?.response?.data?.message || '操作失败')
   } finally {
@@ -212,7 +289,10 @@ function goLearn() {
 }
 
 onMounted(load)
-onUnmounted(() => chart?.dispose())
+onUnmounted(() => {
+  stopTimers()
+  chart?.dispose()
+})
 </script>
 
 <style scoped>
@@ -278,6 +358,48 @@ onUnmounted(() => chart?.dispose())
   align-items: center;
   gap: 8px;
   font-size: 13px;
+}
+.recovery-banner {
+  margin-top: 14px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.recovery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.recovery-head strong {
+  font-size: 14px;
+  color: #075985;
+}
+.recovery-note {
+  font-size: 12px;
+  color: #475569;
+}
+.recovery-track {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  overflow: hidden;
+}
+.recovery-track span {
+  display: block;
+  height: 100%;
+  background: #0284c7;
+  transition: width 0.25s linear;
+}
+.recovery-banner.done {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.recovery-banner.done strong {
+  color: #15803d;
 }
 .tag {
   padding: 2px 7px;
