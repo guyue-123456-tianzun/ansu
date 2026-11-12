@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import http from '../../api/http'
 import { appealReasonText, appealStatusText } from '../../utils/labels'
 

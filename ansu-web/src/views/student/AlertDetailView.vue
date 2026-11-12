@@ -25,7 +25,12 @@
 
       <section class="card">
         <div class="card-title">证据曲线</div>
-        <div ref="chartRef" class="chart" />
+        <div class="chart-wrap">
+          <div ref="chartRef" class="chart" />
+          <div v-if="!detail.evidence?.points?.length" class="chart-empty" role="status">
+            暂无证据曲线数据
+          </div>
+        </div>
         <div class="evidence-line">
           PF 0.998 · 阶跃 780W · 持续 5.0s · 规则 resistive_ge_cutoff_for_3s
         </div>
@@ -89,8 +94,9 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import * as echarts from 'echarts'
+import { ElDialog, ElForm, ElFormItem, ElInput, ElOption, ElSelect } from 'element-plus'
+import { ElMessage } from '../../utils/feedback'
+import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { alertLevelText, alertStatusText } from '../../utils/labels'
 
@@ -104,7 +110,7 @@ const appealVisible = ref(false)
 const appealReason = ref('misjudge')
 const appealText = ref('')
 const chartRef = ref<HTMLDivElement | null>(null)
-let chart: echarts.ECharts | null = null
+let chart: EChartsType | null = null
 
 function shortTime(value?: string) {
   if (!value) return ''
@@ -127,8 +133,12 @@ async function load() {
 
 function renderChart() {
   if (!chartRef.value) return
-  if (!chart) chart = echarts.init(chartRef.value)
+  if (!chart) chart = init(chartRef.value)
   const points = detail.value?.evidence?.points || []
+  if (points.length === 0) {
+    chart.clear()
+    return
+  }
   chart.setOption({
     grid: { left: 40, right: 64, top: 16, bottom: 28 },
     tooltip: { trigger: 'axis' },
@@ -303,8 +313,24 @@ onUnmounted(() => chart?.dispose())
   font-weight: 700;
   margin-bottom: 10px;
 }
-.chart {
+.chart-wrap {
+  position: relative;
   height: 190px;
+}
+.chart {
+  height: 100%;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px dashed #dbe4ee;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: 13px;
 }
 .evidence-line {
   margin-top: 8px;

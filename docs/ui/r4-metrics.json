@@ -1,0 +1,153 @@
+{
+  "generatedAt": "2026-11-12T08:33:29.803Z",
+  "base": "http://127.0.0.1:4173",
+  "pages": {
+    "login/375-normal": {
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": null,
+      "chartEmptyText": null,
+      "elButtonHeight": 40,
+      "selectPresent": true,
+      "radioPresent": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    },
+    "login/1440-normal": {
+      "pageScrollHeight": 1000,
+      "viewportHeight": 1000,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": null,
+      "chartEmptyText": null,
+      "elButtonHeight": 40,
+      "selectPresent": true,
+      "radioPresent": false,
+      "consoleErrors": []
+    },
+    "admin-dashboard/1024-normal": {
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": {
+        "offsetHeight": 470,
+        "scrollHeight": 1292,
+        "clientHeight": 470,
+        "scrollable": true,
+        "position": "sticky"
+      },
+      "chart": {
+        "width": 712,
+        "height": 300,
+        "hasCanvas": true
+      },
+      "chartEmptyText": null,
+      "elButtonHeight": 32,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": []
+    },
+    "admin-dashboard/1440-normal": {
+      "pageScrollHeight": 1000,
+      "viewportHeight": 1000,
+      "horizontalOverflow": false,
+      "dormPanel": {
+        "offsetHeight": 890,
+        "scrollHeight": 1292,
+        "clientHeight": 890,
+        "scrollable": true,
+        "position": "static"
+      },
+      "chart": {
+        "width": 784,
+        "height": 703,
+        "hasCanvas": true
+      },
+      "chartEmptyText": null,
+      "elButtonHeight": 32,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": []
+    },
+    "admin-dashboard/1024-error": {
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": {
+        "offsetHeight": 60,
+        "scrollHeight": 60,
+        "clientHeight": 60,
+        "scrollable": false,
+        "position": "sticky"
+      },
+      "chart": {
+        "width": 712,
+        "height": 300,
+        "hasCanvas": false
+      },
+      "chartEmptyText": "数据加载失败，图表暂不可用重试",
+      "elButtonHeight": 32,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": [
+        "AxiosError: Network Error\n    at f.onerror (http://127.0.0.1:4173/assets/http-Td2kwUjK.js:4:21294)\n    at oe.request (http://127.0.0.1:4173/assets/http-Td2kwUjK.js:8:2802)\n    at async Promise.all (in",
+        "Failed to load resource: net::ERR_FAILED"
+      ]
+    },
+    "alert-detail/375-cut_off": {
+      "pageScrollHeight": 1100,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": {
+        "width": 311,
+        "height": 190,
+        "hasCanvas": true
+      },
+      "chartEmptyText": null,
+      "elButtonHeight": 40,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": []
+    },
+    "learning/375-task": {
+      "pageScrollHeight": 1956,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": null,
+      "chartEmptyText": null,
+      "elButtonHeight": 44,
+      "selectPresent": false,
+      "radioPresent": true,
+      "consoleErrors": []
+    },
+    "student-home/375-cut_off": {
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": null,
+      "chartEmptyText": null,
+      "elButtonHeight": null,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": []
+    },
+    "appeals/1024-pending": {
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "horizontalOverflow": false,
+      "dormPanel": null,
+      "chart": null,
+      "chartEmptyText": null,
+      "elButtonHeight": 40,
+      "selectPresent": false,
+      "radioPresent": false,
+      "consoleErrors": []
+    }
+  }
+}

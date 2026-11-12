@@ -130,6 +130,61 @@
 ### 已知剩余（P2）
 
 - 告警详情状态标签的半透明底导致对比度脚本误报（实际为白字 on 深色）
-- 1024 管理大屏左侧 20 寝列表较长
-- 错误态图表区空白，可加空态提示
-- 主包 >1MB / CSS 561KB（Vant 未使用、Element Plus 全量引入），可后续分包
+- ~~1024 管理大屏左侧 20 寝列表较长~~ → R4 已处理
+- ~~错误态图表区空白，可加空态提示~~ → R4 已处理
+- ~~主包 >1MB / CSS 561KB（Vant 未使用、Element Plus 全量引入），可后续分包~~ → R4 已处理
+
+## R4 · 2026-11-12 · P2 收口：1024 左栏、图表空态、构建体积
+
+### 改动
+
+**1) 1024 管理大屏左栏**
+
+- 900–1199 断点下 `.dorm-panel` 改为 `position: sticky; top: 12px; max-height: 470px`，20 间寝室在面板内滚动，不再把整页撑到 1100px+。
+- 左栏加 `scrollbar-gutter: stable` 与细滚动条；标题补「· 20 间」计数。
+- `.layout` 高度由 `calc(100dvh - 92px)` 修正为 `- 110px`，1440 下大屏正好一屏（原来纵向溢出 18px）。
+
+**2) 图表空态**
+
+- 管理大屏：图表外层 `.chart-wrap`（`position: relative`）+ `.chart-empty` 遮罩，按状态显示「正在加载功率曲线…」「数据加载失败，图表暂不可用」+ 重试、「暂无功率曲线数据」；无数据时 `chart.clear()`，避免残留旧曲线。
+- 告警详情：证据曲线无数据点时显示「暂无证据曲线数据」，不再是一块空白白板。
+
+**3) 构建体积**
+
+- 删除未使用的 `vant` 依赖与 `vant/lib/index.css`。
+- Element Plus 从全量 `app.use(ElementPlus)` 改为按需：全局只注册 `ElButton`，其余组件在各自页面 `import`，样式走 `es/components/*/style/css`。
+- ECharts 从 `import * as echarts from 'echarts'` 改为 `echarts/core` + LineChart / Grid / Tooltip / MarkLine / CanvasRenderer（`src/utils/echarts.ts`）。
+- `ElMessage` / `ElMessageBox` 统一从 `src/utils/feedback.ts` 深路径引入。
+- `vite.config.ts` 增加 vendor 拆分（vue / echarts），并为 `vite preview` 补 `/api` 代理，便于本地验证构建产物。
+- `App.vue` 增加 `el-config-provider` + `zh-cn` 语言包，修复 MessageBox 按钮显示 `Cancel / OK` 的英文文案。
+
+### 体积对比
+
+| 项 | R4 前 | R4 后 |
+|---|---|---|
+| 全部 JS | 约 2187 KB | 926 KB（-58%） |
+| 全部 CSS | 约 580 KB | 100 KB（-83%） |
+| 最大单文件 | 1065 KB（全量 echarts） | 481 KB（按需 echarts） |
+| 首屏（登录） | 约 1.2 MB JS + 564 KB CSS | 600 KB JS + 84 KB CSS |
+| 构建告警 | 有（>500 KB） | 无 |
+
+### 验证（`docs/ui/r4-metrics.json`，跑的是 `vite preview` 生产包）
+
+| 页面 | 页面高 / 视口 | 横向溢出 | 左栏 | 图表 | 控制台错误 |
+|---|---|---|---|---|---|
+| 大屏 1024 正常 | 900 / 900 | 无 | 470px 内滚动（内容 1292px） | canvas 正常 | 0 |
+| 大屏 1440 正常 | 1000 / 1000 | 无 | 890px 内滚动 | canvas 正常 | 0 |
+| 大屏 1024 接口失败 | 900 / 900 | 无 | — | 空态 + 重试，无 canvas | 预期内（网络错误） |
+| 登录 375 | 900 / 900 | 无 | — | — | 仅 favicon 404 |
+| 告警详情 375 | 1100 / 900 | 无 | — | canvas 190px | 0 |
+| 学习 375 | 1956 / 900 | 无 | — | — | 0 |
+| 申诉 1024 | 900 / 900 | 无 | — | — | 0 |
+
+- 弹窗回归：申诉弹窗（dialog + form + select）与驳回输入框（MessageBox.prompt）样式正常，按钮文案已中文。
+- 截图：`docs/ui/screenshots-r4/`。
+
+### 说明 / 剩余
+
+- Element Plus 不再强制合并成单文件，按路由拆成多个 `index-*.js`（哈希命名），首屏只加载按钮等公共部分；代价是 chunk 数量变多（HTTP/2 下无影响）。
+- 告警详情 375 页面高 1100px 属内容自然长度（卡片堆叠），非布局溢出。
+- 未做：加载中仍是文字提示，没有骨架屏动画。

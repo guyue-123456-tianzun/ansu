@@ -192,4 +192,5 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 当前 `user_account.password_hash` 为空，只支持演示身份；正式账号在 P1 补。
 - `GET /api/health` 的 `python` 字段暂为 `not_checked`；下一批接入 AI 健康检查。
 - 本机若只有 JDK 17 / 无 Maven / 无 Docker，先安装再启动。
-- 前端构建有 chunk >500kB 警告；下一批按路由/图表库分包。
+- 前端已按需引入：Element Plus 全局只注册 `ElButton`，其余组件在页面内引入；ECharts 走 `echarts/core`。全量 JS 约 926 KB、CSS 约 100 KB，首屏（登录）约 600 KB JS。新增组件时记得同时引入 `element-plus/es/components/<name>/style/css`。
+- 想看生产包效果用 `npm run preview`（端口 4173，已配 `/api` 代理），不要用 dev server 的体积数据判断性能。

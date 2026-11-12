@@ -26,8 +26,8 @@
     </div>
 
     <main class="layout">
-      <aside class="panel dorm-panel">
-        <div class="panel-title">寝室状态</div>
+      <aside class="panel dorm-panel" aria-label="寝室状态列表">
+        <div class="panel-title">寝室状态 <span class="muted small">· {{ dorms.length }} 间</span></div>
         <button
           v-for="d in dorms"
           :key="d.id"
@@ -69,7 +69,13 @@
             </div>
             <el-tag :type="tagType(selectedDormData?.status)">{{ dormStatusText(selectedDormData?.status) }}</el-tag>
           </div>
-          <div ref="chartRef" class="chart" />
+          <div class="chart-wrap">
+            <div ref="chartRef" class="chart" />
+            <div v-if="chartHint" class="chart-empty" role="status">
+              <span class="chart-empty-title">{{ chartHint }}</span>
+              <el-button v-if="error" size="small" @click="refresh">重试</el-button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -101,8 +107,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import * as echarts from 'echarts'
+import { ElTag } from 'element-plus'
+import { ElMessage } from '../../utils/feedback'
+import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
 import { alertLevelText, alertStatusText, alertTypeText, dormStatusText } from '../../utils/labels'
@@ -119,10 +126,18 @@ const selectedDorm = ref(314)
 const injecting = ref(false)
 const resetting = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
-let chart: echarts.ECharts | null = null
+let chart: EChartsType | null = null
 let timer: number | undefined
 
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
+
+// 图表区的非正常态：加载中 / 失败 / 无数据，避免出现一块空白面板
+const chartHint = computed(() => {
+  if (error.value) return '数据加载失败，图表暂不可用'
+  if (loading.value && !summary.value) return '正在加载功率曲线…'
+  if (!loading.value && loadPoints.value.length === 0) return '暂无功率曲线数据'
+  return ''
+})
 
 function tagType(status?: string): 'success' | 'warning' | 'danger' | 'info' {
   if (status === 'cut_off') return 'danger'
@@ -168,8 +183,12 @@ function thresholdValue() {
 
 function renderChart() {
   if (!chartRef.value) return
-  if (!chart) chart = echarts.init(chartRef.value)
+  if (!chart) chart = init(chartRef.value)
   const points = loadPoints.value
+  if (points.length === 0) {
+    chart.clear()
+    return
+  }
   chart.setOption({
     grid: { left: 48, right: 76, top: 20, bottom: 32 },
     tooltip: { trigger: 'axis' },
@@ -335,7 +354,8 @@ function resizeChart() {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr) 310px;
   gap: 14px;
-  height: calc(100dvh - 92px);
+  /* 顶栏 + 页面上下内边距合计约 110px，减掉后大屏正好占满一屏不出现纵向滚动 */
+  height: calc(100dvh - 110px);
 }
 .panel {
   background: #fff;
@@ -346,6 +366,17 @@ function resizeChart() {
 }
 .dorm-panel {
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.dorm-panel::-webkit-scrollbar {
+  width: 8px;
+}
+.dorm-panel::-webkit-scrollbar-thumb {
+  background: #d7e0ea;
+  border-radius: 999px;
+}
+.dorm-panel::-webkit-scrollbar-thumb:hover {
+  background: #bccbdb;
 }
 .panel-title {
   font-size: 14px;
@@ -423,10 +454,35 @@ function resizeChart() {
   align-items: flex-start;
   gap: 10px;
 }
-.chart {
+.chart-wrap {
+  position: relative;
+  display: flex;
   flex: 1;
   min-height: 0;
   margin-top: 8px;
+}
+.chart {
+  flex: 1;
+  min-height: 0;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px dashed #dbe4ee;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+}
+.chart-empty-title {
+  line-height: 1.6;
 }
 .alert-panel {
   overflow-y: auto;
@@ -436,6 +492,13 @@ function resizeChart() {
     grid-template-columns: 230px minmax(0, 1fr);
     height: auto;
     align-items: start;
+  }
+  /* 1024 档：左栏 20 间寝室不再把整页撑长，改为面板内滚动并与中间列高度对齐 */
+  .dorm-panel {
+    position: sticky;
+    top: 12px;
+    max-height: 470px;
+    overscroll-behavior: contain;
   }
   .chart-panel {
     flex: none;
@@ -450,10 +513,9 @@ function resizeChart() {
   .chart-panel {
     min-height: 380px;
   }
-  .chart {
+  .chart-wrap {
     flex: none;
     height: 300px;
-    min-height: 300px;
   }
 }
 @media (max-width: 899px) {
@@ -462,11 +524,11 @@ function resizeChart() {
   .brand { flex: 1 1 100%; }
   .brand strong { font-size: var(--text-md); }
   .layout { grid-template-columns: 1fr; }
-  .dorm-panel { max-height: 280px; }
+  .dorm-panel { position: static; max-height: 280px; }
   .alert-panel { max-height: none; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chart-panel { min-height: 320px; }
-  .chart { height: 240px; min-height: 240px; }
+  .chart-wrap { height: 240px; }
 }
 @media (max-width: 599px) {
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
