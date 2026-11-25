@@ -60,6 +60,9 @@ ansu:
   regulation:
     storage-dir: ${REGULATION_DIR:./data/regulations}
     seed: ${REGULATION_SEED:true}
+  notify:
+    # outbox 派发间隔：演示环境 5s，生产建议 30s
+    dispatch-ms: ${NOTIFY_DISPATCH_MS:5000}
 
 management:
   endpoints:

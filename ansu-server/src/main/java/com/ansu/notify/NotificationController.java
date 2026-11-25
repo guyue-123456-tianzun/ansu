@@ -32,9 +32,10 @@ public class NotificationController {
     @GetMapping
     public Result<Map<String, Object>> list(@RequestParam(defaultValue = "20") int limit,
                                             @RequestParam(required = false) Boolean unread,
+                                            @RequestParam(required = false) Long beforeId,
                                             @AuthenticationPrincipal UserPrincipal principal) {
         requireLogin(principal);
-        return Result.ok(notificationService.list(principal.id(), limit, Boolean.TRUE.equals(unread)));
+        return Result.ok(notificationService.list(principal.id(), limit, Boolean.TRUE.equals(unread), beforeId));
     }
 
     @PatchMapping("/read-all")

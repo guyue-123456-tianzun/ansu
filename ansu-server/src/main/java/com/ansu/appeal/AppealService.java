@@ -15,16 +15,19 @@ import org.springframework.web.server.ResponseStatusException;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 import com.ansu.dashboard.QueryService;
+import com.ansu.notify.NotificationOutbox;
 
 @Service
 public class AppealService {
 
     private final JdbcTemplate jdbc;
     private final QueryService queryService;
+    private final NotificationOutbox outbox;
 
-    public AppealService(JdbcTemplate jdbc, QueryService queryService) {
+    public AppealService(JdbcTemplate jdbc, QueryService queryService, NotificationOutbox outbox) {
         this.jdbc = jdbc;
         this.queryService = queryService;
+        this.outbox = outbox;
     }
 
     public record SubmitRequest(Long alertId, String reasonType, String statement) {
@@ -219,11 +222,7 @@ public class AppealService {
     }
 
     private void notify(long userId, String title, String body, String refType, long refId) {
-        jdbc.update("""
-                INSERT IGNORE INTO notification
-                (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                VALUES (?, 'appeal', ?, ?, ?, ?, 'sent', ?)
-                """, userId, title, body, refType, refId,
+        outbox.enqueue(userId, "appeal", title, body, refType, refId,
                 "notify:" + userId + ":appeal:" + refId + ":" + title);
     }
 

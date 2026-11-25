@@ -76,6 +76,7 @@
               <span class="body">
                 <span class="b-top">
                   <span class="ttl">{{ item.title }}</span>
+                  <span v-if="item.status === 'pending'" class="push-chip">待推送</span>
                   <span class="tm">{{ formatTime(item.created_at) }}</span>
                 </span>
                 <span class="desc">{{ item.body }}</span>
@@ -88,6 +89,11 @@
           </div>
         </template>
       </template>
+      <div v-if="nextCursor" class="more-row">
+        <button class="more-btn" :disabled="loadingMore" @click="loadMore">
+          {{ loadingMore ? '加载中…' : '加载更多' }}
+        </button>
+      </div>
       <div class="tail" />
     </div>
   </div>
@@ -97,6 +103,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '../api/http'
+import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
 import { notificationTypeText } from '../utils/labels'
 
@@ -105,6 +112,8 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const items = ref<any[]>([])
+const nextCursor = ref<number | null>(null)
+const loadingMore = ref(false)
 const unread = ref(0)
 const loading = ref(true)
 const marking = ref(false)
@@ -180,14 +189,34 @@ function canJump(item: any) {
 async function load() {
   if (items.value.length === 0) loading.value = true
   try {
-    const res: any = await http.get('/notifications', { params: { limit: 30 } })
+    const res: any = await http.get('/notifications', { params: { limit: 20 } })
     items.value = res.data.items
     unread.value = res.data.unread_count
+    nextCursor.value = res.data.has_more ? res.data.next_cursor : null
     error.value = ''
   } catch (e: any) {
     error.value = e?.response?.data?.message || '网络异常，请检查后端是否启动'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadMore() {
+  if (!nextCursor.value || loadingMore.value) return
+  loadingMore.value = true
+  try {
+    const res: any = await http.get('/notifications', {
+      params: { limit: 20, beforeId: nextCursor.value },
+    })
+    const known = new Set(items.value.map((i) => i.id))
+    const appended = (res.data.items || []).filter((i: any) => !known.has(i.id))
+    items.value = [...items.value, ...appended]
+    unread.value = res.data.unread_count
+    nextCursor.value = res.data.has_more ? res.data.next_cursor : null
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '加载失败')
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -396,6 +425,14 @@ onMounted(load)
   margin-left: 6px;
   vertical-align: 1px;
 }
+.push-chip {
+  font-size: 9px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex: none;
+}
 .tm {
   margin-left: auto;
   font-size: 10px;
@@ -471,6 +508,22 @@ onMounted(load)
   min-height: 32px;
   padding: 0 12px;
 }
+.more-row {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+.more-btn {
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.more-btn:disabled { opacity: 0.6; cursor: progress; }
 .tail {
   height: 16px;
 }

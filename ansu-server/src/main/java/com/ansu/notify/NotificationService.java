@@ -30,15 +30,30 @@ public class NotificationService {
         return count == null ? 0 : count;
     }
 
-    public Map<String, Object> list(long userId, int limit, boolean onlyUnread) {
+    public Map<String, Object> list(long userId, int limit, boolean onlyUnread, Long beforeId) {
         int size = Math.max(1, Math.min(limit, MAX_LIMIT));
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
                 SELECT id, type, title, body, ref_type, ref_id, status, read_at, created_at
                 FROM notification
                 WHERE user_id = ?
-                """ + (onlyUnread ? " AND read_at IS NULL" : "") + " ORDER BY id DESC LIMIT ?";
+                """);
+        List<Object> args = new ArrayList<>();
+        args.add(userId);
+        if (onlyUnread) {
+            sql.append(" AND read_at IS NULL");
+        }
+        if (beforeId != null && beforeId > 0) {
+            sql.append(" AND id < ?");
+            args.add(beforeId);
+        }
+        sql.append(" ORDER BY id DESC LIMIT ?");
+        args.add(size + 1);
 
-        List<Map<String, Object>> rows = jdbc.queryForList(sql, userId, size);
+        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
+        boolean hasMore = rows.size() > size;
+        if (hasMore) {
+            rows = new ArrayList<>(rows.subList(0, size));
+        }
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -58,6 +73,8 @@ public class NotificationService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("unread_count", unreadCount(userId));
         data.put("items", items);
+        data.put("has_more", hasMore);
+        data.put("next_cursor", hasMore && !items.isEmpty() ? items.get(items.size() - 1).get("id") : null);
         return data;
     }
 

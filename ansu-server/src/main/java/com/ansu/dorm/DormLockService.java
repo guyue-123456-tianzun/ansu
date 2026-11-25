@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
+import com.ansu.notify.NotificationOutbox;
 import com.ansu.safety.ThresholdService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -33,11 +34,14 @@ public class DormLockService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final ThresholdService thresholds;
+    private final NotificationOutbox outbox;
 
-    public DormLockService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds) {
+    public DormLockService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds,
+                           NotificationOutbox outbox) {
         this.jdbc = jdbc;
         this.json = json;
         this.thresholds = thresholds;
+        this.outbox = outbox;
     }
 
     public record ViolationResult(int seq, int delta, int creditAfter, boolean locked,
@@ -224,11 +228,7 @@ public class DormLockService {
                 WHERE dorm_id = ? AND role = 'student' AND status = 'active' ORDER BY id LIMIT 1
                 """, (rs, rowNum) -> rs.getLong(1), dormId);
         for (Long userId : users) {
-            jdbc.update("""
-                    INSERT IGNORE INTO notification
-                    (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                    VALUES (?, 'system', ?, ?, ?, ?, 'sent', ?)
-                    """, userId, title, body, refType, refId, idemPrefix + ":" + userId);
+            outbox.enqueue(userId, "system", title, body, refType, refId, idemPrefix + ":" + userId);
         }
     }
 
@@ -238,11 +238,7 @@ public class DormLockService {
                 WHERE role = 'admin' AND status = 'active' ORDER BY id
                 """, (rs, rowNum) -> rs.getLong(1));
         for (Long adminId : admins) {
-            jdbc.update("""
-                    INSERT IGNORE INTO notification
-                    (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                    VALUES (?, 'system', ?, ?, 'dorm', ?, 'sent', ?)
-                    """, adminId, title, body, dormId, idemPrefix + ":" + adminId);
+            outbox.enqueue(adminId, "system", title, body, "dorm", dormId, idemPrefix + ":" + adminId);
         }
     }
 }

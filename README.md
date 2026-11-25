@@ -225,11 +225,18 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 前端 `/admin/quizzes` 出题工作台：生成、逐题审核、编辑、发布/退役
 - 详见 [docs/p3-rag-quiz.md](docs/p3-rag-quiz.md)
 
+## 通知 outbox 与分页
+
+- 通知统一以 `pending` 入队（5 个写入点全部改走 `NotificationOutbox`），派发器每 5s 扫描并置 `sent`
+- 失败按 `2^retry × 30s` 退避、最多 3 次，超限置 `failed`（先判超限再派发，避免耗尽重试的记录被成功投递）
+- `GET /api/notifications` 支持 `beforeId` 游标分页，返回 `has_more` / `next_cursor`；前端「加载更多」+「待推送」标记
+- 详见 [docs/notify-outbox.md](docs/notify-outbox.md)
+
 ## 下一批
 
 1. 接入 `ansu-ai`：LLM 出题 + embedding 检索替换关键词打分
 2. 出题难度配比与题干相似度去重
-3. 通知 outbox 重试与分页
+3. 报修工单与数据简报
 
 ## 当前验证状态
 

@@ -1,0 +1,14 @@
+{
+  "first": {
+    "items": 20,
+    "hasMore": true,
+    "overflowX": false
+  },
+  "second": {
+    "items": 26,
+    "hasMore": false
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

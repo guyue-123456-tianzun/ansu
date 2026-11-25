@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ansu.notify.NotificationOutbox;
 import com.ansu.safety.Decision;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -17,10 +18,12 @@ public class AlertService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final NotificationOutbox outbox;
 
-    public AlertService(JdbcTemplate jdbc, ObjectMapper json) {
+    public AlertService(JdbcTemplate jdbc, ObjectMapper json, NotificationOutbox outbox) {
         this.jdbc = jdbc;
         this.json = json;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -81,16 +84,10 @@ public class AlertService {
 
         if (!users.isEmpty()) {
             long userId = users.get(0);
-            String notifyIdem = "notify:" + userId + ":alert:" + alertId + ":alert";
-            jdbc.update("""
-                    INSERT IGNORE INTO notification
-                    (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                    VALUES (?, 'alert', ?, ?, 'alert', ?, 'sent', ?)
-                    """,
-                    userId,
+            outbox.enqueue(userId, "alert",
                     "疑似阻性负载 " + decision.steadyW() + "W",
                     dormId + " 宿舍检测到功率阶跃，5 秒内未撤除将模拟分闸。",
-                    alertId, notifyIdem);
+                    "alert", alertId, "notify:" + userId + ":alert:" + alertId + ":alert");
         }
 
         jdbc.update("""

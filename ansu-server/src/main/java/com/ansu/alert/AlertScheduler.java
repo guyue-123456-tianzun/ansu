@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import com.ansu.common.TimeUtil;
 import com.ansu.dorm.DormLockService;
+import com.ansu.notify.NotificationOutbox;
 import com.ansu.safety.ThresholdService;
 
 @Component
@@ -18,11 +19,14 @@ public class AlertScheduler {
     private final JdbcTemplate jdbc;
     private final DormLockService lockService;
     private final ThresholdService thresholds;
+    private final NotificationOutbox outbox;
 
-    public AlertScheduler(JdbcTemplate jdbc, DormLockService lockService, ThresholdService thresholds) {
+    public AlertScheduler(JdbcTemplate jdbc, DormLockService lockService, ThresholdService thresholds,
+                          NotificationOutbox outbox) {
         this.jdbc = jdbc;
         this.lockService = lockService;
         this.thresholds = thresholds;
+        this.outbox = outbox;
     }
 
     @Scheduled(fixedDelay = 5000)
@@ -71,12 +75,9 @@ public class AlertScheduler {
                         (rs, rowNum) -> rs.getLong(1), dormId);
                 if (!users.isEmpty()) {
                     long userId = users.get(0);
-                    jdbc.update("""
-                            INSERT IGNORE INTO notification
-                            (user_id, type, title, body, ref_type, ref_id, status, idempotency_key)
-                            VALUES (?, 'alert', ?, ?, 'alert', ?, 'sent', ?)
-                            """, userId, "已模拟分闸", dormId + " 宿舍未在 5 秒内撤除，已模拟分闸。",
-                            alertId, "notify:" + userId + ":alert:" + alertId + ":cut");
+                    outbox.enqueue(userId, "alert", "已模拟分闸",
+                            dormId + " 宿舍未在 5 秒内撤除，已模拟分闸。",
+                            "alert", alertId, "notify:" + userId + ":alert:" + alertId + ":cut");
                 }
             }
         }
