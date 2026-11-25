@@ -21,6 +21,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class LearningService {
 
+    private static final int PASS_SCORE = 80;
+    private static final int CREDIT_DELTA = 3;
+    private static final int MONTH_CAP = 6;
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final QueryService queryService;
@@ -36,10 +40,19 @@ public class LearningService {
     public record Section(String title, String content) {
     }
 
-    public record Question(String stem, List<String> options, int answerIndex, String explanation) {
+    public record Question(String stem, List<String> options, int answerIndex,
+                           String explanation, String citation) {
     }
 
-    public record Course(String id, String title, String type, List<Section> sections, List<Question> questions) {
+    /** 同一课程蓝图下的 A/B 两套卷：题目不同、覆盖同一组知识点。 */
+    public record Paper(String variant, List<Question> questions) {
+    }
+
+    public record Course(String id, String title, String type, List<Section> sections,
+                         Paper paperA, Paper paperB) {
+        public Paper paper(int attemptNo) {
+            return attemptNo <= 1 ? paperA : paperB;
+        }
     }
 
     public record CompleteRequest(Long alertId, String courseId, List<Integer> answers, Integer attemptNo) {
@@ -49,10 +62,11 @@ public class LearningService {
         Map<String, Object> alert = alert(student, alertId);
         Course course = courseFor(String.valueOf(alert.get("alert_type")));
         int attempt = nextAttempt(student.id(), course.id(), alertId);
+        Paper paper = course.paper(attempt);
 
         List<Map<String, Object>> questions = new ArrayList<>();
         int no = 1;
-        for (Question q : course.questions()) {
+        for (Question q : paper.questions()) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("no", no++);
             item.put("type", "single");
@@ -72,8 +86,11 @@ public class LearningService {
         data.put("title", course.title());
         data.put("material", material);
         data.put("questions", questions);
-        data.put("pass_score", 80);
+        data.put("pass_score", PASS_SCORE);
         data.put("attempt_no", attempt);
+        data.put("paper_variant", paper.variant());
+        data.put("credit_delta", CREDIT_DELTA);
+        data.put("month_credit", monthCredit(((Number) alert.get("dorm_id")).longValue(), LocalDateTime.now(TimeUtil.ZONE)));
         data.put("time_limit_s", 600);
         return data;
     }
@@ -106,20 +123,37 @@ public class LearningService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "第 3 次违规学习不能解锁");
         }
 
+        Paper paper = course.paper(attempt);
+        List<Map<String, Object>> review = new ArrayList<>();
         int score = 0;
         for (int i = 0; i < 5; i++) {
-            if (request.answers().get(i) == course.questions().get(i).answerIndex()) {
+            Question q = paper.questions().get(i);
+            int chosen = request.answers().get(i) == null ? -1 : request.answers().get(i);
+            boolean correct = chosen == q.answerIndex();
+            if (correct) {
                 score += 20;
             }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("no", i + 1);
+            item.put("stem", q.stem());
+            item.put("chosen", chosen);
+            item.put("correct", q.answerIndex());
+            item.put("chosen_text", chosen >= 0 && chosen < q.options().size() ? q.options().get(chosen) : "未作答");
+            item.put("correct_text", q.options().get(q.answerIndex()));
+            item.put("is_correct", correct);
+            item.put("explanation", q.explanation());
+            item.put("citation", q.citation());
+            review.add(item);
         }
-        boolean passed = score >= 80;
+        boolean passed = score >= PASS_SCORE;
 
         String idem = "learning:" + request.alertId() + ":" + course.id() + ":" + attempt;
         List<Long> existing = jdbc.query("SELECT id FROM learning_record WHERE idempotency_key = ?",
                 (rs, rowNum) -> rs.getLong(1), idem);
         if (!existing.isEmpty()) {
-            return result(score, passed, attempt, 0, currentCredit(dormId),
-                    passed ? "restored" : "retry", null, true);
+            return result(score, passed, attempt, paper.variant(), 0, currentCredit(dormId),
+                    passed ? "restored" : "retry", null, true, review,
+                    monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
         }
 
         String answersJson;
@@ -135,11 +169,11 @@ public class LearningService {
 
         jdbc.update("""
                 INSERT INTO learning_record
-                (user_id, dorm_id, alert_id, course_id, course_type, score, answers_json,
+                (user_id, dorm_id, alert_id, course_id, course_type, paper_variant, score, answers_json,
                  passed, attempt_no, certificate_id, material_viewed, idempotency_key)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 """, student.id(), dormId, request.alertId(), course.id(), course.type(),
-                score, answersJson, passed ? 1 : 0, attempt, certificate, idem);
+                paper.variant(), score, answersJson, passed ? 1 : 0, attempt, certificate, idem);
 
         Long recordId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
@@ -174,15 +208,31 @@ public class LearningService {
         }
 
         String next = passed ? "restored" : (attempt == 1 ? "retry" : "reviewing");
-        return result(score, passed, attempt, creditDelta, currentCredit(dormId), next, certificate, false);
+        return result(score, passed, attempt, paper.variant(), creditDelta, currentCredit(dormId),
+                next, certificate, false, review, monthCredit(dormId, now));
     }
 
     public List<Map<String, Object>> records(long dormId) {
         return jdbc.queryForList("""
-                SELECT id, alert_id, course_id, score, passed, attempt_no, credit_awarded,
+                SELECT id, alert_id, course_id, paper_variant, score, passed, attempt_no, credit_awarded,
                        certificate_id, completed_at
                 FROM learning_record WHERE dorm_id = ? ORDER BY id DESC LIMIT 50
                 """, dormId);
+    }
+
+    /** 本月学习加分进度：每课每月一次 +3，每月最多 +6。 */
+    public Map<String, Object> monthCredit(long dormId, LocalDateTime now) {
+        LocalDateTime monthStart = now.withDayOfMonth(1).toLocalDate().atStartOfDay();
+        Integer awarded = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(delta), 0) FROM credit_ledger
+                WHERE dorm_id = ? AND reason = 'learning' AND created_at >= ?
+                """, Integer.class, dormId, monthStart);
+        int used = awarded == null ? 0 : awarded;
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("awarded", used);
+        data.put("cap", MONTH_CAP);
+        data.put("remaining", Math.max(0, MONTH_CAP - used));
+        return data;
     }
 
     private int awardLearningCredit(long dormId, String courseId, long recordId, LocalDateTime now) {
@@ -198,11 +248,11 @@ public class LearningService {
                 SELECT COALESCE(SUM(delta), 0) FROM credit_ledger
                 WHERE dorm_id = ? AND reason = 'learning' AND created_at >= ?
                 """, Integer.class, dormId, monthStart);
-        int remaining = Math.max(0, 6 - (awarded == null ? 0 : awarded));
+        int remaining = Math.max(0, MONTH_CAP - (awarded == null ? 0 : awarded));
         if (remaining <= 0) {
             return 0;
         }
-        int delta = Math.min(3, remaining);
+        int delta = Math.min(CREDIT_DELTA, remaining);
         int before = currentCredit(dormId);
         int after = Math.min(100, before + delta);
         jdbc.update("""
@@ -215,18 +265,23 @@ public class LearningService {
         return delta;
     }
 
-    private Map<String, Object> result(int score, boolean passed, int attempt, int creditDelta,
-                                       int creditAfter, String next, String certificate, boolean replayed) {
+    private Map<String, Object> result(int score, boolean passed, int attempt, String variant,
+                                       int creditDelta, int creditAfter, String next, String certificate,
+                                       boolean replayed, List<Map<String, Object>> review,
+                                       Map<String, Object> monthCredit) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("score", score);
         data.put("passed", passed);
         data.put("attempt_no", attempt);
+        data.put("paper_variant", variant);
         data.put("credit_delta", creditDelta);
         data.put("credit_after", creditAfter);
         data.put("dorm_status", passed ? "normal" : "cut_off");
         data.put("next_action", next);
         data.put("certificate_id", certificate);
         data.put("replayed", replayed);
+        data.put("review", review);
+        data.put("month_credit", monthCredit);
         return data;
     }
 
@@ -271,53 +326,124 @@ public class LearningService {
                         new Section("为什么", "阻性负载功率因数接近 1，通电后功率会快速阶跃；这类设备发热集中，容易引发线路过载。"),
                         new Section("现在怎么做", "拔掉设备并观察功率回落；如为误判可申诉；首次违规完成 5 题测验（≥80 分）可恢复。")
                 ),
-                List.of(
+                new Paper("A", List.of(
                         new Question("下列哪类电器最容易被判为阻性负载？",
-                                List.of("热得快", "吹风机", "饮水机", "台灯"), 0, "热得快功率因数高、阶跃明显。"),
+                                List.of("热得快", "吹风机", "饮水机", "台灯"), 0,
+                                "热得快是纯阻性发热元件，功率因数接近 1，阶跃明显。", "为什么"),
                         new Question("阻性负载的功率因数通常具有什么特征？",
-                                List.of("接近 0", "接近 1", "等于 0.8", "没有规律"), 1, "阻性负载 PF 接近 1。"),
+                                List.of("接近 0", "接近 1", "等于 0.8", "没有规律"), 1,
+                                "阻性负载把电能几乎全部转成热能，PF 接近 1。", "为什么"),
                         new Question("为什么不能只看功率大小判断违规？",
-                                List.of("合规电器也可能功率较高", "功率越高越安全", "只看功率就足够", "功率与判定无关"), 0, "合规电器也可能高功率，需要组合判据。"),
+                                List.of("合规电器也可能功率较高", "功率越高越安全", "只看功率就足够", "功率与判定无关"), 0,
+                                "空调、饮水机等合规电器功率也不低，必须结合功率因数、阶跃与持续时间。", "为什么"),
                         new Question("发现疑似违规电器后，第一步应该怎么做？",
-                                List.of("继续使用", "直接申诉", "拔掉设备并观察功率", "关闭手机"), 2, "撤除设备后观察功率是否回落。"),
+                                List.of("继续使用", "直接申诉", "拔掉设备并观察功率", "关闭手机"), 2,
+                                "先撤除设备让功率回落，30 秒后自动恢复供电。", "现在怎么做"),
                         new Question("首次违规完成安全学习后，通常可以获得什么？",
-                                List.of("免于任何记录", "提前恢复用电", "信用分直接加到 100", "自动解除所有告警"), 1, "首次学习通过可提前恢复用电并 +3 信用。")
-                )));
+                                List.of("免于任何记录", "提前恢复用电", "信用分直接加到 100", "自动解除所有告警"), 1,
+                                "首次违规学习通过可提前恢复用电，并按月度规则加 3 分。", "规定怎么说")
+                )),
+                new Paper("B", List.of(
+                        new Question("阻性负载的电流波形通常有什么特征？",
+                                List.of("平稳正弦、无启动突变", "剧烈脉冲", "随机波动", "持续衰减"), 0,
+                                "纯阻性负载电流跟随电压，波形平稳，没有电机类启动冲击。", "为什么"),
+                        new Question("某设备稳定功率 800W、功率因数 0.99、阶跃 780W，最可能是？",
+                                List.of("变频空调", "笔记本电脑电源", "电热水壶", "LED 台灯"), 2,
+                                "高功率 + 高功率因数 + 大阶跃，是电热类阻性设备的典型组合。", "为什么"),
+                        new Question("系统判定阻性违规，需要同时满足哪一组条件？",
+                                List.of("只看功率", "只看持续时间", "功率、功率因数、阶跃、持续时间", "只看温度"), 2,
+                                "四个条件同时满足才判违规，避免把合规大功率设备误判。", "为什么"),
+                        new Question("系统发出提醒后，留给学生撤除设备的时间是多久？",
+                                List.of("立即分闸", "5 秒", "30 秒", "5 分钟"), 1,
+                                "提醒后 5 秒未撤除才模拟分闸；分闸后 30 秒功率回落即恢复。", "现在怎么做"),
+                        new Question("如果确认是误判，正确的处理方式是？",
+                                List.of("反复插拔设备", "自行拆改电表", "忽略提醒", "提交申诉并说明情况"), 3,
+                                "申诉由宿管复核证据，通过后撤销扣分并恢复用电。", "现在怎么做")
+                ))
+        ));
+
         courses.put("L-PWR-01", new Course("L-PWR-01", "总功率：错峰使用与回路容量", "overload",
                 List.of(
                         new Section("规定怎么说", "宿舍总功率按分时政策管理；洗漱时段与非洗漱时段限额不同，超限先提醒。"),
                         new Section("为什么", "多个小功率电器同时使用也可能超过回路容量，导致线路发热。"),
                         new Section("现在怎么做", "错峰使用大功率电器；发现插座发热、焦味立即停用并报修。")
                 ),
-                List.of(
+                new Paper("A", List.of(
                         new Question("宿舍总功率超限最直接的后果是什么？",
-                                List.of("线路过载发热", "电费降低", "电压升高", "没有影响"), 0, "过载会导致线路发热。"),
+                                List.of("线路过载发热", "电费降低", "电压升高", "没有影响"), 0,
+                                "电流超过导线载流量，接头与线路会发热。", "为什么"),
                         new Question("多个小功率电器同时使用是否可能超限？",
-                                List.of("可能", "不会", "一定不会", "只看单个电器即可"), 0, "累加后可能超过限额。"),
+                                List.of("可能", "不会", "一定不会", "只看单个电器即可"), 0,
+                                "功率是累加的，多个小电器同时开也可能越过限额。", "为什么"),
                         new Question("吹风机在洗漱时段使用，系统通常会怎样？",
-                                List.of("按白名单/总功率规则处理", "一定分闸", "完全免费", "没有任何限制"), 0, "洗漱时段按白名单与总功率规则处理。"),
+                                List.of("按白名单与总功率规则处理", "一定分闸", "完全免费", "没有任何限制"), 0,
+                                "吹风机有使用时段与额定功率约束，洗漱时段按白名单规则放行。", "规定怎么说"),
                         new Question("夜间总功率提醒线通常比日间更严格，原因是？",
-                                List.of("夜间人员反应更慢、风险更高", "夜间电费更高", "夜间电压更低", "夜间设备更少"), 0, "夜间发现和处置更慢，风险更高。"),
+                                List.of("夜间人员反应更慢、风险更高", "夜间电费更高", "夜间电压更低", "夜间设备更少"), 0,
+                                "夜间发现与处置更慢，所以限额更低。", "为什么"),
                         new Question("发现总功率接近上限时，最合理的做法是？",
-                                List.of("错峰使用大功率电器", "同时开启更多设备", "拔掉漏电保护器", "忽略提醒"), 0, "错峰可以降低瞬时总功率。")
-                )));
+                                List.of("错峰使用大功率电器", "同时开启更多设备", "拔掉漏电保护器", "忽略提醒"), 0,
+                                "错峰可以降低瞬时总功率，避免越限。", "现在怎么做")
+                )),
+                new Paper("B", List.of(
+                        new Question("宿舍回路的断路器额定容量主要限制的是什么？",
+                                List.of("总电流", "单个插座数量", "电费单价", "灯具亮度"), 0,
+                                "断路器按电流整定，总功率越大电流越大。", "为什么"),
+                        new Question("下列哪种组合最容易在夜间触发总功率提醒？",
+                                List.of("台灯 + 手机充电", "电热毯 + 热水壶 + 加湿器", "路由器", "笔记本待机"), 1,
+                                "夜间限额更低，多个加热类设备叠加最容易越限。", "为什么"),
+                        new Question("洗漱时段与日间相比，总功率限额通常如何变化？",
+                                List.of("洗漱时段更高", "日间更高", "完全一样", "没有限额"), 0,
+                                "洗漱时段允许吹风机等设备，限额相应提高。", "规定怎么说"),
+                        new Question("发现插座面板发烫、有焦味，应该先做什么？",
+                                List.of("继续使用", "用水降温", "立即停用并报修", "自行拆开检查"), 2,
+                                "发热与焦味是过载或接触不良的信号，必须停用并报修。", "现在怎么做"),
+                        new Question("错峰用电的核心目的是什么？",
+                                List.of("降低瞬时总功率", "提高电压", "减少电费单价", "增加回路数量"), 0,
+                                "错峰避免多台大功率设备同时工作，压低峰值。", "现在怎么做")
+                ))
+        ));
+
         courses.put("L-SAFE-01", new Course("L-SAFE-01", "漏电与温度：先停用，再报修", "safety",
                 List.of(
                         new Section("规定怎么说", "发现漏电、插座发热、焦味等隐患应立即停用并报修，不得自行拆修。"),
                         new Section("为什么", "漏电和高温可能引发电击或电气火灾，必须优先保证人身安全。"),
                         new Section("现在怎么做", "停止使用相关插座；不要自行拆修；等待管理员或维修处理。")
                 ),
-                List.of(
+                new Paper("A", List.of(
                         new Question("漏电保护器的作用是什么？",
-                                List.of("检测剩余电流并切断电源", "提高电压", "节省电费", "调节温度"), 0, "漏保检测剩余电流并动作。"),
+                                List.of("检测剩余电流并切断电源", "提高电压", "节省电费", "调节温度"), 0,
+                                "漏保检测到剩余电流超过整定值就跳闸。", "为什么"),
                         new Question("插座发热到多少度应引起高度警惕？",
-                                List.of("30℃", "50℃", "70℃ 以上", "100℃ 以下都正常"), 2, "70℃ 以上应高度警惕。"),
+                                List.of("30℃", "50℃", "70℃ 以上", "100℃ 以下都正常"), 2,
+                                "70℃ 以上说明接触电阻或过载已很明显，需要立即停用。", "为什么"),
                         new Question("发现插座发烫、焦味时，首先应该？",
-                                List.of("继续使用", "浇水降温", "停止使用并报修", "自行拆开"), 2, "先停用并报修。"),
+                                List.of("继续使用", "浇水降温", "停止使用并报修", "自行拆开"), 2,
+                                "先断电停用，再报修，不能用水或自行拆修。", "现在怎么做"),
                         new Question("漏电 500mA 属于什么等级？",
-                                List.of("提示", "正常", "紧急", "无关"), 2, "500mA 属于 urgent。"),
+                                List.of("提示", "正常", "紧急", "无关"), 2,
+                                "500mA 达到 urgent 阈值，需要立即告警并通知管理员。", "规定怎么说"),
                         new Question("为什么不能私自更换大功率保险丝？",
-                                List.of("会失去过载保护", "会更安全", "会更省电", "没有影响"), 0, "擅自增大保险丝会失去保护。")
-                )));
+                                List.of("会失去过载保护", "会更安全", "会更省电", "没有影响"), 0,
+                                "保险丝按线路容量选型，擅自放大等于取消保护。", "为什么")
+                )),
+                new Paper("B", List.of(
+                        new Question("剩余电流达到多少毫安时，系统按紧急等级处理？",
+                                List.of("100mA", "200mA", "300mA", "500mA"), 3,
+                                "500mA 是 urgent 阈值，会立即告警并通知管理员。", "规定怎么说"),
+                        new Question("发现有人触电，第一步应该做什么？",
+                                List.of("直接用手拉开", "先切断电源", "泼水降温", "先拍照记录"), 1,
+                                "必须先断电，徒手拉人会导致施救者一起触电。", "现在怎么做"),
+                        new Question("电气火灾时，下列哪种处置是正确的？",
+                                List.of("先断电再用干粉灭火器", "直接用水浇", "打开窗户助燃", "用手扑打"), 0,
+                                "带电灭火有触电风险，先断电并使用干粉/二氧化碳灭火器。", "现在怎么做"),
+                        new Question("设备温度持续升高但未到阈值，正确做法是？",
+                                List.of("继续观察即可", "停用并检查散热", "加大功率测试", "拆掉温控"), 1,
+                                "温升异常是隐患前兆，应先停用检查，而不是等告警。", "现在怎么做"),
+                        new Question("为什么漏电保护不能替代日常检查？",
+                                List.of("漏保可能失效且不覆盖所有隐患", "漏保太贵", "漏保只在白天工作", "漏保不影响安全"), 0,
+                                "漏保是最后一道防线，线路老化、接触不良仍需日常排查。", "为什么")
+                ))
+        ));
     }
 }

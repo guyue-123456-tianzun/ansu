@@ -1,0 +1,26 @@
+{
+  "info": {
+    "a": {
+      "paper": "A 卷",
+      "progress": "第 1 题 / 共 5 题",
+      "foot": "答对 4 题及以上可恢复用电并 +3 信用分 · 本月已加 0/6",
+      "overflowX": false
+    },
+    "result": {
+      "title": "未通过 · 0 分",
+      "sub": "A 卷 · 第 1 次测验",
+      "reviewCount": 5,
+      "wrongCount": 5,
+      "firstCite": "依据：为什么",
+      "retryLabel": "用 B 卷再试一次"
+    },
+    "b": {
+      "paper": "B 卷",
+      "progress": "第 1 题 / 共 5 题",
+      "stem": "阻性负载的电流波形通常有什么特征？"
+    }
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

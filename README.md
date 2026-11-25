@@ -3,6 +3,8 @@
 > 当前是**第一批工程件**：23 表 DDL、种子、阈值、Java 健康检查/演示鉴权、Python health、Vue 登录壳。
 > 还没做：大屏三区、注入/告警、申诉/学习、RAG 上传/解析/出题。按 `docs` 里的阶段顺序推进。
 
+**交付文档**：[项目设计文档](docs/项目设计文档.md)（为什么这样设计）｜[项目开发文档](docs/项目开发文档.md)（如何实现和部署）。
+
 ## 目录
 
 ```text
@@ -192,10 +194,25 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 恢复不撤销本次违规与扣分（信用仍 92）
 - 详见 [docs/s4-recovery.md](docs/s4-recovery.md)
 
+## S4 已完成：学习 A/B 卷与月度加分上限
+
+- 第 1 次出 A 卷，不及格返回逐题解析，重试出 B 卷（同蓝图、不同题目），再不过转宿管复核
+- 每门课每自然月 +3，每月上限 6；同课同月重复通过不再加分
+- `task` 返回 `paper_variant` / `credit_delta` / `month_credit`；`complete` 返回 `review`（逐题解析 + 依据）并写 `learning_record.paper_variant`
+- 前端题卡显示 A/B 卷，结果页从一行分数改为逐题解析，页脚显示本月已加 X/6
+- 详见 [docs/s4-learning.md](docs/s4-learning.md)
+
+## 前端视觉（M1）
+
+- 按 `docs/ui/mockups/` 的设计稿 v1 重做了 7 个页面（登录、学生首页、告警详情、学习、通知、管理大屏、申诉工作台）
+- 管理端抽了共用壳 `AdminShell`，1440×960 一屏内不滚动
+- 详见 [docs/ui/ui-changes.md](docs/ui/ui-changes.md) 的 M1 段，截图在 `docs/ui/screenshots-mockup/`
+
 ## 下一批
 
-1. 学习 A/B 卷与月度加分上限
-3. RAG 上传/解析/分块/检索
+1. RAG 上传/解析/分块/检索与出题审核
+2. 通知 outbox 重试与分页
+3. 报修工单与数据简报
 
 ## 当前验证状态
 

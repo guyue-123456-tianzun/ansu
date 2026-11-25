@@ -25,11 +25,27 @@
           <svg v-else viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" /><path d="M12 8v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="16" r="1" fill="currentColor" /></svg>
         </div>
         <h2>{{ result.passed ? '学习通过' : '未通过' }} · {{ result.score }} 分</h2>
-        <p v-if="result.passed">已恢复用电，信用分 {{ result.credit_after }}；证书 {{ result.certificate_id || '—' }}</p>
+        <p>{{ resultVariant }} 卷 · 第 {{ result.attempt_no }} 次测验</p>
+        <p v-if="result.passed">已恢复用电，信用分 {{ result.credit_after }}<template v-if="result.credit_delta">（本次 +{{ result.credit_delta }}）</template>；证书 {{ result.certificate_id || '—' }}</p>
         <p v-else-if="result.next_action === 'reviewing'">已转宿管复核，请等待处理结果。</p>
-        <p v-else>再认真看一遍材料，还可以再试一次。</p>
+        <p v-else>再认真看一遍材料，还可以用 B 卷再试一次。</p>
+
+        <div class="review-list">
+          <div v-for="item in result.review" :key="item.no" class="review-item" :class="{ wrong: !item.is_correct }">
+            <div class="rv-top">
+              <span class="rv-no">Q{{ item.no }}</span>
+              <span class="rv-stem">{{ item.stem }}</span>
+              <span class="rv-flag">{{ item.is_correct ? '✓' : '✗' }}</span>
+            </div>
+            <div class="rv-line"><b>正确答案</b>{{ letter(item.correct) }}. {{ item.correct_text }}</div>
+            <div v-if="!item.is_correct" class="rv-line muted"><b>你的选择</b><template v-if="item.chosen >= 0">{{ letter(item.chosen) }}. {{ item.chosen_text }}</template><template v-else>未作答</template></div>
+            <p class="rv-exp">{{ item.explanation }}</p>
+            <span class="rv-cite">依据：{{ item.citation }}</span>
+          </div>
+        </div>
+
         <div class="result-actions">
-          <button v-if="!result.passed && result.next_action === 'retry'" class="btn primary" @click="retry">再试一次</button>
+          <button v-if="!result.passed && result.next_action === 'retry'" class="btn primary" @click="retry">用 B 卷再试一次</button>
           <button class="btn" @click="router.push('/m/home')">返回宿舍卡</button>
         </div>
       </section>
@@ -53,6 +69,7 @@
           <div class="q-tags">
             <span class="qno">Q{{ current + 1 }}</span>
             <span class="type">单选题</span>
+            <span class="paper">{{ task.paper_variant }} 卷</span>
             <span class="pt">
               <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
               通过 +3 信用分
@@ -96,7 +113,7 @@
           </div>
         </section>
 
-        <p class="foot-note">答对 4 题及以上，可恢复用电并 +3 信用分</p>
+        <p class="foot-note">答对 4 题及以上可恢复用电并 +3 信用分 · 本月已加 {{ task.month_credit?.awarded ?? 0 }}/{{ task.month_credit?.cap ?? 6 }}</p>
       </template>
     </div>
 
@@ -156,6 +173,11 @@ const primaryLabel = computed(() => {
   if (current.value < (task.value?.questions.length || 5) - 1) return '下一题'
   return submitting.value ? '提交中…' : '提交答案'
 })
+const resultVariant = computed(() => result.value?.paper_variant || task.value?.paper_variant || 'A')
+
+function letter(index: number) {
+  return index >= 0 ? String.fromCharCode(65 + index) : '—'
+}
 
 function startTimer() {
   stopTimer()
@@ -219,9 +241,6 @@ async function submit() {
     })
     result.value = res.data
     stopTimer()
-    if (res.data.passed) ElMessage.success('学习通过，已恢复用电')
-    else if (res.data.next_action === 'reviewing') ElMessage.info('已转宿管复核')
-    else ElMessage.warning('未通过，可再试一次')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '提交失败')
@@ -412,6 +431,18 @@ onUnmounted(stopTimer)
   font-weight: 500;
   display: inline-flex;
   align-items: center;
+}
+.paper {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  letter-spacing: 0.3px;
 }
 .pt {
   margin-left: auto;
@@ -662,6 +693,88 @@ onUnmounted(stopTimer)
   margin-top: 18px;
   display: flex;
   gap: 10px;
+}
+.review-list {
+  margin-top: 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-item {
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: #fbfefc;
+}
+.review-item.wrong {
+  background: #fffbfb;
+  border-color: #f3cfcf;
+}
+.rv-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.rv-no {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: #f1f5f9;
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-top: 2px;
+}
+.review-item.wrong .rv-no {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.rv-stem {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+.rv-flag {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--success);
+}
+.review-item.wrong .rv-flag {
+  color: var(--danger);
+}
+.rv-line {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-2);
+  display: flex;
+  gap: 6px;
+}
+.rv-line.muted {
+  color: var(--muted);
+}
+.rv-line b {
+  font-weight: 600;
+  color: var(--faint);
+  flex: none;
+}
+.rv-exp {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.rv-cite {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 1px 6px;
 }
 .result-actions .btn {
   flex: 1;

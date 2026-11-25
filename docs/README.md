@@ -1,5 +1,12 @@
 # 文档
 
+## 交付文档（v2.0，与当前代码对齐）
+
+- [项目设计文档.md](项目设计文档.md)：背景、范围、架构、模块、流程、数据模型、接口概要、非功能需求、风险
+- [项目开发文档.md](项目开发文档.md)：环境、代码结构、模块开发、关键实现、接口调用、表结构、部署、测试、维护
+
+## 过程与专项文档
+
 - [design/README.md](design/README.md)：设计文档索引
 - [design/05-全量版范围与RAG学习方案.md](design/05-全量版范围与RAG学习方案.md)：全量版总方案
 - [design/06-RAG学习模块详细设计.md](design/06-RAG学习模块详细设计.md)：RAG 专项
@@ -11,4 +18,5 @@
 - [s4-lock.md](s4-lock.md)：S4-1 第 3 次违规锁定 / 管理员解锁（规则、接口、验证）
 - [s4-notify.md](s4-notify.md)：S4-2 通知列表与已读（接口、前端行为、验证）
 - [s4-recovery.md](s4-recovery.md)：S4-3 30 秒恢复倒计时与状态提示
+- [s4-learning.md](s4-learning.md)：S4-4 学习 A/B 卷与月度加分上限
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图
