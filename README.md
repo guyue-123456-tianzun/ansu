@@ -208,11 +208,19 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 管理端抽了共用壳 `AdminShell`，1440×960 一屏内不滚动
 - 详见 [docs/ui/ui-changes.md](docs/ui/ui-changes.md) 的 M1 段，截图在 `docs/ui/screenshots-mockup/`
 
+## P3-1 已完成：规定上传 / 解析分块 / 检索
+
+- 支持 pdf / docx / txt / md，≤30MB，SHA-256 去重；解析失败落 `failed` 并保留错误信息
+- 按「第 X 章 / 第 X 条」分块（目标 600 字、上限 900），块号取块内首条，PDF 保留页码
+- `GET /api/admin/regulations/search` 中文 bigram + 覆盖率打分，跨文档检索，命中位置回填条号
+- 空库启动自动导入内置样例规定；前端新增 `/admin/regulations`（列表 / 检索 / 分块详情 / 重建 / 归档）
+- 详见 [docs/p3-rag-upload.md](docs/p3-rag-upload.md)
+
 ## 下一批
 
-1. RAG 上传/解析/分块/检索与出题审核
-2. 通知 outbox 重试与分页
-3. 报修工单与数据简报
+1. RAG 向量化与检索替换（embedding + 相似度）
+2. 基于规定的出题、人工审核与 A/B 卷替换内置题库
+3. 通知 outbox 重试与分页
 
 ## 当前验证状态
 

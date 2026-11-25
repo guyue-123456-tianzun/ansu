@@ -1,0 +1,15 @@
+{
+  "base": {
+    "docs": 2,
+    "chunks": 5,
+    "scrollHeight": 960,
+    "overflowX": false
+  },
+  "search": {
+    "hits": 2,
+    "firstHit": "第四条 | 学生宿舍用电安全管理规定（样例） | 相关度 28 |  | 第二章 用电行为规范 第四条 宿舍内禁止使用热得快、电炉、电热锅、电暖器等大功率阻性发热电器。阻性负载功率因数接近 1，通电后功率阶跃明显，容易造成线路过载与局部过热，是宿舍电气火灾的主要诱因。 第五条 宿舍用电实行分时功率… |  | 第二章 用电行为规范 · 第 1 页 | 定位到分块 →"
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

@@ -1,0 +1,418 @@
+package com.ansu.regulation;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.ansu.auth.UserPrincipal;
+import com.ansu.common.TimeUtil;
+
+@Service
+public class RegulationService {
+
+    private static final List<String> ALLOWED = List.of("pdf", "docx", "txt", "md");
+    private static final long MAX_BYTES = 30L * 1024 * 1024;
+
+    private final JdbcTemplate jdbc;
+    private final Path storageRoot;
+
+    public RegulationService(JdbcTemplate jdbc,
+                             @Value("${ansu.regulation.storage-dir:./data/regulations}") String storageDir) {
+        this.jdbc = jdbc;
+        this.storageRoot = Paths.get(storageDir).toAbsolutePath().normalize();
+    }
+
+    public Map<String, Object> upload(MultipartFile file, String title, String category, String version,
+                                      LocalDate effectiveFrom, UserPrincipal uploader) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择要上传的文件");
+        }
+        if (file.getSize() > MAX_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件超过 30MB");
+        }
+        String original = file.getOriginalFilename() == null ? "regulation" : file.getOriginalFilename();
+        String ext = extensionOf(original);
+        if (!ALLOWED.contains(ext)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "只支持 pdf / docx / txt / md，当前是 " + (ext.isEmpty() ? "未知" : ext));
+        }
+
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "读取上传文件失败");
+        }
+        String checksum = sha256(bytes);
+
+        List<Map<String, Object>> duplicated = jdbc.queryForList("""
+                SELECT id, title FROM regulation_document WHERE school_id = 1 AND checksum = ?
+                """, checksum);
+        if (!duplicated.isEmpty()) {
+            Map<String, Object> old = duplicated.get(0);
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "该文件已上传过：《" + old.get("title") + "》(id=" + old.get("id") + ")");
+        }
+
+        String storedName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+        Path target = storageRoot.resolve(storedName);
+        try {
+            Files.createDirectories(storageRoot);
+            Files.write(target, bytes);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "保存文件失败：" + e.getMessage());
+        }
+
+        String docTitle = (title == null || title.isBlank())
+                ? original.replaceAll("\\.[^.]+$", "")
+                : title.trim();
+        String cat = (category == null || category.isBlank()) ? "school" : category.trim();
+        String ver = (version == null || version.isBlank()) ? "v1.0" : version.trim();
+
+        jdbc.update("""
+                INSERT INTO regulation_document
+                (school_id, title, category, version, file_name, file_path, file_type, file_size,
+                 checksum, status, active, effective_from, uploaded_by)
+                VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 'parsing', 0, ?, ?)
+                """, docTitle, cat, ver, original, target.toString(), ext, bytes.length,
+                checksum, effectiveFrom, uploader.id());
+        Long docId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+
+        jdbc.update("""
+                INSERT INTO ingestion_job (document_id, job_type, status, progress, started_at)
+                VALUES (?, 'parse', 'running', 10, ?)
+                """, docId, LocalDateTime.now(TimeUtil.ZONE));
+        Long jobId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+
+        try {
+            IndexResult indexed = index(docId, target, ext);
+            jdbc.update("""
+                    UPDATE regulation_document SET status = 'ready', chunk_count = ?, page_count = ?,
+                        error_message = NULL, updated_at = ? WHERE id = ?
+                    """, indexed.chunks(), indexed.pages(), LocalDateTime.now(TimeUtil.ZONE), docId);
+            jdbc.update("""
+                    UPDATE ingestion_job SET status = 'success', progress = 100, finished_at = ? WHERE id = ?
+                    """, LocalDateTime.now(TimeUtil.ZONE), jobId);
+            activate(docId, cat);
+        } catch (Exception e) {
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            jdbc.update("""
+                    UPDATE regulation_document SET status = 'failed', error_message = ?, updated_at = ?
+                    WHERE id = ?
+                    """, message.substring(0, Math.min(message.length(), 400)), LocalDateTime.now(TimeUtil.ZONE), docId);
+            jdbc.update("""
+                    UPDATE ingestion_job SET status = 'failed', error_message = ?, finished_at = ? WHERE id = ?
+                    """, message.substring(0, Math.min(message.length(), 400)), LocalDateTime.now(TimeUtil.ZONE), jobId);
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "解析失败：" + message);
+        }
+        return detail(docId, 0);
+    }
+
+    /** 重新解析并重建分块。 */
+    public Map<String, Object> reindex(long documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, file_path, file_type, category FROM regulation_document WHERE id = ?", documentId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文档不存在");
+        }
+        Map<String, Object> row = rows.get(0);
+        Path path = Paths.get(String.valueOf(row.get("file_path")));
+        if (!Files.exists(path)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "原始文件已丢失，请重新上传");
+        }
+        String type = String.valueOf(row.get("file_type"));
+        jdbc.update("UPDATE regulation_document SET status = 'parsing', error_message = NULL WHERE id = ?", documentId);
+        try {
+            IndexResult indexed = index(documentId, path, type);
+            jdbc.update("""
+                    UPDATE regulation_document SET status = 'ready', chunk_count = ?, page_count = ?,
+                        updated_at = ? WHERE id = ?
+                    """, indexed.chunks(), indexed.pages(), LocalDateTime.now(TimeUtil.ZONE), documentId);
+            activate(documentId, String.valueOf(row.get("category")));
+        } catch (Exception e) {
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            jdbc.update("UPDATE regulation_document SET status = 'failed', error_message = ? WHERE id = ?",
+                    message.substring(0, Math.min(message.length(), 400)), documentId);
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "重建索引失败：" + message);
+        }
+        return detail(documentId, 30);
+    }
+
+    public List<Map<String, Object>> list() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, title, category, version, file_name, file_type, file_size, status, active,
+                       page_count, chunk_count, effective_from, error_message, created_at, updated_at
+                FROM regulation_document WHERE status <> 'archived' ORDER BY id DESC
+                """);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", ((Number) row.get("id")).longValue());
+            item.put("title", String.valueOf(row.get("title")));
+            item.put("category", String.valueOf(row.get("category")));
+            item.put("version", String.valueOf(row.get("version")));
+            item.put("file_name", String.valueOf(row.get("file_name")));
+            item.put("file_type", String.valueOf(row.get("file_type")));
+            item.put("file_size", ((Number) row.get("file_size")).longValue());
+            item.put("status", String.valueOf(row.get("status")));
+            item.put("active", ((Number) row.get("active")).intValue() == 1);
+            item.put("page_count", row.get("page_count") == null ? null : ((Number) row.get("page_count")).intValue());
+            item.put("chunk_count", row.get("chunk_count") == null ? 0 : ((Number) row.get("chunk_count")).intValue());
+            item.put("effective_from", row.get("effective_from") == null ? null : String.valueOf(row.get("effective_from")));
+            item.put("error_message", row.get("error_message") == null ? null : String.valueOf(row.get("error_message")));
+            item.put("created_at", TimeUtil.iso(TimeUtil.toLocal(row.get("created_at"))));
+            item.put("updated_at", TimeUtil.iso(TimeUtil.toLocal(row.get("updated_at"))));
+            result.add(item);
+        }
+        return result;
+    }
+
+    public Map<String, Object> detail(long documentId, int chunkLimit) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, title, category, version, file_name, file_type, file_size, status, active,
+                       page_count, chunk_count, effective_from, error_message, created_at, updated_at
+                FROM regulation_document WHERE id = ?
+                """, documentId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文档不存在");
+        }
+        Map<String, Object> row = rows.get(0);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", ((Number) row.get("id")).longValue());
+        data.put("title", String.valueOf(row.get("title")));
+        data.put("category", String.valueOf(row.get("category")));
+        data.put("version", String.valueOf(row.get("version")));
+        data.put("file_name", String.valueOf(row.get("file_name")));
+        data.put("file_type", String.valueOf(row.get("file_type")));
+        data.put("file_size", ((Number) row.get("file_size")).longValue());
+        data.put("status", String.valueOf(row.get("status")));
+        data.put("active", ((Number) row.get("active")).intValue() == 1);
+        data.put("page_count", row.get("page_count") == null ? null : ((Number) row.get("page_count")).intValue());
+        data.put("chunk_count", row.get("chunk_count") == null ? 0 : ((Number) row.get("chunk_count")).intValue());
+        data.put("effective_from", row.get("effective_from") == null ? null : String.valueOf(row.get("effective_from")));
+        data.put("error_message", row.get("error_message") == null ? null : String.valueOf(row.get("error_message")));
+        data.put("created_at", TimeUtil.iso(TimeUtil.toLocal(row.get("created_at"))));
+
+        int limit = chunkLimit <= 0 ? 0 : Math.min(chunkLimit, 500);
+        if (limit > 0) {
+            data.put("chunks", jdbc.queryForList("""
+                    SELECT chunk_no, article_no, chapter, page_no, content, char_count
+                    FROM regulation_chunk WHERE document_id = ? ORDER BY chunk_no LIMIT ?
+                    """, documentId, limit));
+        }
+        return data;
+    }
+
+    public Map<String, Object> archive(long documentId) {
+        int updated = jdbc.update("""
+                UPDATE regulation_document SET status = 'archived', active = 0, updated_at = ? WHERE id = ?
+                """, LocalDateTime.now(TimeUtil.ZONE), documentId);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文档不存在");
+        }
+        return Map.of("id", documentId, "status", "archived");
+    }
+
+    /** 关键词检索：bigram 覆盖率 + 词频打分，返回命中片段。 */
+    public Map<String, Object> search(String query, int limit, Long documentId) {
+        List<String> terms = TextTokenizer.terms(query);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("query", query == null ? "" : query);
+        data.put("terms", terms);
+        if (terms.isEmpty()) {
+            data.put("total", 0);
+            data.put("items", List.of());
+            return data;
+        }
+        String sql = """
+                SELECT c.id, c.document_id, c.chunk_no, c.article_no, c.chapter, c.page_no, c.content,
+                       d.title, d.version
+                FROM regulation_chunk c
+                JOIN regulation_document d ON d.id = c.document_id
+                WHERE d.status = 'ready'
+                """ + (documentId == null ? "" : " AND c.document_id = ?") + " ORDER BY c.document_id, c.chunk_no";
+        List<Map<String, Object>> rows = documentId == null
+                ? jdbc.queryForList(sql)
+                : jdbc.queryForList(sql, documentId);
+
+        List<Map<String, Object>> hits = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String content = String.valueOf(row.get("content"));
+            String lower = content.toLowerCase();
+            int coverage = 0;
+            int frequency = 0;
+            int firstIndex = -1;
+            for (String term : terms) {
+                int count = TextTokenizer.occurrences(lower, term);
+                if (count > 0) {
+                    coverage++;
+                    frequency += count;
+                    int idx = lower.indexOf(term);
+                    if (firstIndex < 0 || idx < firstIndex) {
+                        firstIndex = idx;
+                    }
+                }
+            }
+            if (coverage == 0) {
+                continue;
+            }
+            double score = coverage * 10.0 + Math.min(frequency, 12) + (coverage == terms.size() ? 6 : 0);
+            Map<String, Object> hit = new LinkedHashMap<>();
+            hit.put("document_id", ((Number) row.get("document_id")).longValue());
+            hit.put("document_title", String.valueOf(row.get("title")));
+            hit.put("version", String.valueOf(row.get("version")));
+            hit.put("chunk_no", ((Number) row.get("chunk_no")).intValue());
+            String articleAtHit = articleAt(content, firstIndex);
+            hit.put("article_no", articleAtHit != null ? articleAtHit
+                    : (row.get("article_no") == null ? null : String.valueOf(row.get("article_no"))));
+            hit.put("chapter", row.get("chapter") == null ? null : String.valueOf(row.get("chapter")));
+            hit.put("page_no", row.get("page_no") == null ? null : ((Number) row.get("page_no")).intValue());
+            hit.put("score", Math.round(score * 10) / 10.0);
+            hit.put("coverage", coverage);
+            hit.put("snippet", snippet(content, firstIndex));
+            hits.add(hit);
+        }
+        hits.sort((a, b) -> Double.compare((double) b.get("score"), (double) a.get("score")));
+        int max = Math.max(1, Math.min(limit <= 0 ? 10 : limit, 30));
+        List<Map<String, Object>> top = hits.size() > max ? new ArrayList<>(hits.subList(0, max)) : hits;
+        data.put("total", hits.size());
+        data.put("items", top);
+        return data;
+    }
+
+    /** 把内置样例规定导入（仅当库里没有文档时）。 */
+    public int importSampleIfEmpty() {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM regulation_document WHERE status <> 'archived'", Integer.class);
+        if (count != null && count > 0) {
+            return 0;
+        }
+        List<Long> admins = jdbc.query("""
+                SELECT id FROM user_account WHERE role = 'admin' AND status = 'active' ORDER BY id LIMIT 1
+                """, (rs, rowNum) -> rs.getLong(1));
+        if (admins.isEmpty()) {
+            return 0;
+        }
+        try {
+            ClassPathResource sample = new ClassPathResource("regulations/sample-dorm-electricity.md");
+            if (!sample.exists()) {
+                return 0;
+            }
+            String text = new String(sample.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+            String checksum = sha256(bytes);
+            String storedName = "sample-dorm-electricity.md";
+            Files.createDirectories(storageRoot);
+            Path target = storageRoot.resolve(storedName);
+            Files.write(target, bytes);
+
+            jdbc.update("""
+                    INSERT INTO regulation_document
+                    (school_id, title, category, version, file_name, file_path, file_type, file_size,
+                     checksum, status, active, effective_from, uploaded_by)
+                    VALUES (1, ?, 'school', 'v1.0', 'sample-dorm-electricity.md', ?, 'md', ?, ?,
+                            'parsing', 0, ?, ?)
+                    """, "学生宿舍用电安全管理规定（样例）", target.toString(), bytes.length, checksum,
+                    LocalDate.now(TimeUtil.ZONE), admins.get(0));
+            Long docId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+            IndexResult indexed = index(docId, target, "md");
+            jdbc.update("""
+                    UPDATE regulation_document SET status = 'ready', chunk_count = ?, page_count = ?,
+                        updated_at = ? WHERE id = ?
+                    """, indexed.chunks(), indexed.pages(), LocalDateTime.now(TimeUtil.ZONE), docId);
+            activate(docId, "school");
+            return indexed.chunks();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private record IndexResult(int chunks, int pages) {
+    }
+
+    private IndexResult index(long documentId, Path path, String ext) {
+        TextExtractor.Extracted extracted = TextExtractor.extract(path, ext);
+        List<Chunker.Chunk> chunks = Chunker.chunk(extracted.text());
+        if (chunks.isEmpty()) {
+            throw new IllegalStateException("没有解析出文本内容，可能是扫描件或空文档");
+        }
+        jdbc.update("DELETE FROM regulation_chunk WHERE document_id = ?", documentId);
+        List<Object[]> batch = new ArrayList<>();
+        for (Chunker.Chunk chunk : chunks) {
+            batch.add(new Object[]{documentId, chunk.chunkNo(), chunk.articleNo(), chunk.chapter(),
+                    chunk.pageNo(), chunk.content(), chunk.content().length()});
+        }
+        jdbc.batchUpdate("""
+                INSERT INTO regulation_chunk
+                (document_id, chunk_no, article_no, chapter, page_no, content, char_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, batch);
+        return new IndexResult(chunks.size(), Math.max(1, extracted.pageCount()));
+    }
+
+    private void activate(long documentId, String category) {
+        jdbc.update("""
+                UPDATE regulation_document SET active = 0
+                WHERE school_id = 1 AND category = ? AND id <> ? AND status = 'ready'
+                """, category, documentId);
+        jdbc.update("UPDATE regulation_document SET active = 1 WHERE id = ?", documentId);
+    }
+
+    /** 命中位置之前最近的一条「第 X 条」，用于给检索结果标注正确的条号。 */
+    private static String articleAt(String content, int index) {
+        if (index < 0) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(第[一二三四五六七八九十百千两0-9]+条)")
+                .matcher(content);
+        String found = null;
+        while (m.find() && m.start() <= index) {
+            found = m.group(1);
+        }
+        return found;
+    }
+
+    private static String snippet(String content, int index) {
+        if (index < 0) {
+            return content.substring(0, Math.min(content.length(), 120));
+        }
+        int start = Math.max(0, index - 50);
+        int end = Math.min(content.length(), index + 90);
+        String piece = content.substring(start, end).replace('\n', ' ');
+        return (start > 0 ? "…" : "") + piece + (end < content.length() ? "…" : "");
+    }
+
+    private static String extensionOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(bytes));
+        } catch (Exception e) {
+            throw new IllegalStateException("计算校验和失败", e);
+        }
+    }
+}

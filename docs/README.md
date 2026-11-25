@@ -19,4 +19,5 @@
 - [s4-notify.md](s4-notify.md)：S4-2 通知列表与已读（接口、前端行为、验证）
 - [s4-recovery.md](s4-recovery.md)：S4-3 30 秒恢复倒计时与状态提示
 - [s4-learning.md](s4-learning.md)：S4-4 学习 A/B 卷与月度加分上限
+- [p3-rag-upload.md](p3-rag-upload.md)：P3-1 规定上传 / 解析分块 / 关键词检索
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图

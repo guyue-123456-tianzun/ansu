@@ -6,6 +6,7 @@ const router = createRouter({
     { path: '/', redirect: '/login' },
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/admin/dashboard', component: () => import('../views/admin/DashboardView.vue') },
+    { path: '/admin/regulations', component: () => import('../views/admin/RegulationView.vue') },
     { path: '/admin/appeals', component: () => import('../views/admin/AppealsView.vue') },
     { path: '/m/home', component: () => import('../views/student/HomeView.vue') },
     { path: '/m/notifications', component: () => import('../views/NotificationView.vue') },

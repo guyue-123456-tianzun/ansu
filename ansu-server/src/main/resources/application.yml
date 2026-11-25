@@ -57,6 +57,9 @@ ansu:
     llm-model: ${RAG_LLM_MODEL:glm-4-plus}
     max-snippets: ${RAG_LLM_MAX_SNIPPETS:6}
     redact: ${RAG_LLM_REDACT:true}
+  regulation:
+    storage-dir: ${REGULATION_DIR:./data/regulations}
+    seed: ${REGULATION_SEED:true}
 
 management:
   endpoints:

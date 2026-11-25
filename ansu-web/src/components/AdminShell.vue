@@ -24,6 +24,10 @@
           申诉工作台
           <span v-if="appealCount" class="nav-badge">{{ appealCount }}</span>
         </RouterLink>
+        <RouterLink to="/admin/regulations" :class="{ on: active === 'regulations' }">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M14 3.8v5h5M9 13h6M9 16.4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          规定库
+        </RouterLink>
         <RouterLink to="/admin/notifications" :class="{ on: active === 'notifications' }">
           <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           通知中心
@@ -60,7 +64,7 @@ import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
 
 withDefaults(defineProps<{
-  active?: 'dashboard' | 'appeals' | 'notifications'
+  active?: 'dashboard' | 'appeals' | 'regulations' | 'notifications'
   appealCount?: number
   unreadCount?: number
 }>(), {
