@@ -124,6 +124,11 @@ select {
   outline-offset: 2px;
 }
 
+/* 顶部有 66px 管理端导航 / 50px 学生端 appbar，toast 下移避免遮挡 */
+.el-message {
+  top: 78px !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,27 @@
+{
+  "afterGen": {
+    "papers": 2,
+    "questions": 5,
+    "firstStem": "根据《规定》第五条，补全下列条款的空缺处：第五条 宿舍用电实行分时功率限制：日间",
+    "statuses": [
+      "自动通过·待人工",
+      "自动通过·待人工",
+      "自动通过·待人工",
+      "自动通过·待人工",
+      "自动通过·待人工"
+    ]
+  },
+  "afterReview": {
+    "approved": 5,
+    "header": "草稿 规则生成 5/5 已通过 2026-11-25 22:39"
+  },
+  "afterPublish": {
+    "status": "已发布",
+    "toast": "已通过",
+    "scrollHeight": 960,
+    "overflowX": false
+  },
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

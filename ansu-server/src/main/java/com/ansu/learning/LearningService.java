@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 import com.ansu.dashboard.QueryService;
+import com.ansu.quiz.QuizService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
@@ -28,12 +29,15 @@ public class LearningService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final QueryService queryService;
+    private final QuizService quizService;
     private final Map<String, Course> courses = new LinkedHashMap<>();
 
-    public LearningService(JdbcTemplate jdbc, ObjectMapper json, QueryService queryService) {
+    public LearningService(JdbcTemplate jdbc, ObjectMapper json, QueryService queryService,
+                           QuizService quizService) {
         this.jdbc = jdbc;
         this.json = json;
         this.queryService = queryService;
+        this.quizService = quizService;
         initCourses();
     }
 
@@ -62,7 +66,8 @@ public class LearningService {
         Map<String, Object> alert = alert(student, alertId);
         Course course = courseFor(String.valueOf(alert.get("alert_type")));
         int attempt = nextAttempt(student.id(), course.id(), alertId);
-        Paper paper = course.paper(attempt);
+        Selected selected = paperFor(course, attempt);
+        Paper paper = selected.paper();
 
         List<Map<String, Object>> questions = new ArrayList<>();
         int no = 1;
@@ -89,6 +94,7 @@ public class LearningService {
         data.put("pass_score", PASS_SCORE);
         data.put("attempt_no", attempt);
         data.put("paper_variant", paper.variant());
+        data.put("paper_source", selected.source());
         data.put("credit_delta", CREDIT_DELTA);
         data.put("month_credit", monthCredit(((Number) alert.get("dorm_id")).longValue(), LocalDateTime.now(TimeUtil.ZONE)));
         data.put("time_limit_s", 600);
@@ -123,7 +129,8 @@ public class LearningService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "第 3 次违规学习不能解锁");
         }
 
-        Paper paper = course.paper(attempt);
+        Selected selected = paperFor(course, attempt);
+        Paper paper = selected.paper();
         List<Map<String, Object>> review = new ArrayList<>();
         int score = 0;
         for (int i = 0; i < 5; i++) {
@@ -151,8 +158,8 @@ public class LearningService {
         List<Long> existing = jdbc.query("SELECT id FROM learning_record WHERE idempotency_key = ?",
                 (rs, rowNum) -> rs.getLong(1), idem);
         if (!existing.isEmpty()) {
-            return result(score, passed, attempt, paper.variant(), 0, currentCredit(dormId),
-                    passed ? "restored" : "retry", null, true, review,
+            return result(score, passed, attempt, paper.variant(), selected.source(), 0,
+                    currentCredit(dormId), passed ? "restored" : "retry", null, true, review,
                     monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
         }
 
@@ -208,8 +215,8 @@ public class LearningService {
         }
 
         String next = passed ? "restored" : (attempt == 1 ? "retry" : "reviewing");
-        return result(score, passed, attempt, paper.variant(), creditDelta, currentCredit(dormId),
-                next, certificate, false, review, monthCredit(dormId, now));
+        return result(score, passed, attempt, paper.variant(), selected.source(), creditDelta,
+                currentCredit(dormId), next, certificate, false, review, monthCredit(dormId, now));
     }
 
     public List<Map<String, Object>> records(long dormId) {
@@ -266,14 +273,15 @@ public class LearningService {
     }
 
     private Map<String, Object> result(int score, boolean passed, int attempt, String variant,
-                                       int creditDelta, int creditAfter, String next, String certificate,
-                                       boolean replayed, List<Map<String, Object>> review,
-                                       Map<String, Object> monthCredit) {
+                                       String paperSource, int creditDelta, int creditAfter,
+                                       String next, String certificate, boolean replayed,
+                                       List<Map<String, Object>> review, Map<String, Object> monthCredit) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("score", score);
         data.put("passed", passed);
         data.put("attempt_no", attempt);
         data.put("paper_variant", variant);
+        data.put("paper_source", paperSource);
         data.put("credit_delta", creditDelta);
         data.put("credit_after", creditAfter);
         data.put("dorm_status", passed ? "normal" : "cut_off");
@@ -283,6 +291,24 @@ public class LearningService {
         data.put("review", review);
         data.put("month_credit", monthCredit);
         return data;
+    }
+
+    private record Selected(Paper paper, String source) {
+    }
+
+    /** 优先用规定库发布卷（rag），没有则回退内置题库（builtin）。 */
+    private Selected paperFor(Course course, int attempt) {
+        String variant = attempt <= 1 ? "A" : "B";
+        List<QuizService.PaperQuestion> db = quizService.publishedQuestions(course.type(), variant);
+        if (db != null && db.size() == 5) {
+            List<Question> questions = new ArrayList<>();
+            for (QuizService.PaperQuestion q : db) {
+                questions.add(new Question(q.stem(), q.options(), q.answerIndex(),
+                        q.explanation(), q.citation()));
+            }
+            return new Selected(new Paper(variant, questions), "rag");
+        }
+        return new Selected(course.paper(attempt), "builtin");
     }
 
     private Map<String, Object> alert(UserPrincipal student, long alertId) {

@@ -20,4 +20,5 @@
 - [s4-recovery.md](s4-recovery.md)：S4-3 30 秒恢复倒计时与状态提示
 - [s4-learning.md](s4-learning.md)：S4-4 学习 A/B 卷与月度加分上限
 - [p3-rag-upload.md](p3-rag-upload.md)：P3-1 规定上传 / 解析分块 / 关键词检索
+- [p3-rag-quiz.md](p3-rag-quiz.md)：P3-2 规则出题 / 人工审核 / 发布卷替换内置题库
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图
