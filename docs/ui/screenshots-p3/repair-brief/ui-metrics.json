@@ -1,0 +1,25 @@
+{
+  "results": {
+    "01-my-repairs": {
+      "overflowX": false,
+      "scrollHeight": 844,
+      "tickets": 4,
+      "markdown": 0
+    },
+    "02-admin-repairs": {
+      "overflowX": false,
+      "scrollHeight": 960,
+      "tickets": 4,
+      "markdown": 0
+    },
+    "03-briefings": {
+      "overflowX": false,
+      "scrollHeight": 960,
+      "tickets": 0,
+      "markdown": 4
+    }
+  },
+  "errors": [
+    "01-my-repairs: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

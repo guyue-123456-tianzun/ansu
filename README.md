@@ -232,11 +232,19 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - `GET /api/notifications` 支持 `beforeId` 游标分页，返回 `has_more` / `next_cursor`；前端「加载更多」+「待推送」标记
 - 详见 [docs/notify-outbox.md](docs/notify-outbox.md)
 
+## 报修工单与值班简报
+
+- 报修状态机 `open → accepted → processing → done → closed`，跳级返回 422；接单写 assignee、完成写 resolved_at、学生评分后关闭
+- 学生端 `/m/repairs` 提交与评价，管理端 `/admin/repairs` 接单/处理/完成，每次流转走 outbox 通知
+- 简报按日报/周报聚合告警、锁定、申诉、学习、功率与高发宿舍，模板生成四章节 Markdown，支持预览、确认、下载
+- 同日重复生成：草稿覆盖、已确认返回 `reused=true` 不覆盖
+- 详见 [docs/repair-brief.md](docs/repair-brief.md)
+
 ## 下一批
 
-1. 接入 `ansu-ai`：LLM 出题 + embedding 检索替换关键词打分
+1. 接入 `ansu-ai`：LLM 出题 + embedding 检索 + 简报成文
 2. 出题难度配比与题干相似度去重
-3. 报修工单与数据简报
+3. 报修图片上传与派单
 
 ## 当前验证状态
 

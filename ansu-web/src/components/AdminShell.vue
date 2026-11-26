@@ -24,6 +24,10 @@
           申诉工作台
           <span v-if="appealCount" class="nav-badge">{{ appealCount }}</span>
         </RouterLink>
+        <RouterLink to="/admin/repairs" :class="{ on: active === 'repairs' }">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-1.8-1.8a3.5 3.5 0 0 0-4.7-4.7L4.7 12.7 3 11l8-8 1.8 1.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="m6 18 2.5-2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          报修工单
+        </RouterLink>
         <RouterLink to="/admin/regulations" :class="{ on: active === 'regulations' }">
           <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M14 3.8v5h5M9 13h6M9 16.4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           规定库
@@ -32,12 +36,15 @@
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="m8.5 17 1.6 1.6L13 15.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           出题工作台
         </RouterLink>
+        <RouterLink to="/admin/briefings" :class="{ on: active === 'briefings' }">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M14 3.8v5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          简报中心
+        </RouterLink>
         <RouterLink to="/admin/notifications" :class="{ on: active === 'notifications' }">
           <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           通知中心
           <span v-if="unreadCount" class="nav-badge info">{{ unreadCount }}</span>
         </RouterLink>
-        <button class="nav-btn" @click="soon">数据分析</button>
       </nav>
 
       <span class="spacer" />
@@ -64,11 +71,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
 
 withDefaults(defineProps<{
-  active?: 'dashboard' | 'appeals' | 'regulations' | 'quizzes' | 'notifications'
+  active?: 'dashboard' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'notifications'
   appealCount?: number
   unreadCount?: number
 }>(), {
@@ -85,10 +91,6 @@ const roleText = computed(() => {
   const map: Record<string, string> = { manager: '宿管', admin: '管理员', counselor: '辅导员', repair: '维修工', guest: '访客' }
   return map[auth.user?.role || 'manager'] || '宿管'
 })
-
-function soon() {
-  ElMessage.info('数据分析页在 P5 阶段提供，当前先看安全大屏与申诉工作台')
-}
 </script>
 
 <style scoped>

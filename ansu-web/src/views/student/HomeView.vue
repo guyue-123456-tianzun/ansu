@@ -158,6 +158,7 @@
             <template v-else-if="overview?.recovery">设备已撤除，等待恢复供电；恢复后仍可通过学习或申诉处理本次违规。</template>
             <template v-else>点告警卡片进详情：可“已撤除 / 提交申诉 / 安全学习”；宿管会在申诉工作台复核。</template>
           </div>
+          <button class="tips-link" @click="goRepairs">我要报修 →</button>
         </section>
       </div>
     </div>
@@ -190,6 +191,9 @@
           </div>
         </div>
         <div class="sheet-row"><span>未读通知</span><b>{{ overview?.unread_notifications ?? 0 }} 条</b></div>
+        <button class="sheet-row link-row" @click="goRepairs">
+          <span>报修工单</span><b>插座 / 跳闸 / 发热 →</b>
+        </button>
         <div class="sheet-row"><span>累计违规</span><b>{{ overview?.dorm?.violation_count ?? 0 }} 次</b></div>
         <div class="sheet-row"><span>信用分</span><b>{{ overview?.dorm?.credit_score ?? 100 }} / 100</b></div>
         <button class="sheet-logout" @click="logout">退出登录</button>
@@ -317,6 +321,11 @@ async function refresh() {
 function openAlert() {
   const id = overview.value?.active_alert?.id
   if (id) router.push(`/m/alerts/${id}`)
+}
+
+function goRepairs() {
+  profileOpen.value = false
+  router.push('/m/repairs')
 }
 
 function logout() {
@@ -909,6 +918,18 @@ onUnmounted(() => {
   line-height: 1.6;
   color: var(--ink-2);
 }
+.tips-link {
+  margin-left: auto;
+  align-self: center;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
 .tips .tx b {
   font-weight: 600;
   color: var(--accent);
@@ -1034,6 +1055,17 @@ onUnmounted(() => {
   border-bottom: 1px solid var(--line-soft);
   font-size: 13px;
   color: var(--ink-2);
+}
+.sheet-row.link-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-row.link-row b {
+  color: var(--accent);
+  font-weight: 500;
 }
 .sheet-row b {
   font-weight: 600;

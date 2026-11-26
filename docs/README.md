@@ -22,4 +22,5 @@
 - [p3-rag-upload.md](p3-rag-upload.md)：P3-1 规定上传 / 解析分块 / 关键词检索
 - [p3-rag-quiz.md](p3-rag-quiz.md)：P3-2 规则出题 / 人工审核 / 发布卷替换内置题库
 - [notify-outbox.md](notify-outbox.md)：通知 outbox 派发与重试、游标分页
+- [repair-brief.md](repair-brief.md)：报修工单状态机与值班简报生成/确认/导出
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图
