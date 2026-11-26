@@ -40,12 +40,15 @@ public class AiClient {
         this.internalToken = internalToken;
         this.quizTimeoutMs = quizTimeoutMs;
         this.http = HttpClient.newBuilder()
+                // uvicorn 只支持 HTTP/1.1，Java 默认 h2c 升级会被拒（400 Invalid HTTP request）
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(1500))
                 .build();
     }
 
     public record AiQuestion(String stem, List<String> options, int answerIndex, String explanation,
-                             long sourceChunkId, String sourceQuote, String difficulty, String topic) {
+                             long sourceChunkId, String sourceQuote, String difficulty, String topic,
+                             List<String> flags) {
     }
 
     public record AiResult(String model, long latencyMs, List<AiQuestion> questions) {
@@ -77,6 +80,8 @@ public class AiClient {
             for (JsonNode node : data.path("questions")) {
                 List<String> options = new ArrayList<>();
                 node.path("options").forEach(o -> options.add(o.asText()));
+                List<String> flags = new ArrayList<>();
+                node.path("flags").forEach(f -> flags.add(f.asText()));
                 questions.add(new AiQuestion(
                         node.path("stem").asText(),
                         options,
@@ -85,7 +90,8 @@ public class AiClient {
                         node.path("source_chunk_id").asLong(),
                         node.path("source_quote").asText(),
                         node.path("difficulty").asText("medium"),
-                        node.path("topic").asText("")));
+                        node.path("topic").asText(""),
+                        flags));
             }
             if (questions.isEmpty()) {
                 log.warn("ansu-ai 返回 0 道题：{}", abbreviate(response.body()));

@@ -108,7 +108,9 @@ public class QuizService {
                 item.put("content", clause.content());
                 payload.add(item);
             }
-            var ai = aiClient.generateQuiz(courseType, payload, count * 2);
+            // 模型输出会有少量被校验丢弃，多要 2 道再择优
+            int ask = Math.min(16, count * 2 + 2);
+            var ai = aiClient.generateQuiz(courseType, payload, ask);
             if (ai.isPresent()) {
                 AiClient.AiResult result = ai.get();
                 aiLatency = result.latencyMs();
@@ -119,7 +121,8 @@ public class QuizService {
                 for (AiClient.AiQuestion q : result.questions()) {
                     QuestionGenerator.Candidate candidate = new QuestionGenerator.Candidate(
                             q.stem(), q.options(), q.answerIndex(), q.explanation(), q.sourceQuote(),
-                            q.difficulty(), q.topic(), q.sourceChunkId(), new ArrayList<>());
+                            q.difficulty(), q.topic(), q.sourceChunkId(),
+                            new ArrayList<>(q.flags() == null ? List.of() : q.flags()));
                     QuestionGenerator.Candidate checked = QuestionGenerator.validate(
                             candidate, contentById.getOrDefault(q.sourceChunkId(), ""));
                     if (checked != null) {

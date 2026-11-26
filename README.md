@@ -245,7 +245,8 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 侧车新增 `POST /ai/quiz/generate`：GLM-4-Plus、只发 top16 片段、返回带 `source_chunk_id/source_quote` 的候选题，侧车先做结构校验
 - Java 新增 `AiClient`，出题支持 `mode=auto|ai|rule`：auto 先试 AI，失败或题量不足回退规则模板并返回 `fallback_reason`
 - 试卷记录引擎（`model` 字段）：`glm-4-plus` 或 `rule-template`；审核/发布/A/B 卷替换逻辑不变
-- 当前 `.env` 的 `RAG_LLM_API_KEY` 为空 → 走回退；填入密钥并重启侧车即可切到 GLM
+- 已用真实 GLM-4-Plus 跑通：约 26 秒生成 A/B 两卷；修了 Java 默认 h2c 被 uvicorn 拒收（强制 HTTP/1.1）与「少 1 道就整体回退」两个问题
+- 否定题干（不包括/除外）自动打标，交人工确认后才算通过
 - 详见 [docs/ai-quiz.md](docs/ai-quiz.md)
 
 ## 下一批

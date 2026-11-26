@@ -37,7 +37,7 @@ class Clause(BaseModel):
 
 class GenerateRequest(BaseModel):
     course_type: str = "general"
-    count: int = Field(default=5, ge=3, le=10)
+    count: int = Field(default=5, ge=3, le=16)
     clauses: list[Clause]
 
 
@@ -91,6 +91,9 @@ def validate(item: dict[str, Any], clauses: dict[int, Clause]) -> dict[str, Any]
     quote = str(item.get("source_quote", "")).strip()
     if not quote or normalize(quote) not in normalize(clause.content):
         return None
+    flags: list[str] = []
+    if re.search(r"不(包括|属于|正确|是|应)|除外|以下哪项不属于", stem):
+        flags.append("疑：否定题干，请人工确认")
     difficulty = str(item.get("difficulty", "medium")).lower()
     if difficulty not in ("easy", "medium", "hard"):
         difficulty = "medium"
@@ -104,6 +107,7 @@ def validate(item: dict[str, Any], clauses: dict[int, Clause]) -> dict[str, Any]
         "difficulty": difficulty,
         "topic": str(item.get("topic", "")).strip()[:100],
         "article_no": clause.article_no,
+        "flags": flags,
     }
 
 

@@ -1,7 +1,7 @@
 # ansu-ai 出题接入
 
 > 目标：把 P3-2 的「规则模板出题」升级为「LLM 出题」，出题依据仍限定在 P3-1 解析出的规定条款，生成结果照旧走人工审核。
-> 实现日期：2026-11-26。当前 **GLM 密钥未配置**，链路已通但默认回退规则生成。
+> 实现日期：2026-11-26。密钥已配置，GLM-4-Plus 实测可出题（约 26 秒 / 两卷 10 题）。
 
 ## 1. 侧车接口
 
@@ -56,24 +56,57 @@ Prompt 按 `06-RAG §7.3` 精简：只发 top 16 个片段、要求只输出 JSO
 
 人工审核、发布、A/B 卷替换逻辑完全复用 P3-2，没有改动。
 
-## 3. 当前状态与验证
+## 3. 真实 GLM 实测（2026-11-26）
+
+密钥填入后重启侧车，`/ai/quiz/health` 返回 `status=ok`。用 `mode=ai` 生成 resistive 的 A/B 卷：
+
+```
+generator=glm-4-plus   ai_latency_ms=26234   question_count=5×2   fallback_reason=null
+```
+
+样题（A 卷，全部带原文引用）：
+
+| 题 | 题干 | 正确项 | 难度 |
+|---|---|---|---|
+| Q1 | 宿舍内禁止使用的大功率阻性发热电器**不包括**以下哪一项？ | 电冰箱 | easy |
+| Q2 | 宿舍夜间用电功率限制是多少？ | 400W | easy |
+| Q3 | 关于吹风机的使用规定，以下哪项是正确的？ | 仅限洗漱时段使用 | medium |
+| Q4 | 以下哪种行为被明确禁止？ | 使用热得快等大功率阻性电器 | medium |
+| Q5 | 当发现插座发烫时，学生应该怎么做？ | 立即停止使用并报修 | medium |
+
+B 卷 5 题完全不同（漏电 500mA、电气火灾处置、学习恢复、申诉 24 小时、信用 60 分），A/B 零重复。
+
+### 实测中修的两个问题
+
+1. **400 Invalid HTTP request**：Java `HttpClient` 默认尝试 h2c 升级，uvicorn 只支持 HTTP/1.1 直接拒收。
+   修法：`HttpClient.newBuilder().version(HTTP_1_1)`。修完第一次真实调用耗时 19s 才拿到响应。
+2. **一次只要 10 道容易差 1 道**：GLM 偶尔返回 9 道可用题（有 1 道引用或选项被校验丢弃），
+   严格 `count×2` 就会整体回退。改成向侧车多要 2 道（`count×2+2`，上限 16）再取前 10。
+
+### 否定题干打标
+
+按规格 §7.4「无否定陷阱」，侧车对含「不包括 / 不属于 / 除外」的题干打标
+`疑：否定题干，请人工确认`，Java 透传到 `validation_flags_json`，工作台显示黄色提示，
+该题状态为 `pending`（必须人工确认后才算通过）。实测 A、B 卷各命中 1 题。
+
+## 4. 其他验证
 
 | 场景 | 结果 |
 |---|---|
-| 真实侧车、密钥为空 | `/ai/quiz/health` 返回 `missing_api_key`；出题 503「RAG_LLM_API_KEY 未配置」 |
-| `mode=auto` | 生成成功，`generator=rule-template`，`fallback_reason=AI 侧车不可用或未配置密钥，回退模板` |
-| mock 侧车返回 10 题 | `generator=glm-4-plus`、`ai_latency_ms=1234`，试卷标题「AI 生成」、`model=glm-4-plus`、题目落库并通过引用校验 |
-| 真实侧车恢复 | 回到 `missing_api_key`，未留下 mock 试卷 |
+| 密钥为空 | 侧车 `/ai/quiz/health` = `missing_api_key`；出题 503，`auto` 回退规则并给原因 |
+| mock 侧车 | `generator=glm-4-plus`、题目落库、引用校验通过（用于验证链路，已清理） |
+| `mode=rule` | 不调侧车，直接规则生成 |
 
-## 4. 如何真正用 GLM 出题
+## 5. 如何运行
 
-1. 在项目根 `.env` 填 `RAG_LLM_API_KEY=你的智谱 Key`（`RAG_LLM_MODEL` 默认 `glm-4-plus`）；
-2. 重启侧车：`cd ansu-ai && .venv/Scripts/python.exe -m uvicorn app.main:app --port 8000 --env-file ../.env`；
-3. 打开 `/admin/quizzes`，模式选「自动（AI 优先）」，点生成；响应里 `generator` 会是 `glm-4-plus`。
+1. `.env` 填 `RAG_LLM_API_KEY`（已配置，`RAG_LLM_MODEL=glm-4-plus`）；
+2. 启动侧车：`cd ansu-ai && .venv/Scripts/python.exe -m uvicorn app.main:app --port 8000 --env-file ../.env`；
+3. 打开 `/admin/quizzes`，模式选「自动（AI 优先）」或「仅 AI」，点生成；约 25 秒出两卷。
 
-## 5. 已知边界
+## 6. 已知边界
 
 - 只接了出题，`/ai/explain`、`/ai/briefing` 还没做（简报目前仍是 Java 模板）。
+- 单次生成约 25 秒，页面是同步等待；没有后台任务与进度条。
 - 没有重试与熔断：侧车失败直接回退；LLM 限流时表现为 `fallback_reason`。
 - 一次最多发 16 个片段、请求 20 题；长规定只取前 300 个 chunk 作为候选池。
 - AI 返回的题仍可能出现「正确项偏短」「干扰项生硬」，必须人工审核后才发布。
