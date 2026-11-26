@@ -54,6 +54,48 @@ public class AiClient {
     public record AiResult(String model, long latencyMs, List<AiQuestion> questions) {
     }
 
+    public record AiExplain(String what, String why, String action, boolean guardOk,
+                            String model, long latencyMs) {
+    }
+
+    /** 告警三段式解释；护栏不过或调用失败返回 empty，由调用方用模板。 */
+    public Optional<AiExplain> explain(Map<String, Object> payload) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/explain"))
+                    .timeout(Duration.ofMillis(Math.min(quizTimeoutMs, 30000)))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
+                    .build();
+
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 解释失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode root = json.readTree(response.body());
+            JsonNode data = root.path("data");
+            boolean numbersOk = data.path("guard").path("numbers_from_payload").asBoolean(false);
+            boolean wordsOk = !data.path("guard").path("forbidden_words").asBoolean(false);
+            String what = data.path("what").asText("");
+            String why = data.path("why").asText("");
+            String action = data.path("action").asText("");
+            if (!numbersOk || !wordsOk || what.isBlank() || why.isBlank() || action.isBlank()) {
+                log.warn("ansu-ai 解释未过护栏，使用模板 alertId={}", payload.getOrDefault("alert", "?"));
+                return Optional.empty();
+            }
+            return Optional.of(new AiExplain(what, why, action, true,
+                    root.path("model").asText("glm-4-plus"), root.path("latency_ms").asLong()));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 解释超时");
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 解释不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     public Optional<AiResult> generateQuiz(String courseType, List<Map<String, Object>> clauses, int count) {
         try {
             Map<String, Object> body = new LinkedHashMap<>();

@@ -66,7 +66,12 @@
       <section class="explain">
         <div class="eh">
           <h3>判定说明</h3>
-          <span>基于 {{ detail.evidence?.points?.length || 0 }} 条证据 · 可申诉</span>
+          <span class="eh-right">
+            <span class="gen-chip" :class="detail.explain?.gen_by === 'llm' ? 'llm' : 'tmpl'">
+              {{ detail.explain?.gen_by === 'llm' ? 'AI 生成' : '模板' }}
+            </span>
+            基于 {{ detail.evidence?.points?.length || 0 }} 条证据 · 可申诉
+          </span>
         </div>
 
         <div class="step hot">
@@ -695,9 +700,23 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 600;
 }
-.eh span {
+.eh-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 10px;
   color: var(--faint);
+}
+.gen-chip {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--info-soft);
+  color: var(--info);
+}
+.gen-chip.llm {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .step {
   display: flex;

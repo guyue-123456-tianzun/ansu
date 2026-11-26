@@ -7,10 +7,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import com.ansu.ai.AiClient;
 import com.ansu.common.TimeUtil;
 import com.ansu.safety.ThresholdService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,11 +24,16 @@ public class QueryService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final ThresholdService thresholds;
+    private final AiClient aiClient;
+    /** 告警内容不变，AI 解释按告警缓存，避免每次打开详情都调用模型。 */
+    private final Map<Long, Map<String, Object>> explainCache = new ConcurrentHashMap<>();
 
-    public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds) {
+    public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds,
+                        AiClient aiClient) {
         this.jdbc = jdbc;
         this.json = json;
         this.thresholds = thresholds;
+        this.aiClient = aiClient;
     }
 
     /** 恢复倒计时：从学生“已撤除”那一刻开始算 restore_s 秒。 */
@@ -222,6 +229,82 @@ public class QueryService {
         return result;
     }
 
+    /** 优先用 AI 三段式，护栏不过或侧车不可用时回退模板；结果按告警缓存。 */
+    private Map<String, Object> buildExplain(long alertId, Map<String, Object> row, LocalDateTime ts,
+                                             double steady, double threshold, JsonNode evidence) {
+        Map<String, Object> cached = explainCache.get(alertId);
+        if (cached != null) {
+            return cached;
+        }
+        String ruleRef = "resistive_ge_cutoff_for_3s";
+        String thresholdVersion = "2026.11.1";
+
+        Map<String, Object> alert = new LinkedHashMap<>();
+        alert.put("id", alertId);
+        alert.put("level", s(row.get("level")));
+        alert.put("type", s(row.get("alert_type")));
+        // 只给 HH:mm:ss，避免模型把 ISO 日期原样写进 what
+        alert.put("ts", TimeUtil.shortTime(ts));
+        alert.put("action", "warn_then_cut");
+
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("points", evidence.path("points").size());
+        snapshot.put("before_s", 300);
+        snapshot.put("after_s", 300);
+
+        Map<String, Object> rule = new LinkedHashMap<>();
+        rule.put("rule_ref", ruleRef);
+        rule.put("threshold_version", thresholdVersion);
+        rule.put("pf_min", 0.95);
+        rule.put("step_min_w", 300);
+        rule.put("duration_min_s", 3);
+        rule.put("cutoff_w", Math.round(threshold));
+        rule.put("restore_s", 30);
+
+        Map<String, Object> facts = new LinkedHashMap<>();
+        facts.put("before_w", 32);
+        facts.put("trigger_w", Math.round(steady));
+        // 阶跃 = 稳态 - 基线；显式给出，避免模型自己算后被护栏判为编造
+        facts.put("step_w", Math.round(steady - 32));
+        facts.put("threshold_w", Math.round(threshold));
+        facts.put("pf", 0.998);
+        facts.put("duration_s", 5.0);
+        facts.put("response_s", 5.0);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("alert", alert);
+        payload.put("snapshot", snapshot);
+        payload.put("rule", rule);
+        payload.put("facts", facts);
+
+        var ai = aiClient.explain(payload);
+        if (ai.isPresent()) {
+            AiClient.AiExplain result = ai.get();
+            Map<String, Object> explain = new LinkedHashMap<>();
+            explain.put("what", result.what());
+            explain.put("why", result.why());
+            explain.put("action", result.action());
+            explain.put("rule_ref", ruleRef);
+            explain.put("threshold_version", thresholdVersion);
+            explain.put("gen_by", "llm");
+            explain.put("model", result.model());
+            explain.put("latency_ms", result.latencyMs());
+            explainCache.put(alertId, explain);
+            return explain;
+        }
+
+        Map<String, Object> explain = new LinkedHashMap<>();
+        explain.put("what", TimeUtil.shortTime(ts) + " 功率阶跃到 " + Math.round(steady)
+                + "W，PF 0.998，持续 5.0 秒。");
+        explain.put("why", "PF ≥ 0.95；阶跃 ≥ 300W；持续 ≥ 3s；非白名单。当前处置线 "
+                + Math.round(threshold) + "W。");
+        explain.put("action", "拔掉设备 30 秒可恢复；如果是误判可申诉；首次违规可完成安全学习提前恢复。");
+        explain.put("rule_ref", ruleRef);
+        explain.put("threshold_version", thresholdVersion);
+        explain.put("gen_by", "tmpl");
+        return explain;
+    }
+
     public Map<String, Object> alertDetail(long alertId, Long dormId) {
         String sql = """
                 SELECT a.*, d.room_no, d.status AS dorm_status,
@@ -272,13 +355,7 @@ public class QueryService {
 
         double steady = d(row.get("trigger_value"));
         double threshold = d(row.get("threshold"));
-        Map<String, Object> explain = new LinkedHashMap<>();
-        explain.put("what", TimeUtil.shortTime(ts) + " 功率阶跃到 " + Math.round(steady)
-                + "W，PF 0.998，持续 5.0 秒。");
-        explain.put("why", "PF ≥ 0.95；阶跃 ≥ 300W；持续 ≥ 3s；非白名单。当前处置线 "
-                + Math.round(threshold) + "W。");
-        explain.put("action", "拔掉设备 30 秒可恢复；如果是误判可申诉；首次违规可完成安全学习提前恢复。");
-        explain.put("gen_by", "tmpl");
+        Map<String, Object> explain = buildExplain(alertId, row, ts, steady, threshold, evidence);
 
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         String dormStatus = s(row.get("dorm_status"));

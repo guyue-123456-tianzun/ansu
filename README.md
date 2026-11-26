@@ -249,9 +249,16 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 否定题干（不包括/除外）自动打标，交人工确认后才算通过
 - 详见 [docs/ai-quiz.md](docs/ai-quiz.md)
 
+## 告警解释接入 AI
+
+- 新增 `/ai/explain` 三段式解释：模型只依据告警事实与规则，护栏校验数字来源与禁用词，不过则回退模板
+- Java 按告警缓存解释（首次 ~2.7s，再次 0.1s），详情页显示「AI 生成 / 模板」来源标记
+- 修了两个护栏误杀：`5` 与 `5.0` 数值比较、模型自算的阶跃值需显式提供
+- 详见 [docs/ai-explain.md](docs/ai-explain.md)
+
 ## 下一批
 
-1. `/ai/explain` 与 `/ai/briefing`（问答与简报成文）
+1. `/ai/briefing`（简报成文）与 `/ai/qa`（规定问答）
 2. 出题难度配比与题干相似度去重
 3. 报修图片上传与派单
 
