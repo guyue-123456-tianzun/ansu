@@ -256,9 +256,16 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 修了两个护栏误杀：`5` 与 `5.0` 数值比较、模型自算的阶跃值需显式提供
 - 详见 [docs/ai-explain.md](docs/ai-explain.md)
 
+## 简报成文接入 AI
+
+- `/ai/briefing`：只喂聚合统计与 top3 宿舍，输出四章节 Markdown；护栏校验数字来源、禁用「环比/同比」等无依据表述
+- Java 先生成 AI 稿，失败回退模板；`gen_by/model/latency_ms/guard_json` 落库，已确认的简报不覆盖
+- 实测日报 6.7s、侧车停止时 0.08s 回退模板；截图 `docs/ui/screenshots-p3/ai-briefing/`
+- 详见 [docs/ai-briefing.md](docs/ai-briefing.md)
+
 ## 下一批
 
-1. `/ai/briefing`（简报成文）与 `/ai/qa`（规定问答）
+1. `/ai/qa`（规定问答）与检索向量化
 2. 出题难度配比与题干相似度去重
 3. 报修图片上传与派单
 

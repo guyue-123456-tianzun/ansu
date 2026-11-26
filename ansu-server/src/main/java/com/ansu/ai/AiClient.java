@@ -58,6 +58,46 @@ public class AiClient {
                             String model, long latencyMs) {
     }
 
+    public record AiBriefing(String contentMd, String guardJson, String model, long latencyMs) {
+    }
+
+    /** 简报成文；护栏不过或调用失败返回 empty，由调用方用模板。 */
+    public Optional<AiBriefing> briefing(Map<String, Object> payload) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/briefing"))
+                    .timeout(Duration.ofMillis(quizTimeoutMs))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 简报失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode root = json.readTree(response.body());
+            JsonNode data = root.path("data");
+            JsonNode guard = data.path("guard");
+            boolean ok = guard.path("numbers_from_payload").asBoolean(false)
+                    && guard.path("forbidden_words").asBoolean(false)
+                    && guard.path("sections_ok").asBoolean(false);
+            String content = data.path("content_md").asText("");
+            if (!ok || content.length() < 200) {
+                log.warn("ansu-ai 简报未过护栏，使用模板 guard={}", guard);
+                return Optional.empty();
+            }
+            return Optional.of(new AiBriefing(content, guard.toString(),
+                    root.path("model").asText("glm-4-plus"), root.path("latency_ms").asLong()));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 简报超时");
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 简报不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /** 告警三段式解释；护栏不过或调用失败返回 empty，由调用方用模板。 */
     public Optional<AiExplain> explain(Map<String, Object> payload) {
         try {

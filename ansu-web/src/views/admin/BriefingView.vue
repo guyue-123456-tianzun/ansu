@@ -72,7 +72,11 @@
               <h3>{{ detail.date }} · {{ typeText(detail.type) }}</h3>
               <div class="meta">
                 <span class="chip" :class="detail.status === 'confirmed' ? 'ok' : 'warn'">{{ statusText(detail.status) }}</span>
-                <span>{{ detail.gen_by === 'llm' ? 'AI 生成' : '模板生成' }}</span>
+                <span>{{ detail.gen_by === 'llm' ? `AI 生成 · ${detail.model || 'llm'}` : '模板生成' }}</span>
+                <template v-if="detail.latency_ms">
+                  <span class="sep" />
+                  <span>{{ (detail.latency_ms / 1000).toFixed(1) }}s</span>
+                </template>
                 <span class="sep" />
                 <span>生成于 {{ formatTime(detail.created_at) }}</span>
               </div>
@@ -105,7 +109,9 @@ const loading = ref(true)
 const generating = ref(false)
 const busy = ref(false)
 const error = ref('')
-const gen = ref({ type: 'daily', date: new Date().toISOString().slice(0, 10) })
+const now = new Date()
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+const gen = ref({ type: 'daily', date: today })
 
 const confirmedCount = computed(() => list.value.filter((b) => b.status === 'confirmed').length)
 const rendered = computed(() => renderMarkdown(detail.value?.content_md || ''))

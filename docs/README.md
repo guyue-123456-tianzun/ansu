@@ -25,4 +25,5 @@
 - [repair-brief.md](repair-brief.md)：报修工单状态机与值班简报生成/确认/导出
 - [ai-quiz.md](ai-quiz.md)：ansu-ai 出题接入（LLM 优先、规则回退）
 - [ai-explain.md](ai-explain.md)：/ai/explain 三段式解释（护栏 + 缓存 + 模板兜底）
+- [ai-briefing.md](ai-briefing.md)：/ai/briefing 简报成文（护栏 + 模板兜底）
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图

@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ansu.ai.AiClient;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 
@@ -23,9 +24,11 @@ import com.ansu.common.TimeUtil;
 public class BriefingService {
 
     private final JdbcTemplate jdbc;
+    private final AiClient aiClient;
 
-    public BriefingService(JdbcTemplate jdbc) {
+    public BriefingService(JdbcTemplate jdbc, AiClient aiClient) {
         this.jdbc = jdbc;
+        this.aiClient = aiClient;
     }
 
     public record GenerateRequest(String date, String type) {
@@ -40,39 +43,113 @@ public class BriefingService {
         LocalDateTime start = ("weekly".equals(type) ? date.minusDays(6) : date).atStartOfDay();
         LocalDateTime end = date.plusDays(1).atStartOfDay();
 
-        Map<String, Object> stats = collect(start, end);
-        String markdown = render(date, type, start, end, stats);
-
         List<Map<String, Object>> existing = jdbc.queryForList("""
                 SELECT id, status FROM briefing WHERE date = ? AND building_id = 1 AND type = ?
                 """, date, type);
-        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
-        long briefingId;
-        boolean reused = false;
         if (!existing.isEmpty()) {
-            briefingId = ((Number) existing.get(0).get("id")).longValue();
-            if ("archived".equals(String.valueOf(existing.get(0).get("status")))) {
+            long existingId = ((Number) existing.get(0).get("id")).longValue();
+            String status = String.valueOf(existing.get(0).get("status"));
+            if ("archived".equals(status)) {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "该简报已归档，不能再生成");
             }
-            if ("confirmed".equals(String.valueOf(existing.get(0).get("status")))) {
-                reused = true;
-            } else {
-                jdbc.update("""
-                        UPDATE briefing SET content_md = ?, gen_by = 'tmpl', status = 'draft'
-                        WHERE id = ?
-                        """, markdown, briefingId);
+            if ("confirmed".equals(status)) {
+                Map<String, Object> data = detail(existingId);
+                data.put("reused", true);
+                return data;
             }
+        }
+
+        Map<String, Object> stats = collect(start, end);
+        String markdown;
+        String genBy = "tmpl";
+        String model = null;
+        Integer latency = null;
+        String guardJson = null;
+
+        var ai = aiBriefing(date, type, start, end, stats);
+        if (ai.isPresent()) {
+            markdown = ai.get().contentMd();
+            genBy = "llm";
+            model = ai.get().model();
+            latency = (int) ai.get().latencyMs();
+            guardJson = ai.get().guardJson();
+        } else {
+            markdown = render(date, type, start, end, stats);
+        }
+
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
+        long briefingId;
+        if (!existing.isEmpty()) {
+            briefingId = ((Number) existing.get(0).get("id")).longValue();
+            jdbc.update("""
+                    UPDATE briefing SET content_md = ?, gen_by = ?, model = ?, latency_ms = ?,
+                        guard_json = ?, status = 'draft'
+                    WHERE id = ?
+                    """, markdown, genBy, model, latency, guardJson, briefingId);
         } else {
             jdbc.update("""
-                    INSERT INTO briefing (date, building_id, type, content_md, gen_by, status, created_by)
-                    VALUES (?, 1, ?, ?, 'tmpl', 'draft', ?)
-                    """, date, type, markdown, operator.id());
+                    INSERT INTO briefing
+                    (date, building_id, type, content_md, gen_by, model, latency_ms, guard_json,
+                     status, created_by)
+                    VALUES (?, 1, ?, ?, ?, ?, ?, ?, 'draft', ?)
+                    """, date, type, markdown, genBy, model, latency, guardJson, operator.id());
             briefingId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         }
         Map<String, Object> data = detail(briefingId);
-        data.put("reused", reused);
+        data.put("reused", false);
         data.put("stats", stats);
         return data;
+    }
+
+    /** 把聚合结果整理成给模型的 payload：只给数字与高发宿舍，不给原始明细。 */
+    private java.util.Optional<AiClient.AiBriefing> aiBriefing(LocalDate date, String type,
+                                                              LocalDateTime start, LocalDateTime end,
+                                                              Map<String, Object> stats) {
+        Map<String, Object> window = new LinkedHashMap<>();
+        window.put("start", start.toLocalDate() + " 00:00");
+        window.put("end", end.toLocalDate() + " 00:00");
+
+        Map<String, Object> numbers = new LinkedHashMap<>();
+        numbers.put("alerts_total", intOf(stats.get("alerts_total")));
+        numbers.put("urgent", intOf(stats.get("alerts_urgent")));
+        numbers.put("warn", intOf(stats.get("alerts_warn")));
+        numbers.put("info", intOf(stats.get("alerts_info")));
+        numbers.put("closed", intOf(stats.get("alerts_closed")));
+        int total = intOf(stats.get("alerts_total"));
+        int closed = intOf(stats.get("alerts_closed"));
+        numbers.put("closure_pct", total == 0 ? 100 : Math.round(closed * 100f / total));
+        numbers.put("avg_response_s", stats.get("avg_response_s"));
+        numbers.put("locks", intOf(stats.get("locks")));
+        numbers.put("appeals_total", intOf(stats.get("appeals_total")));
+        numbers.put("appeals_approved", intOf(stats.get("appeals_approved")));
+        numbers.put("appeals_rejected", intOf(stats.get("appeals_rejected")));
+        numbers.put("appeals_pending", intOf(stats.get("appeals_pending")));
+        numbers.put("learning_passed", intOf(stats.get("learning_passed")));
+        numbers.put("learning_credit", intOf(stats.get("learning_credit")));
+        numbers.put("avg_power_w", intOf(stats.get("avg_power_w")));
+        numbers.put("peak_power_w", intOf(stats.get("peak_power_w")));
+
+        List<Map<String, Object>> top = new ArrayList<>();
+        Object rawTop = stats.get("top_dorms");
+        if (rawTop instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> row) {
+                    Map<String, Object> dorm = new LinkedHashMap<>();
+                    dorm.put("room_no", row.get("room_no"));
+                    dorm.put("count", ((Number) row.get("cnt")).intValue());
+                    top.add(dorm);
+                }
+            }
+        }
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("date", date.toString());
+        payload.put("type", type);
+        payload.put("building", "1 号楼");
+        payload.put("window", window);
+        payload.put("stats", numbers);
+        payload.put("top_dorms", top);
+        return aiClient.briefing(payload);
     }
 
     public List<Map<String, Object>> list(String type, int limit) {
@@ -102,7 +179,7 @@ public class BriefingService {
 
     public Map<String, Object> detail(long id) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, date, type, content_md, gen_by, model, status, pushed_at, created_at
+                SELECT id, date, type, content_md, gen_by, model, latency_ms, status, pushed_at, created_at
                 FROM briefing WHERE id = ?
                 """, id);
         if (rows.isEmpty()) {
@@ -116,6 +193,7 @@ public class BriefingService {
         data.put("content_md", String.valueOf(row.get("content_md")));
         data.put("gen_by", String.valueOf(row.get("gen_by")));
         data.put("model", row.get("model") == null ? null : String.valueOf(row.get("model")));
+        data.put("latency_ms", row.get("latency_ms") == null ? null : ((Number) row.get("latency_ms")).intValue());
         data.put("status", String.valueOf(row.get("status")));
         data.put("pushed_at", TimeUtil.iso(TimeUtil.toLocal(row.get("pushed_at"))));
         data.put("created_at", TimeUtil.iso(TimeUtil.toLocal(row.get("created_at"))));
