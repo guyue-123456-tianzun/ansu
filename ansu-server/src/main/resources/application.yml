@@ -48,6 +48,8 @@ ansu:
     internal-token: ${INTERNAL_TOKEN:dev-internal-token}
     connect-timeout-ms: 500
     read-timeout-ms: 8000
+    # LLM 出题较慢，单独给 60s
+    quiz-timeout-ms: ${AI_QUIZ_TIMEOUT_MS:60000}
   demo:
     enabled: ${DEMO_MODE:true}
     seed: 20261110

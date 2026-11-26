@@ -1,0 +1,111 @@
+package com.ansu.ai;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+/** 调用 ansu-ai 侧车；任何失败都返回 empty，由调用方回退模板生成。 */
+@Component
+public class AiClient {
+
+    private static final Logger log = LoggerFactory.getLogger(AiClient.class);
+
+    private final ObjectMapper json;
+    private final String baseUrl;
+    private final String internalToken;
+    private final int quizTimeoutMs;
+    private final HttpClient http;
+
+    public AiClient(ObjectMapper json,
+                    @Value("${ansu.ai.base-url:http://127.0.0.1:8000}") String baseUrl,
+                    @Value("${ansu.ai.internal-token:dev-internal-token}") String internalToken,
+                    @Value("${ansu.ai.quiz-timeout-ms:60000}") int quizTimeoutMs) {
+        this.json = json;
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        this.internalToken = internalToken;
+        this.quizTimeoutMs = quizTimeoutMs;
+        this.http = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(1500))
+                .build();
+    }
+
+    public record AiQuestion(String stem, List<String> options, int answerIndex, String explanation,
+                             long sourceChunkId, String sourceQuote, String difficulty, String topic) {
+    }
+
+    public record AiResult(String model, long latencyMs, List<AiQuestion> questions) {
+    }
+
+    public Optional<AiResult> generateQuiz(String courseType, List<Map<String, Object>> clauses, int count) {
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("course_type", courseType);
+            body.put("count", count);
+            body.put("clauses", clauses);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/quiz/generate"))
+                    .timeout(Duration.ofMillis(quizTimeoutMs))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                    .build();
+
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 出题失败 status={} body={}", response.statusCode(),
+                        abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode data = json.readTree(response.body()).path("data");
+            List<AiQuestion> questions = new ArrayList<>();
+            for (JsonNode node : data.path("questions")) {
+                List<String> options = new ArrayList<>();
+                node.path("options").forEach(o -> options.add(o.asText()));
+                questions.add(new AiQuestion(
+                        node.path("stem").asText(),
+                        options,
+                        node.path("answer_index").asInt(),
+                        node.path("explanation").asText(),
+                        node.path("source_chunk_id").asLong(),
+                        node.path("source_quote").asText(),
+                        node.path("difficulty").asText("medium"),
+                        node.path("topic").asText("")));
+            }
+            if (questions.isEmpty()) {
+                log.warn("ansu-ai 返回 0 道题：{}", abbreviate(response.body()));
+                return Optional.empty();
+            }
+            return Optional.of(new AiResult(data.path("model").asText("glm-4-plus"),
+                    data.path("latency_ms").asLong(), questions));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 出题超时 {}ms", quizTimeoutMs);
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static String abbreviate(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.length() <= 200 ? text : text.substring(0, 200) + "…";
+    }
+}

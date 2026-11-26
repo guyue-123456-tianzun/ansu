@@ -240,9 +240,17 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 同日重复生成：草稿覆盖、已确认返回 `reused=true` 不覆盖
 - 详见 [docs/repair-brief.md](docs/repair-brief.md)
 
+## ansu-ai 出题接入
+
+- 侧车新增 `POST /ai/quiz/generate`：GLM-4-Plus、只发 top16 片段、返回带 `source_chunk_id/source_quote` 的候选题，侧车先做结构校验
+- Java 新增 `AiClient`，出题支持 `mode=auto|ai|rule`：auto 先试 AI，失败或题量不足回退规则模板并返回 `fallback_reason`
+- 试卷记录引擎（`model` 字段）：`glm-4-plus` 或 `rule-template`；审核/发布/A/B 卷替换逻辑不变
+- 当前 `.env` 的 `RAG_LLM_API_KEY` 为空 → 走回退；填入密钥并重启侧车即可切到 GLM
+- 详见 [docs/ai-quiz.md](docs/ai-quiz.md)
+
 ## 下一批
 
-1. 接入 `ansu-ai`：LLM 出题 + embedding 检索 + 简报成文
+1. `/ai/explain` 与 `/ai/briefing`（问答与简报成文）
 2. 出题难度配比与题干相似度去重
 3. 报修图片上传与派单
 

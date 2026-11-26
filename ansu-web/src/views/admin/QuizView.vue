@@ -12,6 +12,11 @@
           <option value="safety">漏电与温度</option>
           <option value="general">综合</option>
         </select>
+        <select v-model="genForm.mode" class="select">
+          <option value="auto">自动（AI 优先）</option>
+          <option value="ai">仅 AI</option>
+          <option value="rule">仅规则</option>
+        </select>
         <select v-model.number="genForm.count" class="select">
           <option :value="5">5 题 / 卷</option>
           <option :value="6">6 题 / 卷</option>
@@ -84,7 +89,7 @@
               <h3>{{ detail.title }}</h3>
               <div class="meta">
                 <span class="chip" :class="paperStatusClass(detail.status)">{{ paperStatusText(detail.status) }}</span>
-                <span>{{ detail.gen_by === 'rag' ? '规则生成' : detail.gen_by }}</span>
+                <span>{{ detail.model === 'rule-template' ? '规则生成' : `AI 生成 · ${detail.model}` }}</span>
                 <span class="sep" />
                 <span>{{ approvedCount }}/{{ detail.questions.length }} 已通过</span>
                 <span class="sep" />
@@ -175,7 +180,7 @@ const loading = ref(true)
 const generating = ref(false)
 const busy = ref(false)
 const error = ref('')
-const genForm = ref({ courseType: 'resistive', count: 5 })
+const genForm = ref({ courseType: 'resistive', count: 5, mode: 'auto' })
 
 const editingId = ref<number | null>(null)
 const editForm = ref({ stem: '', options: ['', '', '', ''], answerIndex: 0, explanation: '' })
@@ -241,7 +246,9 @@ async function generate() {
   generating.value = true
   try {
     const res: any = await http.post('/admin/quizzes/generate', genForm.value)
-    ElMessage.success(`已生成 ${genForm.value.count * 2} 道题（A/B 各一卷）`)
+    const engine = res.data.generator === 'rule-template' ? '规则生成' : `AI 生成（${res.data.generator}）`
+    const reason = res.data.fallback_reason ? `；${res.data.fallback_reason}` : ''
+    ElMessage.success(`已生成 ${genForm.value.count * 2} 道题（${engine}）${reason}`)
     await load()
     await selectPaper(res.data.paper_a_id)
   } catch (e: any) {

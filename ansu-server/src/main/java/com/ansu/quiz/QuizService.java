@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ansu.ai.AiClient;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -30,13 +31,16 @@ public class QuizService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final AiClient aiClient;
 
-    public QuizService(JdbcTemplate jdbc, ObjectMapper json) {
+    public QuizService(JdbcTemplate jdbc, ObjectMapper json, AiClient aiClient) {
         this.jdbc = jdbc;
         this.json = json;
+        this.aiClient = aiClient;
     }
 
-    public record GenerateRequest(String courseType, Integer count, Long documentId) {
+    /** mode: auto（默认，先试 AI 再回退）/ ai（只用 AI，失败报错）/ rule（只用模板）。 */
+    public record GenerateRequest(String courseType, Integer count, Long documentId, String mode) {
     }
 
     public record QuestionEdit(String stem, List<String> options, Integer answerIndex, String explanation) {
@@ -88,7 +92,59 @@ public class QuizService {
             }
         }
 
-        List<QuestionGenerator.Candidate> candidates = QuestionGenerator.generate(clauses, count * 2 + 2);
+        String mode = request.mode() == null ? "auto" : request.mode();
+        List<QuestionGenerator.Candidate> candidates = new ArrayList<>();
+        String generator = "rule-template";
+        String fallbackReason = null;
+        long aiLatency = 0;
+
+        if (!"rule".equals(mode)) {
+            List<Map<String, Object>> payload = new ArrayList<>();
+            for (QuestionGenerator.Clause clause : clauses) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("chunk_id", clause.chunkId());
+                item.put("article_no", clause.article());
+                item.put("chapter", clause.chapter());
+                item.put("content", clause.content());
+                payload.add(item);
+            }
+            var ai = aiClient.generateQuiz(courseType, payload, count * 2);
+            if (ai.isPresent()) {
+                AiClient.AiResult result = ai.get();
+                aiLatency = result.latencyMs();
+                Map<Long, String> contentById = new LinkedHashMap<>();
+                for (QuestionGenerator.Clause clause : clauses) {
+                    contentById.put(clause.chunkId(), clause.content());
+                }
+                for (AiClient.AiQuestion q : result.questions()) {
+                    QuestionGenerator.Candidate candidate = new QuestionGenerator.Candidate(
+                            q.stem(), q.options(), q.answerIndex(), q.explanation(), q.sourceQuote(),
+                            q.difficulty(), q.topic(), q.sourceChunkId(), new ArrayList<>());
+                    QuestionGenerator.Candidate checked = QuestionGenerator.validate(
+                            candidate, contentById.getOrDefault(q.sourceChunkId(), ""));
+                    if (checked != null) {
+                        candidates.add(checked);
+                    }
+                }
+                if (candidates.size() >= count * 2) {
+                    generator = result.model();
+                } else {
+                    fallbackReason = "AI 只返回 " + candidates.size() + " 道可用题，回退模板";
+                    candidates.clear();
+                }
+            } else {
+                fallbackReason = "AI 侧车不可用或未配置密钥，回退模板";
+            }
+        }
+
+        if (candidates.size() < count * 2) {
+            candidates = QuestionGenerator.generate(clauses, count * 2 + 2);
+            generator = "rule-template";
+        }
+        if ("ai".equals(mode) && "rule-template".equals(generator)) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    fallbackReason == null ? "AI 生成失败" : fallbackReason);
+        }
         if (candidates.size() < count) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "只生成了 " + candidates.size() + " 道可用题目，不足以组成 A/B 两卷");
@@ -98,8 +154,8 @@ public class QuizService {
                     "可用题目不足 " + count * 2 + " 道，无法同时生成 A/B 卷，可减少题量或补充规定");
         }
 
-        long paperA = createPaper(courseType, "A", candidates.subList(0, count), docIds, count, user);
-        long paperB = createPaper(courseType, "B", candidates.subList(count, count * 2), docIds, count, user);
+        long paperA = createPaper(courseType, "A", candidates.subList(0, count), docIds, count, user, generator);
+        long paperB = createPaper(courseType, "B", candidates.subList(count, count * 2), docIds, count, user, generator);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("course_type", courseType);
@@ -107,20 +163,25 @@ public class QuizService {
         data.put("paper_b_id", paperB);
         data.put("question_count", count);
         data.put("source_documents", docIds);
+        data.put("generator", generator);
+        data.put("ai_latency_ms", aiLatency);
+        data.put("fallback_reason", fallbackReason);
         return data;
     }
 
     private long createPaper(String courseType, String variant,
                              List<QuestionGenerator.Candidate> candidates, List<Long> docIds,
-                             int count, UserPrincipal user) {
-        String title = COURSE_LABEL.get(courseType) + " · " + variant + " 卷（规则生成）";
+                             int count, UserPrincipal user, String generator) {
+        String engine = "rule-template".equals(generator) ? "规则生成" : "AI 生成";
+        String title = COURSE_LABEL.get(courseType) + " · " + variant + " 卷（" + engine + "）";
         String docJson = writeJson(docIds);
         jdbc.update("""
                 INSERT INTO quiz_paper
                 (school_id, course_type, title, variant, document_set_json, status, gen_by, model,
                  prompt_version, created_by)
-                VALUES (1, ?, ?, ?, ?, 'draft', 'rag', 'rule-template', 'rule-v1', ?)
-                """, courseType, title, variant, docJson, user.id());
+                VALUES (1, ?, ?, ?, ?, 'draft', 'rag', ?, ?, ?)
+                """, courseType, title, variant, docJson, generator,
+                "rule-template".equals(generator) ? "rule-v1" : "quiz-prompt-v1", user.id());
         Long paperId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
         int no = 1;
