@@ -278,6 +278,12 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 「跳闸了怎么办」从召回标题块变为命中第十条，问答能答出「30 秒恢复」；检索 0.36s、问答 2.1s
 - 详见 [docs/vector-retrieval.md](docs/vector-retrieval.md)
 
+## 数据分析
+
+- `/admin/analytics`：问答总量、命中率、平均/P95 耗时、近 7 天双轴曲线、来源与耗时分布、最近提问
+- 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
+- 详见 [docs/analytics.md](docs/analytics.md)
+
 ## 下一批
 
 1. 出题难度配比与题干相似度去重

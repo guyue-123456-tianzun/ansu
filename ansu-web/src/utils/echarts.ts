@@ -2,11 +2,11 @@
 // 避免把完整 echarts 包（约 1MB）打进产物。
 import { init, use } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
-import { GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
+import { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsType } from 'echarts/core'
 
-use([LineChart, GridComponent, TooltipComponent, MarkLineComponent, CanvasRenderer])
+use([LineChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer])
 
 export { init }
 export type { EChartsType }

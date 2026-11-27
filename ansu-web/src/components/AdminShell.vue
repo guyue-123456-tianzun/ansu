@@ -40,6 +40,10 @@
           <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M14 3.8v5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           简报中心
         </RouterLink>
+        <RouterLink to="/admin/analytics" :class="{ on: active === 'analytics' }">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="M7 20v-6M12 20V7M17 20v-9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          数据分析
+        </RouterLink>
         <RouterLink to="/admin/notifications" :class="{ on: active === 'notifications' }">
           <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           通知中心
@@ -74,7 +78,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 withDefaults(defineProps<{
-  active?: 'dashboard' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'notifications'
+  active?: 'dashboard' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'analytics' | 'notifications'
   appealCount?: number
   unreadCount?: number
 }>(), {
