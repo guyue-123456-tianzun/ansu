@@ -234,6 +234,11 @@ public class RegulationService {
 
     /** 关键词检索：bigram 覆盖率 + 词频打分，返回命中片段。 */
     public Map<String, Object> search(String query, int limit, Long documentId) {
+        return search(query, limit, documentId, false);
+    }
+
+    /** withContent=true 时把整块正文一起返回，供问答拼上下文。 */
+    public Map<String, Object> search(String query, int limit, Long documentId, boolean withContent) {
         List<String> terms = TextTokenizer.terms(query);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("query", query == null ? "" : query);
@@ -254,29 +259,57 @@ public class RegulationService {
                 ? jdbc.queryForList(sql)
                 : jdbc.queryForList(sql, documentId);
 
-        List<Map<String, Object>> hits = new ArrayList<>();
+        // 先算每个词在候选集里的文档频率：越稀有的词权重越高，「热得快」应压过泛词「宿舍」
+        int total = rows.size();
+        int[] docFreq = new int[terms.size()];
+        List<int[]> counts = new ArrayList<>(total);
+        List<Integer> firstIdxList = new ArrayList<>(total);
         for (Map<String, Object> row : rows) {
+            String lower = String.valueOf(row.get("content")).toLowerCase();
+            int[] perTerm = new int[terms.size()];
+            int firstIdx = -1;
+            for (int t = 0; t < terms.size(); t++) {
+                int count = TextTokenizer.occurrences(lower, terms.get(t));
+                perTerm[t] = count;
+                if (count > 0) {
+                    docFreq[t]++;
+                    int idx = lower.indexOf(terms.get(t));
+                    if (firstIdx < 0 || idx < firstIdx) {
+                        firstIdx = idx;
+                    }
+                }
+            }
+            counts.add(perTerm);
+            firstIdxList.add(firstIdx);
+        }
+        double[] weight = new double[terms.size()];
+        for (int t = 0; t < terms.size(); t++) {
+            weight[t] = 1 + Math.log((double) (total + 1) / (docFreq[t] + 1));
+        }
+
+        List<Map<String, Object>> hits = new ArrayList<>();
+        for (int r = 0; r < rows.size(); r++) {
+            Map<String, Object> row = rows.get(r);
             String content = String.valueOf(row.get("content"));
-            String lower = content.toLowerCase();
+            int[] perTerm = counts.get(r);
+            int firstIndex = firstIdxList.get(r);
             int coverage = 0;
             int frequency = 0;
-            int firstIndex = -1;
-            for (String term : terms) {
-                int count = TextTokenizer.occurrences(lower, term);
-                if (count > 0) {
+            double rareScore = 0;
+            for (int t = 0; t < terms.size(); t++) {
+                if (perTerm[t] > 0) {
                     coverage++;
-                    frequency += count;
-                    int idx = lower.indexOf(term);
-                    if (firstIndex < 0 || idx < firstIndex) {
-                        firstIndex = idx;
-                    }
+                    frequency += perTerm[t];
+                    rareScore += weight[t] * 6;
                 }
             }
             if (coverage == 0) {
                 continue;
             }
-            double score = coverage * 10.0 + Math.min(frequency, 12) + (coverage == terms.size() ? 6 : 0);
+            double score = rareScore + Math.min(frequency, 10)
+                    + (coverage == terms.size() ? 4 : 0);
             Map<String, Object> hit = new LinkedHashMap<>();
+            hit.put("chunk_id", ((Number) row.get("id")).longValue());
             hit.put("document_id", ((Number) row.get("document_id")).longValue());
             hit.put("document_title", String.valueOf(row.get("title")));
             hit.put("version", String.valueOf(row.get("version")));
@@ -289,6 +322,9 @@ public class RegulationService {
             hit.put("score", Math.round(score * 10) / 10.0);
             hit.put("coverage", coverage);
             hit.put("snippet", snippet(content, firstIndex));
+            if (withContent) {
+                hit.put("content", content);
+            }
             hits.add(hit);
         }
         hits.sort((a, b) -> Double.compare((double) b.get("score"), (double) a.get("score")));

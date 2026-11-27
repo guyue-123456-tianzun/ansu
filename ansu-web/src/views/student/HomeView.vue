@@ -191,6 +191,9 @@
           </div>
         </div>
         <div class="sheet-row"><span>未读通知</span><b>{{ overview?.unread_notifications ?? 0 }} 条</b></div>
+        <button class="sheet-row link-row" @click="goQa">
+          <span>问规定</span><b>违规判定 / 恢复 / 信用 →</b>
+        </button>
         <button class="sheet-row link-row" @click="goRepairs">
           <span>报修工单</span><b>插座 / 跳闸 / 发热 →</b>
         </button>
@@ -321,6 +324,11 @@ async function refresh() {
 function openAlert() {
   const id = overview.value?.active_alert?.id
   if (id) router.push(`/m/alerts/${id}`)
+}
+
+function goQa() {
+  profileOpen.value = false
+  router.push('/m/qa')
 }
 
 function goRepairs() {

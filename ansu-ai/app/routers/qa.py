@@ -1,0 +1,213 @@
+"""规定问答：只依据检索到的条款片段回答，必须给出条号引用；没引用会重试一次，仍不行交回兜底。"""
+import json
+import re
+import time
+from typing import Any
+
+import httpx
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from app.config import settings
+from app.routers.health import require_internal_token
+
+router = APIRouter()
+
+SYSTEM_PROMPT = """你是高校宿舍用电安全规定的问答助手。只能依据用户给的“条款片段”回答，不得使用外部知识。
+硬规则：
+1. 只输出 JSON：{"answer":"...","cited_chunk_ids":[1,2],"hit_source":"rag|none"}。
+2. answer 先给结论，再给依据（必须写出「第 X 条」），不超过 3 句，语气中性。
+3. cited_chunk_ids 必须来自给出的片段；命中依据时至少 1 个，未命中时为空数组且 hit_source 为 none。
+4. 正文里提到的每一个「第 X 条」都必须来自给出的片段，不要引用弱相关片段凑数。
+5. 片段不足以回答时，直接说“规定中没有明确说明”，不要猜测、不要补充经验做法。
+6. 数字必须来自片段；不得使用“保证/绝对/一定/必然”。"""
+
+FORBIDDEN = re.compile(r"保证|绝对|必然|一定会|百分之百")
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+ARTICLE = re.compile(r"第[一二三四五六七八九十百千两0-9]+条")
+
+
+class Snippet(BaseModel):
+    chunk_id: int
+    document_title: str
+    article_no: str | None = None
+    chapter: str | None = None
+    content: str
+
+
+class QaRequest(BaseModel):
+    question: str
+    role: str = "student"
+    snippets: list[Snippet] = Field(default_factory=list)
+    allowed_data: dict[str, Any] = Field(default_factory=dict)
+
+
+def strip_fence(raw: str) -> str:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def parse_payload(raw: str) -> dict[str, Any]:
+    text = strip_fence(raw)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < 0:
+        raise ValueError("no json object")
+    return json.loads(text[start:end + 1])
+
+
+async def call_llm(messages: list[dict[str, str]]) -> str:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(40.0, connect=10.0)) as client:
+        response = await client.post(
+            f"{settings.llm_base_url.rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            json={"model": settings.llm_model, "temperature": 0.25, "messages": messages},
+        )
+        response.raise_for_status()
+        data = response.json()
+    return data["choices"][0]["message"]["content"]
+
+
+def articles_of(snippet: Snippet) -> set[str]:
+    found = set(ARTICLE.findall(snippet.content))
+    if snippet.article_no:
+        found.add(snippet.article_no)
+    return found
+
+
+def autofill_citations(answer: str, snippets: list[Snippet], cited: list[int]) -> list[int]:
+    """模型有时正文点名了条号却忘了给 cited_chunk_ids：按正文提到的条号补引用。"""
+    if cited:
+        return cited
+    refs = set(ARTICLE.findall(answer))
+    if not refs:
+        return cited
+    filled = list(cited)
+    for snippet in snippets:
+        if snippet.chunk_id not in filled and refs & articles_of(snippet):
+            filled.append(snippet.chunk_id)
+    return filled
+
+
+def extract(raw: str, snippets: list[Snippet]) -> tuple[str, str, list[int]]:
+    parsed = parse_payload(raw)
+    answer = str(parsed.get("answer", "")).strip()
+    hit_source = str(parsed.get("hit_source", "rag")).lower()
+    valid_ids = {s.chunk_id for s in snippets}
+    cited: list[int] = []
+    for value in parsed.get("cited_chunk_ids") or []:
+        try:
+            cid = int(value)
+        except (TypeError, ValueError):
+            continue
+        if cid in valid_ids and cid not in cited:
+            cited.append(cid)
+    cited = autofill_citations(answer, snippets, cited)
+    if hit_source not in ("rag", "none"):
+        hit_source = "rag"
+    if hit_source == "none":
+        cited = []
+    return answer, hit_source, cited
+
+
+@router.post("/qa")
+async def qa(body: QaRequest,
+             x_internal_token: str | None = Header(default=None, alias="X-Internal-Token")):
+    require_internal_token(x_internal_token)
+    if not settings.llm_api_key:
+        raise HTTPException(status_code=503, detail="RAG_LLM_API_KEY 未配置")
+    question = body.question.strip()
+    if len(question) < 2:
+        raise HTTPException(status_code=400, detail="问题太短")
+
+    if not body.snippets:
+        return {
+            "code": 0,
+            "data": {"answer": "规定库中没有检索到相关条款。", "cited_chunk_ids": [],
+                     "hit_source": "none"},
+            "gen_by": "tmpl", "model": None, "latency_ms": 0,
+        }
+
+    context = "\n\n".join(
+        f"[chunk_id={s.chunk_id} | 文档={s.document_title} | 条款={s.article_no or '-'} | 章节={s.chapter or '-'}]\n{s.content[:700]}"
+        for s in body.snippets[:6]
+    )
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": (
+            f"用户问题：{question}\n"
+            f"用户角色：{body.role}\n"
+            + (f"上下文数据：{json.dumps(body.allowed_data, ensure_ascii=False)}\n" if body.allowed_data else "")
+            + f"\n条款片段：\n{context}\n\n请输出 JSON。"
+        )},
+    ]
+
+    started = time.time()
+    try:
+        raw = await call_llm(messages)
+        answer, hit_source, cited = extract(raw, body.snippets)
+
+        # 回答没给任何引用：带上「上次没引用」的提醒重试一次
+        if hit_source == "rag" and not cited:
+            messages = messages + [
+                {"role": "assistant", "content": raw},
+                {"role": "user", "content": "你的回答没有给出 cited_chunk_ids。请重新输出 JSON：正文点明「第 X 条」，并在 cited_chunk_ids 里给出对应片段 id。"},
+            ]
+            raw = await call_llm(messages)
+            answer, hit_source, cited = extract(raw, body.snippets)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"LLM 返回 {exc.response.status_code}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"LLM 调用失败：{type(exc).__name__}") from exc
+
+    problems: list[str] = []
+    if not answer or len(answer) < 8:
+        problems.append("回答过短")
+    if len(answer) > 800:
+        problems.append("回答过长")
+    if FORBIDDEN.search(answer):
+        problems.append("含绝对化表述")
+    if hit_source == "rag" and not cited:
+        problems.append("声称命中但无引用")
+
+    provided: set[str] = set()
+    for snippet in body.snippets:
+        provided |= articles_of(snippet)
+    unknown = sorted(set(ARTICLE.findall(answer)) - provided)
+    if unknown:
+        problems.append("正文引用了未给出的条号：" + "、".join(unknown))
+
+    allowed = set()
+    for token in NUMBER.findall(json.dumps(body.model_dump(), ensure_ascii=False)):
+        try:
+            allowed.add(round(float(token), 3))
+        except ValueError:
+            continue
+    invented = sorted({n for n in NUMBER.findall(answer)
+                       if round(float(n), 3) not in allowed})
+    if invented:
+        problems.append("出现片段中没有的数字")
+
+    guard = {
+        "cited_valid": all(cid in set(s.chunk_id for s in body.snippets) for cid in cited),
+        "numbers_from_payload": len(invented) == 0,
+        "invented_numbers": invented,
+        "forbidden_words": not FORBIDDEN.search(answer),
+        "has_citation": bool(cited),
+    }
+    if problems:
+        raise HTTPException(status_code=422, detail={"guard": guard, "problems": problems,
+                                                     "answer": answer[:400]})
+
+    return {
+        "code": 0,
+        "data": {"answer": answer, "cited_chunk_ids": cited, "hit_source": hit_source,
+                 "guard": guard},
+        "gen_by": "llm",
+        "model": settings.llm_model,
+        "latency_ms": int((time.time() - started) * 1000),
+    }

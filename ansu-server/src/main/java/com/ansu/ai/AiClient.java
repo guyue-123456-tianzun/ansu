@@ -61,6 +61,46 @@ public class AiClient {
     public record AiBriefing(String contentMd, String guardJson, String model, long latencyMs) {
     }
 
+    public record AiAnswer(String answer, List<Long> citedChunkIds, String hitSource,
+                           String model, long latencyMs) {
+    }
+
+    /** 规定问答；侧车不可用或护栏不过返回 empty，由调用方用兜底话术。 */
+    public Optional<AiAnswer> qa(Map<String, Object> payload) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/qa"))
+                    .timeout(Duration.ofMillis(Math.min(quizTimeoutMs, 45000)))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 问答失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode root = json.readTree(response.body());
+            JsonNode data = root.path("data");
+            String answer = data.path("answer").asText("");
+            if (answer.isBlank()) {
+                return Optional.empty();
+            }
+            List<Long> cited = new ArrayList<>();
+            data.path("cited_chunk_ids").forEach(node -> cited.add(node.asLong()));
+            return Optional.of(new AiAnswer(answer, cited,
+                    data.path("hit_source").asText("rag"),
+                    root.path("model").asText("glm-4-plus"),
+                    root.path("latency_ms").asLong()));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 问答超时");
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 问答不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /** 简报成文；护栏不过或调用失败返回 empty，由调用方用模板。 */
     public Optional<AiBriefing> briefing(Map<String, Object> payload) {
         try {
