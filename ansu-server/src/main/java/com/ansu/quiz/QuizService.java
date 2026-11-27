@@ -129,6 +129,7 @@ public class QuizService {
                         candidates.add(checked);
                     }
                 }
+                candidates = QuestionGenerator.dedupe(candidates);
                 if (candidates.size() >= count * 2) {
                     generator = result.model();
                 } else {
@@ -142,6 +143,7 @@ public class QuizService {
 
         if (candidates.size() < count * 2) {
             candidates = QuestionGenerator.generate(clauses, count * 2 + 2);
+            candidates = QuestionGenerator.dedupe(candidates);
             generator = "rule-template";
         }
         if ("ai".equals(mode) && "rule-template".equals(generator)) {
@@ -157,6 +159,9 @@ public class QuizService {
                     "可用题目不足 " + count * 2 + " 道，无法同时生成 A/B 卷，可减少题量或补充规定");
         }
 
+        // 难度配比 + 答案位置轮转，避免整卷都是 medium、正确项集中在 B
+        candidates = QuestionGenerator.balance(candidates, count * 2);
+
         long paperA = createPaper(courseType, "A", candidates.subList(0, count), docIds, count, user, generator);
         long paperB = createPaper(courseType, "B", candidates.subList(count, count * 2), docIds, count, user, generator);
 
@@ -169,6 +174,14 @@ public class QuizService {
         data.put("generator", generator);
         data.put("ai_latency_ms", aiLatency);
         data.put("fallback_reason", fallbackReason);
+        Map<String, Integer> mix = new LinkedHashMap<>();
+        for (String level : List.of("easy", "medium", "hard")) {
+            mix.put(level, 0);
+        }
+        for (QuestionGenerator.Candidate c : candidates) {
+            mix.merge(c.difficulty(), 1, Integer::sum);
+        }
+        data.put("difficulty_mix", mix);
         return data;
     }
 

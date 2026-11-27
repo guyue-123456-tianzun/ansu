@@ -65,6 +65,11 @@ ansu:
   notify:
     # outbox 派发间隔：演示环境 5s，生产建议 30s
     dispatch-ms: ${NOTIFY_DISPATCH_MS:5000}
+  briefing:
+    # 每天 07:30 出前一日日报；每周一 07:35 出上一周周报
+    schedule-enabled: ${BRIEFING_SCHEDULE_ENABLED:true}
+    daily-cron: ${BRIEFING_DAILY_CRON:0 30 7 * * ?}
+    weekly-cron: ${BRIEFING_WEEKLY_CRON:0 35 7 * * MON}
 
 management:
   endpoints:

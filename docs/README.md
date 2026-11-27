@@ -29,4 +29,5 @@
 - [ai-qa.md](ai-qa.md)：/ai/qa 规定问答（检索 + 引用护栏 + qa_log）
 - [vector-retrieval.md](vector-retrieval.md)：本地向量模型与混合检索（bge-small-zh）
 - [analytics.md](analytics.md)：数据分析页（问答命中率/耗时、运营指标）
+- [schedule-quiz-quality.md](schedule-quiz-quality.md)：简报定时生成、出题去重/配比/答案分布
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图

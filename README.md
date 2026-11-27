@@ -284,9 +284,16 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 定时简报与出题质量
+
+- 简报每天 07:30 生成前一日日报、周一 07:35 生成周报；已确认不覆盖，失败只记日志
+- 出题：题干 bigram 去重（Jaccard ≥ 0.75）、难度 4:4:2 配比并交错排布、答案按题号轮转
+- 模型输出非 JSON 时自动提醒重试一次
+- 详见 [docs/schedule-quiz-quality.md](docs/schedule-quiz-quality.md)
+
 ## 下一批
 
-1. 出题难度配比与题干相似度去重
+1. 报修图片上传与派单
 2. 出题难度配比与题干相似度去重
 3. 报修图片上传与派单
 

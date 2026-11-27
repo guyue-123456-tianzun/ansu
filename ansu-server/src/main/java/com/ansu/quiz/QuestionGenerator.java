@@ -299,6 +299,126 @@ public final class QuestionGenerator {
                 c.sourceQuote(), c.difficulty(), c.topic(), c.chunkId(), flags);
     }
 
+    /** 去掉近似重复的题干：归一化后 bigram Jaccard ≥ 0.75 视为同一题。 */
+    public static List<Candidate> dedupe(List<Candidate> candidates) {
+        List<Candidate> kept = new ArrayList<>();
+        List<Set<String>> grams = new ArrayList<>();
+        Set<String> exact = new LinkedHashSet<>();
+        for (Candidate c : candidates) {
+            String norm = normalizeStem(c.stem());
+            if (!exact.add(norm)) {
+                continue;
+            }
+            Set<String> bg = bigrams(norm);
+            boolean duplicate = false;
+            for (Set<String> other : grams) {
+                if (jaccard(bg, other) >= 0.75) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) {
+                continue;
+            }
+            kept.add(c);
+            grams.add(bg);
+        }
+        return kept;
+    }
+
+    /**
+     * 按难度配比选题（默认 easy 40% / medium 40% / hard 20%），不足时用其它难度补；
+     * 最后轮转选项，让正确答案在 A/B/C/D 上分布均匀。
+     */
+    public static List<Candidate> balance(List<Candidate> candidates, int total) {
+        if (candidates.size() < total) {
+            return new ArrayList<>(candidates);
+        }
+        int easyTarget = Math.round(total * 0.4f);
+        int hardTarget = Math.round(total * 0.2f);
+        int mediumTarget = total - easyTarget - hardTarget;
+
+        List<Candidate> easy = new ArrayList<>();
+        List<Candidate> medium = new ArrayList<>();
+        List<Candidate> hard = new ArrayList<>();
+        for (Candidate c : candidates) {
+            switch (c.difficulty()) {
+                case "easy" -> easy.add(c);
+                case "hard" -> hard.add(c);
+                default -> medium.add(c);
+            }
+        }
+        List<Candidate> easyPicked = take(easy, easyTarget);
+        List<Candidate> mediumPicked = take(medium, mediumTarget);
+        List<Candidate> hardPicked = take(hard, hardTarget);
+        int pickedCount = easyPicked.size() + mediumPicked.size() + hardPicked.size();
+
+        if (pickedCount < total) {
+            Set<Candidate> chosen = new LinkedHashSet<>(easyPicked);
+            chosen.addAll(mediumPicked);
+            chosen.addAll(hardPicked);
+            for (Candidate c : candidates) {
+                if (pickedCount >= total) {
+                    break;
+                }
+                if (chosen.add(c)) {
+                    mediumPicked.add(c);
+                    pickedCount++;
+                }
+            }
+        }
+
+        // 难度交错：A/B 卷切分后都能拿到简单题和中等题，不会一卷全易一卷全难
+        List<Candidate> ordered = new ArrayList<>();
+        int maxSize = Math.max(easyPicked.size(), Math.max(mediumPicked.size(), hardPicked.size()));
+        for (int i = 0; i < maxSize; i++) {
+            if (i < easyPicked.size()) {
+                ordered.add(easyPicked.get(i));
+            }
+            if (i < mediumPicked.size()) {
+                ordered.add(mediumPicked.get(i));
+            }
+            if (i < hardPicked.size()) {
+                ordered.add(hardPicked.get(i));
+            }
+        }
+
+        // 选项轮转由 createPaper 按题号统一处理（rotate(no-1)），这里只负责难度交错
+        return ordered;
+    }
+
+    private static List<Candidate> take(List<Candidate> pool, int n) {
+        return new ArrayList<>(pool.subList(0, Math.min(n, pool.size())));
+    }
+
+    private static String normalizeStem(String stem) {
+        return stem == null ? "" : stem.toLowerCase().replaceAll("[^\\p{IsHan}a-z0-9]", "");
+    }
+
+    private static Set<String> bigrams(String text) {
+        Set<String> grams = new LinkedHashSet<>();
+        for (int i = 0; i + 1 < text.length(); i++) {
+            grams.add(text.substring(i, i + 2));
+        }
+        if (grams.isEmpty() && !text.isEmpty()) {
+            grams.add(text);
+        }
+        return grams;
+    }
+
+    private static double jaccard(Set<String> a, Set<String> b) {
+        if (a.isEmpty() || b.isEmpty()) {
+            return 0;
+        }
+        int common = 0;
+        for (String g : a) {
+            if (b.contains(g)) {
+                common++;
+            }
+        }
+        return (double) common / (a.size() + b.size() - common);
+    }
+
     /** 打散正确项位置，让 A/B/C/D 分布均匀；rotation 由调用方给（0-3）。 */
     public static Candidate rotate(Candidate c, int rotation) {
         int shift = ((rotation % 4) + 4) % 4;

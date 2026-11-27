@@ -25,7 +25,8 @@ SYSTEM_PROMPT = """你是高校宿舍用电安全出题专家。你只能依据�
 5. 只输出 JSON，不要 Markdown、不要解释。格式：
 {"questions":[{"stem":"...","options":["...","...","...","..."],"answer_index":0,
 "explanation":"...","source_chunk_id":12,"source_quote":"...","difficulty":"easy|medium|hard","topic":"..."}]}
-6. 面向学生，语气中性，不羞辱。"""
+6. 面向学生，语气中性，不羞辱。
+7. 难度配比：easy 约 40%、medium 约 40%、hard 约 20%；四类题型尽量覆盖不同条款。"""
 
 
 class Clause(BaseModel):
@@ -111,6 +112,18 @@ def validate(item: dict[str, Any], clauses: dict[int, Clause]) -> dict[str, Any]
     }
 
 
+async def call_llm(messages: list[dict[str, str]]) -> str:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+        response = await client.post(
+            f"{settings.llm_base_url.rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            json={"model": settings.llm_model, "temperature": 0.4, "messages": messages},
+        )
+        response.raise_for_status()
+        data = response.json()
+    return data["choices"][0]["message"]["content"]
+
+
 @router.post("/quiz/generate")
 async def generate_quiz(body: GenerateRequest,
                         x_internal_token: str | None = Header(default=None, alias="X-Internal-Token")):
@@ -132,33 +145,28 @@ async def generate_quiz(body: GenerateRequest,
         f"请生成 {body.count} 道候选单选题，只输出 JSON。"
     )
 
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
     started = time.time()
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
-            response = await client.post(
-                f"{settings.llm_base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-                json={
-                    "model": settings.llm_model,
-                    "temperature": 0.4,
-                    "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                },
-            )
-            response.raise_for_status()
-            data = response.json()
+        raw = await call_llm(messages)
+        try:
+            items = parse_questions(raw)
+        except Exception:
+            # 模型偶尔输出非 JSON：提醒一次再重试
+            raw = await call_llm(messages + [
+                {"role": "assistant", "content": raw},
+                {"role": "user", "content": '只输出 JSON 对象，不要 Markdown 或解释；格式 {"questions":[...]}'},
+            ])
+            items = parse_questions(raw)
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"LLM 返回 {exc.response.status_code}") from exc
-    except Exception as exc:  # 网络/超时/解析
-        raise HTTPException(status_code=502, detail=f"LLM 调用失败：{type(exc).__name__}") from exc
-
-    raw = data["choices"][0]["message"]["content"]
-    try:
-        items = parse_questions(raw)
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="LLM 输出不是合法 JSON") from exc
+        raise HTTPException(status_code=502, detail=f"LLM 调用失败：{type(exc).__name__}") from exc
 
     accepted: list[dict[str, Any]] = []
     seen: set[str] = set()
