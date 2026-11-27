@@ -65,6 +65,49 @@ public class AiClient {
                            String model, long latencyMs) {
     }
 
+    public record AiEmbedding(String model, int dim, List<double[]> vectors) {
+    }
+
+    /** 文本向量；失败返回 empty，检索自动退回关键词。 */
+    public Optional<AiEmbedding> embed(List<String> texts) {
+        if (texts == null || texts.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("texts", texts);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/embed"))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 向量失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode data = json.readTree(response.body()).path("data");
+            List<double[]> vectors = new ArrayList<>();
+            for (JsonNode row : data.path("vectors")) {
+                double[] vec = new double[row.size()];
+                for (int i = 0; i < row.size(); i++) {
+                    vec[i] = row.get(i).asDouble();
+                }
+                vectors.add(vec);
+            }
+            if (vectors.size() != texts.size()) {
+                return Optional.empty();
+            }
+            return Optional.of(new AiEmbedding(data.path("model").asText("embedding-3"),
+                    data.path("dim").asInt(vectors.get(0).length), vectors));
+        } catch (Exception e) {
+            log.warn("ansu-ai 向量不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /** 规定问答；侧车不可用或护栏不过返回 empty，由调用方用兜底话术。 */
     public Optional<AiAnswer> qa(Map<String, Object> payload) {
         try {

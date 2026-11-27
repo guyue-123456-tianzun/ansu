@@ -27,4 +27,5 @@
 - [ai-explain.md](ai-explain.md)：/ai/explain 三段式解释（护栏 + 缓存 + 模板兜底）
 - [ai-briefing.md](ai-briefing.md)：/ai/briefing 简报成文（护栏 + 模板兜底）
 - [ai-qa.md](ai-qa.md)：/ai/qa 规定问答（检索 + 引用护栏 + qa_log）
+- [vector-retrieval.md](vector-retrieval.md)：本地向量模型与混合检索（bge-small-zh）
 - [ui/screenshots-s4/](ui/screenshots-s4/)：锁定态、解锁弹窗、通知页与恢复倒计时截图

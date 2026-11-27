@@ -112,7 +112,7 @@ public class QaService {
         return data;
     }
 
-    /** 取分数最高的 4 块：再多会把「宿舍」这类泛词命中喂进去，带偏引用。 */
+    /** 取分数最高的 5 块：向量检索下同一问题常有多条相关条款，4 条容易漏掉处置细节。 */
     private List<Map<String, Object>> filterRelevant(List<Map<String, Object>> items) {
         if (items.size() <= 1) {
             return items;
@@ -122,7 +122,7 @@ public class QaService {
             if (((Number) item.get("score")).doubleValue() >= 8.0) {
                 kept.add(item);
             }
-            if (kept.size() >= 4) {
+            if (kept.size() >= 5) {
                 break;
             }
         }

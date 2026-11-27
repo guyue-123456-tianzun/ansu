@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
@@ -23,22 +25,31 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ansu.ai.AiClient;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class RegulationService {
 
+    private static final Logger log = LoggerFactory.getLogger(RegulationService.class);
     private static final List<String> ALLOWED = List.of("pdf", "docx", "txt", "md");
     private static final long MAX_BYTES = 30L * 1024 * 1024;
+    private static final int EMBED_BATCH = 16;
 
     private final JdbcTemplate jdbc;
     private final Path storageRoot;
+    private final AiClient aiClient;
+    private final ObjectMapper json;
 
     public RegulationService(JdbcTemplate jdbc,
-                             @Value("${ansu.regulation.storage-dir:./data/regulations}") String storageDir) {
+                             @Value("${ansu.regulation.storage-dir:./data/regulations}") String storageDir,
+                             AiClient aiClient, ObjectMapper json) {
         this.jdbc = jdbc;
         this.storageRoot = Paths.get(storageDir).toAbsolutePath().normalize();
+        this.aiClient = aiClient;
+        this.json = json;
     }
 
     public Map<String, Object> upload(MultipartFile file, String title, String category, String version,
@@ -250,7 +261,7 @@ public class RegulationService {
         }
         String sql = """
                 SELECT c.id, c.document_id, c.chunk_no, c.article_no, c.chapter, c.page_no, c.content,
-                       d.title, d.version
+                       c.embedding_json, d.title, d.version
                 FROM regulation_chunk c
                 JOIN regulation_document d ON d.id = c.document_id
                 WHERE d.status = 'ready'
@@ -259,7 +270,7 @@ public class RegulationService {
                 ? jdbc.queryForList(sql)
                 : jdbc.queryForList(sql, documentId);
 
-        // 先算每个词在候选集里的文档频率：越稀有的词权重越高，「热得快」应压过泛词「宿舍」
+        // 关键词分：稀有词权重高，「热得快」压过「宿舍」这类泛词
         int total = rows.size();
         int[] docFreq = new int[terms.size()];
         List<int[]> counts = new ArrayList<>(total);
@@ -287,12 +298,18 @@ public class RegulationService {
             weight[t] = 1 + Math.log((double) (total + 1) / (docFreq[t] + 1));
         }
 
-        List<Map<String, Object>> hits = new ArrayList<>();
-        for (int r = 0; r < rows.size(); r++) {
-            Map<String, Object> row = rows.get(r);
-            String content = String.valueOf(row.get("content"));
+        double[] kwScores = new double[total];
+        double[] vecScores = new double[total];
+        int[] termCoverage = new int[total];
+        double maxKw = 0;
+        double[] queryVector = null;
+        var queryEmbedding = aiClient.embed(List.of(query));
+        if (queryEmbedding.isPresent() && !queryEmbedding.get().vectors().isEmpty()) {
+            queryVector = queryEmbedding.get().vectors().get(0);
+        }
+        boolean anyVector = false;
+        for (int r = 0; r < total; r++) {
             int[] perTerm = counts.get(r);
-            int firstIndex = firstIdxList.get(r);
             int coverage = 0;
             int frequency = 0;
             double rareScore = 0;
@@ -303,11 +320,42 @@ public class RegulationService {
                     rareScore += weight[t] * 6;
                 }
             }
-            if (coverage == 0) {
+            double kw = coverage == 0 ? 0
+                    : rareScore + Math.min(frequency, 10) + (coverage == terms.size() ? 4 : 0);
+            kwScores[r] = kw;
+            termCoverage[r] = coverage;
+            maxKw = Math.max(maxKw, kw);
+            if (queryVector != null) {
+                Object raw = rows.get(r).get("embedding_json");
+                if (raw != null) {
+                    double cos = cosine(queryVector, parseVector(String.valueOf(raw)));
+                    if (cos > 0.05) {
+                        vecScores[r] = cos;
+                        anyVector = true;
+                    }
+                }
+            }
+        }
+
+        boolean hybrid = queryVector != null && anyVector;
+        List<Map<String, Object>> hits = new ArrayList<>();
+        for (int r = 0; r < total; r++) {
+            if (kwScores[r] <= 0 && vecScores[r] <= 0) {
                 continue;
             }
-            double score = rareScore + Math.min(frequency, 10)
-                    + (coverage == terms.size() ? 4 : 0);
+            double score;
+            if (hybrid) {
+                double kwNorm = maxKw <= 0 ? 0 : kwScores[r] / maxKw;
+                score = (0.65 * Math.max(0, vecScores[r]) + 0.35 * kwNorm) * 100;
+            } else {
+                score = kwScores[r];
+            }
+            if (score < 1) {
+                continue;
+            }
+            Map<String, Object> row = rows.get(r);
+            String content = String.valueOf(row.get("content"));
+            int firstIndex = firstIdxList.get(r);
             Map<String, Object> hit = new LinkedHashMap<>();
             hit.put("chunk_id", ((Number) row.get("id")).longValue());
             hit.put("document_id", ((Number) row.get("document_id")).longValue());
@@ -320,7 +368,9 @@ public class RegulationService {
             hit.put("chapter", row.get("chapter") == null ? null : String.valueOf(row.get("chapter")));
             hit.put("page_no", row.get("page_no") == null ? null : ((Number) row.get("page_no")).intValue());
             hit.put("score", Math.round(score * 10) / 10.0);
-            hit.put("coverage", coverage);
+            hit.put("vector_score", Math.round(vecScores[r] * 1000) / 1000.0);
+            hit.put("coverage", termCoverage[r]);
+            hit.put("has_vector", row.get("embedding_json") != null);
             hit.put("snippet", snippet(content, firstIndex));
             if (withContent) {
                 hit.put("content", content);
@@ -331,6 +381,7 @@ public class RegulationService {
         int max = Math.max(1, Math.min(limit <= 0 ? 10 : limit, 30));
         List<Map<String, Object>> top = hits.size() > max ? new ArrayList<>(hits.subList(0, max)) : hits;
         data.put("total", hits.size());
+        data.put("retrieval", hybrid ? "hybrid" : "keyword");
         data.put("items", top);
         return data;
     }
@@ -382,7 +433,7 @@ public class RegulationService {
         }
     }
 
-    private record IndexResult(int chunks, int pages) {
+    private record IndexResult(int chunks, int pages, int embedded) {
     }
 
     private IndexResult index(long documentId, Path path, String ext) {
@@ -402,7 +453,65 @@ public class RegulationService {
                 (document_id, chunk_no, article_no, chapter, page_no, content, char_count)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, batch);
-        return new IndexResult(chunks.size(), Math.max(1, extracted.pageCount()));
+        int embedded = embedChunks(documentId);
+        return new IndexResult(chunks.size(), Math.max(1, extracted.pageCount()), embedded);
+    }
+
+    public record EmbedResult(int embedded, int pending) {
+    }
+
+    /** 启动时补齐历史分块的向量；失败不抛异常，检索会自动退回关键词。 */
+    public EmbedResult backfillEmbeddings(int limit) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, content FROM regulation_chunk
+                WHERE embedding_json IS NULL ORDER BY id LIMIT ?
+                """, Math.max(1, limit));
+        int embedded = 0;
+        for (int i = 0; i < rows.size(); i += EMBED_BATCH) {
+            List<Map<String, Object>> batch = rows.subList(i, Math.min(i + EMBED_BATCH, rows.size()));
+            if (!embedBatch(batch)) {
+                break;
+            }
+            embedded += batch.size();
+        }
+        Integer pending = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM regulation_chunk WHERE embedding_json IS NULL", Integer.class);
+        return new EmbedResult(embedded, pending == null ? 0 : pending);
+    }
+
+    private int embedChunks(long documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, content FROM regulation_chunk WHERE document_id = ? ORDER BY chunk_no
+                """, documentId);
+        int embedded = 0;
+        for (int i = 0; i < rows.size(); i += EMBED_BATCH) {
+            List<Map<String, Object>> batch = rows.subList(i, Math.min(i + EMBED_BATCH, rows.size()));
+            if (!embedBatch(batch)) {
+                break;
+            }
+            embedded += batch.size();
+        }
+        return embedded;
+    }
+
+    private boolean embedBatch(List<Map<String, Object>> batch) {
+        List<String> texts = new ArrayList<>();
+        for (Map<String, Object> row : batch) {
+            texts.add(String.valueOf(row.get("content")));
+        }
+        var result = aiClient.embed(texts);
+        if (result.isEmpty()) {
+            log.warn("分块向量生成失败，检索将退回关键词（batch={}）", batch.size());
+            return false;
+        }
+        AiClient.AiEmbedding embedding = result.get();
+        for (int i = 0; i < batch.size(); i++) {
+            jdbc.update("""
+                    UPDATE regulation_chunk SET embedding_json = ?, embedding_model = ? WHERE id = ?
+                    """, writeVector(embedding.vectors().get(i)), embedding.model(),
+                    ((Number) batch.get(i).get("id")).longValue());
+        }
+        return true;
     }
 
     private void activate(long documentId, String category) {
@@ -436,6 +545,45 @@ public class RegulationService {
         int end = Math.min(content.length(), index + 90);
         String piece = content.substring(start, end).replace('\n', ' ');
         return (start > 0 ? "…" : "") + piece + (end < content.length() ? "…" : "");
+    }
+
+    private String writeVector(double[] vector) {
+        double[] rounded = new double[vector.length];
+        for (int i = 0; i < vector.length; i++) {
+            rounded[i] = Math.round(vector[i] * 100000.0) / 100000.0;
+        }
+        try {
+            return json.writeValueAsString(rounded);
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private double[] parseVector(String raw) {
+        try {
+            double[] vec = json.readValue(raw, double[].class);
+            return vec == null ? new double[0] : vec;
+        } catch (Exception e) {
+            return new double[0];
+        }
+    }
+
+    private static double cosine(double[] a, double[] b) {
+        if (a == null || b == null || a.length == 0 || a.length != b.length) {
+            return 0;
+        }
+        double dot = 0;
+        double na = 0;
+        double nb = 0;
+        for (int i = 0; i < a.length; i++) {
+            dot += a[i] * b[i];
+            na += a[i] * a[i];
+            nb += b[i] * b[i];
+        }
+        if (na == 0 || nb == 0) {
+            return 0;
+        }
+        return dot / (Math.sqrt(na) * Math.sqrt(nb));
     }
 
     private static String extensionOf(String name) {

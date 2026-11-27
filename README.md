@@ -271,10 +271,16 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 实测：违规判定 2.5s、申诉 5.2s（含重试）、无关问题直说没检索到
 - 详见 [docs/ai-qa.md](docs/ai-qa.md)
 
+## 检索向量化
+
+- 用本地 `bge-small-zh-v1.5`（fastembed/ONNX，512 维，77ms/条）替代 embedding-3 API（3.4s/条）
+- 分块入库即写向量，启动自动补齐历史分块；检索按 0.65 语义 + 0.35 关键词混合打分
+- 「跳闸了怎么办」从召回标题块变为命中第十条，问答能答出「30 秒恢复」；检索 0.36s、问答 2.1s
+- 详见 [docs/vector-retrieval.md](docs/vector-retrieval.md)
+
 ## 下一批
 
-1. 检索向量化（embedding + 相似度），替换关键词打分
-2. 出题难度配比与题干相似度去重
+1. 出题难度配比与题干相似度去重
 2. 出题难度配比与题干相似度去重
 3. 报修图片上传与派单
 
