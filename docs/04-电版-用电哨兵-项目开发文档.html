@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目开发文档 V3 · 用电安全哨兵 · 工程实现与交付</title>
+<style>
+  :root{
+    --ink:#16202c; --ink2:#465366; --muted:#7c8899;
+    --navy:#0f2f4f; --navy2:#1b4a73;
+    --accent:#0f766e; --accent2:#0d9488;
+    --amber:#b45309; --amber-soft:#fffbeb;
+    --red:#c0392b; --red-soft:#fdeceb;
+    --green:#2e8b57; --green-soft:#eaf6ef;
+    --bg:#f3f5f7; --card:#fff; --line:#e2e7ee; --soft:#f0f9f8;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(15,47,79,.04), 0 10px 30px rgba(15,47,79,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 50px;}
+
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .topbar .inner{max-width:1080px;margin:0 auto;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .tb-title{font-weight:700;color:var(--navy);font-size:13.5px;white-space:nowrap;}
+  .tb-title span{color:var(--muted);font-weight:500;}
+  .tb-links{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;overflow-x:auto;}
+  .tb-links a{color:var(--ink2);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;white-space:nowrap;}
+  .tb-links a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none;}
+  .tb-links a.cross{color:var(--accent);font-weight:700;}
+
+  .hero{position:relative;overflow:hidden;border-radius:22px;padding:42px 40px 34px;color:#fff;background:linear-gradient(135deg,#0f2f4f 0%,#115e59 58%,#0d9488 100%);margin:22px 0 18px;box-shadow:0 18px 40px rgba(15,47,79,.18);}
+  .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none;}
+  .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 70%);pointer-events:none;}
+  .hero > *{position:relative;z-index:1;}
+  .kicker{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);padding:4px 14px;border-radius:999px;font-size:11.5px;letter-spacing:2px;margin-bottom:14px;}
+  .hero h1{font-size:34px;line-height:1.25;letter-spacing:.5px;margin-bottom:8px;}
+  .hero .sub{max-width:820px;font-size:14.8px;opacity:.94;}
+  .hero .note{margin-top:12px;font-size:12.5px;opacity:.78;}
+  .meta{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;}
+  .meta span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);padding:4px 12px;border-radius:8px;font-size:12px;}
+
+  .glance{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 22px;}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);border-top:3px solid var(--accent);}
+  .gcard b{display:block;font-size:12.5px;color:var(--accent);letter-spacing:.5px;margin-bottom:6px;}
+  .gcard span{font-size:13.4px;color:var(--ink2);}
+
+  .toc{background:linear-gradient(135deg,#fff,#f5fbfa);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin-bottom:22px;box-shadow:var(--shadow);}
+  .toc h3{margin:0 0 10px;border-left:3px solid var(--accent);padding-left:10px;font-size:14.5px;color:var(--navy);}
+  .toc ol{columns:2;column-gap:34px;margin:0 0 0 18px;font-size:13.3px;}
+  .toc li{margin-bottom:6px;color:var(--ink2);}
+  .toc a{color:var(--ink2);text-decoration:none;}
+  .toc a:hover{color:var(--accent);text-decoration:none;}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;margin-bottom:22px;box-shadow:var(--shadow);scroll-margin-top:70px;}
+  h2{font-size:21px;color:var(--navy);display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:2px solid #f1f4f8;margin-bottom:16px;}
+  h2 .no{flex:0 0 auto;background:var(--navy);color:#fff;font-size:13px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;padding:0 6px;}
+  h3{font-size:15.5px;color:var(--navy2);margin:22px 0 9px;padding-left:10px;border-left:3px solid var(--accent);}
+  h4{font-size:13.5px;color:var(--ink);margin:14px 0 6px;}
+  p{margin-bottom:9px;color:var(--ink2);}
+  strong{color:var(--ink);}
+  ul,ol{margin:6px 0 12px 22px;}
+  li{margin-bottom:5px;color:var(--ink2);}
+  .small{font-size:12.3px;color:var(--muted);line-height:1.65;}
+  .muted{color:var(--muted);}
+  .nowrap{white-space:nowrap;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 16px;}
+  .kpi{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+  .kpi b{display:block;font-size:23px;color:var(--navy);line-height:1.2;letter-spacing:-.3px;}
+  .kpi span{font-size:12px;color:var(--muted);}
+
+  .table-wrap{overflow-x:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:10px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-weight:600;font-size:12.4px;letter-spacing:.2px;vertical-align:top;}
+  td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  tbody tr:hover td{background:#f0f9f8;}
+  td strong{color:var(--ink);}
+
+  .tag{display:inline-block;font-size:10.8px;padding:2px 9px;border-radius:999px;font-weight:700;white-space:nowrap;line-height:1.5;}
+  .tag.p0{background:var(--green-soft);color:var(--green);border:1px solid #c7e6d3;}
+  .tag.p1{background:#fff4e5;color:var(--amber);border:1px solid #f3d7ac;}
+  .tag.p2{background:#eef1f6;color:#64748b;border:1px solid #d7dee8;}
+  .tag.red{background:var(--red-soft);color:var(--red);border:1px solid #f2c1c1;}
+  .tag.blue{background:#eef4fa;color:var(--navy2);border:1px solid #cadcee;}
+  .tag.gray{background:#f1f4f8;color:#5b6b7f;border:1px solid #d7dee8;}
+  .status{font-weight:700;white-space:nowrap;}
+  .st-done{color:var(--green);}
+  .st-part{color:var(--amber);}
+  .st-plan{color:#64748b;}
+  .st-check{color:var(--red);}
+
+  .callout{border-left:4px solid var(--accent);background:var(--soft);padding:13px 16px;border-radius:0 10px 10px 0;margin:12px 0;font-size:13.8px;color:var(--ink2);}
+  .callout b{color:var(--ink);}
+  .callout .label{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;margin-right:6px;color:var(--accent);}
+  .callout.info{border-color:var(--navy2);background:#f2f7fc;}
+  .callout.info .label{color:var(--navy2);}
+  .callout.warn{border-color:#d97706;background:var(--amber-soft);}
+  .callout.warn .label{color:var(--amber);}
+  .callout.danger{border-color:var(--red);background:var(--red-soft);}
+  .callout.danger .label{color:var(--red);}
+  .callout.success{border-color:var(--green);background:var(--green-soft);}
+  .callout.success .label{color:var(--green);}
+
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:12px 0;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0;}
+  .panel{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:15px 17px;}
+  .panel b{display:block;color:var(--navy);font-size:13.4px;margin-bottom:5px;}
+  .panel p{font-size:12.9px;margin:0;}
+  .panel .mini{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  .flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:12px 0;}
+  .fbox{flex:1;min-width:128px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.4px;color:var(--ink2);}
+  .fbox b{display:block;color:var(--navy);font-size:12.8px;margin-bottom:2px;}
+  .farrow{align-self:center;color:var(--accent);font-weight:800;font-size:16px;}
+
+  .arch{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
+  .layer{border-radius:12px;padding:12px 14px;border:1px solid var(--line);}
+  .layer .lname{font-size:11.5px;font-weight:800;letter-spacing:1px;margin-bottom:8px;color:var(--muted);}
+  .layer .lboxes{display:flex;gap:8px;flex-wrap:wrap;}
+  .lbox{flex:1;min-width:140px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12.3px;color:var(--ink2);}
+  .lbox b{display:block;color:var(--navy);font-size:12.6px;}
+  .lbox small{color:var(--muted);font-size:11px;}
+  .l1{background:#eef4fa;border-color:#d3e0ee;}
+  .l2{background:#e9f6f4;border-color:#cbe7e2;}
+  .l3{background:#f0f9f8;border-color:#d5ebe7;}
+  .l4{background:#f7f9fb;border-color:#e1e7ee;}
+  .larrow{text-align:center;color:#9aa8bb;font-size:13px;line-height:1;}
+
+  .stateflow{display:flex;flex-direction:column;gap:10px;margin:12px 0;}
+  .staterow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .state{background:#fbfcfe;border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;font-size:12.7px;text-align:center;min-width:104px;color:var(--ink2);}
+  .state b{display:block;color:var(--navy);}
+  .state.normal{border-color:#bfe3cf;background:var(--green-soft);}
+  .state.warn{border-color:#f3d7ac;background:#fff8ef;}
+  .state.cut{border-color:#f2c1c1;background:var(--red-soft);}
+  .state.lock{border-color:#d7dee8;background:#f1f4f8;}
+  .sarrow{color:var(--muted);font-size:13px;line-height:1.45;}
+  .sarrow span{display:block;font-size:10.5px;color:var(--muted);}
+
+  .gantt{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcfe;}
+  .ghead{display:grid;grid-template-columns:190px 1fr;margin-bottom:6px;}
+  .gweeks{display:grid;grid-template-columns:repeat(4,1fr);font-size:11.5px;color:var(--muted);text-align:center;}
+  .gweeks div{padding:4px 0;background:#eef2f6;border-left:1px solid #fff;}
+  .grow{display:grid;grid-template-columns:190px 1fr;align-items:center;margin-bottom:6px;}
+  .glabel{font-size:12px;color:var(--ink2);padding-right:10px;text-align:right;}
+  .gtrack{position:relative;height:22px;background:#eef2f6;border-radius:6px;}
+  .gbar{position:absolute;top:3px;height:16px;border-radius:8px;color:#fff;font-size:10.5px;line-height:16px;padding-left:8px;white-space:nowrap;overflow:hidden;}
+  .gb1{background:linear-gradient(90deg,#0f2f4f,#1b4a73);}
+  .gb2{background:linear-gradient(90deg,#0f766e,#0d9488);}
+  .gb3{background:linear-gradient(90deg,#b45309,#d97706);}
+  .gb4{background:linear-gradient(90deg,#64748b,#94a3b8);}
+
+  code{background:#f1f4f8;border:1px solid #dbe2ea;border-radius:5px;padding:1px 6px;font-size:12.2px;color:#0f5f58;font-family:Consolas,Menlo,monospace;}
+  pre{background:#0f1c28;color:#dbe7f3;border-radius:11px;padding:15px 17px;font-size:12.1px;overflow-x:auto;margin:10px 0 14px;font-family:Consolas,Menlo,monospace;line-height:1.65;border:1px solid #0a151e;}
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit;}
+
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:18px 0 40px;line-height:1.9;}
+  footer b{color:var(--ink2);}
+
+  @media (max-width:860px){
+    .glance,.grid3,.grid4,.kpis{grid-template-columns:1fr 1fr;}
+    .grid2{grid-template-columns:1fr;}
+    .toc ol{columns:1;}
+    .hero{padding:30px 24px;}
+    .hero h1{font-size:27px;}
+    section{padding:22px 20px;}
+    .ghead,.grow{grid-template-columns:120px 1fr;}
+  }
+  @media (max-width:560px){
+    .glance,.grid2,.grid3,.grid4,.kpis{grid-template-columns:1fr;}
+    .tb-links{display:none;}
+    .hero h1{font-size:23px;}
+    table{min-width:600px;}
+  }
+  @media print{
+    body{background:#fff;}
+    .topbar{display:none;}
+    .wrap{max-width:none;padding:0;}
+    section,.hero,.toc,.gcard,.panel{box-shadow:none;}
+    section,.toc,.gcard,.panel{break-inside:avoid;}
+    .hero{background:#0f2f4f !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    a{color:inherit;text-decoration:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="inner">
+    <div class="tb-title">用电安全哨兵 <span>· 项目开发文档 V3</span></div>
+    <div class="tb-links">
+      <a href="#d0">结论</a>
+      <a href="#d1">架构</a>
+      <a href="#d2">选型</a>
+      <a href="#d3">数据</a>
+      <a href="#d4">接口</a>
+      <a href="#d5">AI 内核</a>
+      <a href="#d7">测试</a>
+      <a href="#d8">排期</a>
+      <a class="cross" href="03-电版-用电安全哨兵-产品设计文档.html">产品文档 ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">项目开发文档 · 第十二届"思诚杯"参赛方案（电版）</div>
+  <h1>用电安全哨兵 · 工程实现</h1>
+  <div class="sub">从"文档能跑"到"换台机器能跑" —— 分层、契约、数据管道、判定内核、离线降级、测试对账与四周垂直切片。</div>
+  <div class="note">V3.0 的重点不是堆技术，而是让每一行代码都有落点、每一条阈值都有出处、每一个"已实现"都能当场演示。产品口径与验收标准见配套《产品设计文档》。</div>
+  <div class="meta">
+    <span>V3.0 · 重构增补版</span>
+    <span>2026-11-09</span>
+    <span>FastAPI + MySQL 8 + Vue3 + GLM</span>
+    <span>4 周 · M2 硬闸门</span>
+    <span>1 主程 + 0–2 辅助</span>
+  </div>
+</header>
+
+<div class="glance">
+  <div class="gcard">
+    <b>架构一句话</b>
+    <span>四层单体：数据层（MySQL + 双通道数据）→ 判定层（<code>safety_engine</code> 纯函数）→ 服务层（问答 / 简报 / 演示控制）→ 呈现层（Vue3 + ECharts 大屏）。不引入 Redis、Celery、K8s，单机一条命令起。</span>
+  </div>
+  <div class="gcard">
+    <b>三个技术难点</b>
+    <span>① 分钟级公开数据撑不起 3 秒判定 → 双通道；② PF 单判据会误伤主动 PFC 电脑 → 组合判据 + 白名单；③ 现场断网 / LLM 超时 → 规则问答 + 模板简报 + 全局降级开关。</span>
+  </div>
+  <div class="gcard">
+    <b>工程底线</b>
+    <span>依赖方向只向下；判定 / LLM / 场景写入各只有一个出口；所有时间 UTC 存储、+08:00 输出；所有功率 API 用 W、库里用 kW，只在一处换算；M2 后功能冻结。</span>
+  </div>
+</div>
+
+<div class="toc">
+  <h3>阅读路径</h3>
+  <ol>
+    <li><a href="#d0">结论先说（工程一页纸）</a></li>
+    <li><a href="#d1">系统架构与目录分层</a></li>
+    <li><a href="#d2">技术选型：理由、代价、推翻条件</a></li>
+    <li><a href="#d3">数据层：导入、清洗、事件流、表结构</a></li>
+    <li><a href="#d4">接口契约与错误码</a></li>
+    <li><a href="#d5">AI 内核：预警、识别、问答、简报</a></li>
+    <li><a href="#d6">前端与演示控制</a></li>
+    <li><a href="#d7">测试、验收与对账</a></li>
+    <li><a href="#d8">四周排期（垂直切片）</a></li>
+    <li><a href="#d9">风险、降级与运行手册</a></li>
+    <li><a href="#da">答辩技术要点</a></li>
+    <li><a href="#db">附录：变更 / 配置 / 代码骨架</a></li>
+  </ol>
+</div>
+
+<section id="d0">
+  <h2><span class="no">0</span>结论先说（工程一页纸）</h2>
+
+  <div class="kpis">
+    <div class="kpi"><b>4 层</b><span>数据 → 判定 → 服务 → 呈现</span></div>
+    <div class="kpi"><b>11 张表</b><span>主数据 2 + 时序 1 + 业务 8</span></div>
+    <div class="kpi"><b>15 个端点</b><span>P0 14 个，P1 1 个</span></div>
+    <div class="kpi"><b>3 秒</b><span>事件入库 → 大屏变色</span></div>
+  </div>
+
+  <h3>0.1 系统是什么、不是什么</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">维度</th><th style="width:36%">本系统</th><th>工程含义</th></tr>
+      <tr><td><strong>形态</strong></td><td>单机 Web 应用 + MySQL + 可选 Docker Compose</td><td>答辩现场零外网依赖；一条命令启动，一条命令重置</td></tr>
+      <tr><td><strong>数据</strong></td><td>真实公开数据集做基线，1 Hz 合成事件流做识别演示</td><td>每条记录带 <code>source</code>；合成数据标 <code>mock_event</code></td></tr>
+      <tr><td><strong>AI</strong></td><td>规则引擎负责判定；LLM 只做问答与成文</td><td>判定可单测、可解释；LLM 失败不影响主链路</td></tr>
+      <tr><td><strong>控制</strong></td><td>模拟分闸 + 处置留痕，不接真实继电器</td><td>所有"断电"是状态变更与日志，不是物理动作</td></tr>
+      <tr><td><strong>部署</strong></td><td>1 栋楼 / 20 间宿舍的演示域</td><td>不做多租户、不做全校并发、不做消息队列</td></tr>
+      <tr><td><strong>安全</strong></td><td>局域网演示级鉴权</td><td>写接口用管理员令牌；不宣称达到生产安全等级</td></tr>
+    </table>
+  </div>
+
+  <h3>0.2 技术栈与代价（一页纸）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">层</th><th style="width:26%">选型</th><th style="width:32%">一句话理由</th><th>必须承认的代价</th></tr>
+      <tr><td>后端</td><td>Python 3.11 + FastAPI</td><td>异步、自带 OpenAPI、与水版同栈可复用</td><td>CPU 密集任务受 GIL 限制；重训练需另起进程</td></tr>
+      <tr><td>数据库</td><td>MySQL 8 + SQLAlchemy 2.0 async</td><td>评委环境熟悉、窗口函数够用、部署简单</td><td>不是时序库；百万级聚合需预聚合与索引</td></tr>
+      <tr><td>判定</td><td>纯 Python 规则引擎</td><td>可单测、可解释、断网可用</td><td>规则维护成本；P1 才引入分类模型</td></tr>
+      <tr><td>LLM</td><td>GLM API + Function Calling</td><td>国内可达、工具调用成熟、成本低</td><td>外网依赖；必须 8 秒超时 + 规则兜底</td></tr>
+      <tr><td>前端</td><td>Vue3 + Vite + ECharts</td><td>大屏生态成熟；静态构建可离线</td><td>多一个构建步骤；答辩前必须构建一次验证</td></tr>
+      <tr><td>测试</td><td>pytest + httpx</td><td>单测判定边界 + 契约测试接口</td><td>不追求覆盖率数字，只覆盖判定与契约</td></tr>
+    </table>
+  </div>
+
+  <h3>0.3 三个技术难点与解法</h3>
+  <div class="grid3">
+    <div class="panel">
+      <b>① 3 秒判定 vs 分钟级数据</b>
+      <p>UCI 是分钟级，不能证明 3 秒。用<strong>双通道</strong>：UCI 只做真实基线与曲线；识别演示走 1 Hz 事件流，参数按设备铭牌校准，标 <code>mock_event</code>。答辩主动说明，不等人问。</p>
+    </div>
+    <div class="panel">
+      <b>② PF 判据的假阳性</b>
+      <p>主动 PFC 电脑电源 PF 可达 0.97。单看 PF 必误判。P0 用<strong>五元组</strong>：PF + 功率阶跃 + 稳态功率档位 + 持续时间 + 白名单；P1 再加谐波与波形。</p>
+    </div>
+    <div class="panel">
+      <b>③ 断网与 LLM 超时</b>
+      <p>三条兜底同时存在：规则问答、模板简报、静态资源本地化。LLM 调用 8 秒超时 + 熔断，失败自动降级并明示 <code>hit_source</code>，不静默假装成功。</p>
+    </div>
+  </div>
+
+  <h3>0.4 当前状态与交付三档</h3>
+  <div class="callout warn">
+    <span class="label">状态</span>截至 2026-11-09，项目处于<strong>方案阶段</strong>：文档完成，代码未开始，所有功能状态为 <span class="status st-plan">○ 仅设计</span>。M1 结束后开始按实际更新，<strong>禁止把"文档写了"当成"已经实现"</strong>。
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">交付档</th><th style="width:34%">包含</th><th>答辩口径</th></tr>
+      <tr><td><span class="status st-done">✅ 已实现</span></td><td>能当场跑、能指到代码、有测试用例</td><td>"这条现在可以演示"</td></tr>
+      <tr><td><span class="status st-part">◐ 部分实现</span></td><td>主路径可用，边界或异常未覆盖</td><td>"主路径可用，××场景还没做"</td></tr>
+      <tr><td><span class="status st-plan">○ 仅设计</span></td><td>有接口 / 表结构 / 文档，无可用代码</td><td>"这是下一步，不在本次交付"</td></tr>
+    </table>
+  </div>
+
+  <h3>0.5 阅读指南</h3>
+  <div class="grid3">
+    <div class="panel"><b>先看契约（15 分钟）</b><p>§4 接口 → §3.5 表结构 → §5.1 阈值配置。先知道"输入输出长什么样"，再看实现。</p></div>
+    <div class="panel"><b>再看判定（20 分钟）</b><p>§5.2 双通道 → §5.3 状态机 → §7.2 用例。判定内核是全系统唯一不能含糊的部分。</p></div>
+    <div class="panel"><b>最后看交付（10 分钟）</b><p>§8 排期 → §9.3 运行手册 → §10 答辩。确保换台机器能跑、陌生人能演示。</p></div>
+  </div>
+</section>
+
+<section id="d1">
+  <h2><span class="no">1</span>系统架构与目录分层</h2>
+
+  <h3>1.1 四层架构</h3>
+  <div class="arch">
+    <div class="layer l4">
+      <div class="lname">呈现层 · Vue3 + ECharts</div>
+      <div class="lboxes">
+        <div class="lbox"><b>安全大屏</b><small>楼栋 / 寝室 / 曲线 / 告警流</small></div>
+        <div class="lbox"><b>问答与简报面板</b><small>规则 / LLM / 降级标识</small></div>
+        <div class="lbox"><b>演示控制条</b><small>三场景 + 重置</small></div>
+        <div class="lbox"><b>数据凭证页（P1）</b><small>source 占比 / 阈值出处</small></div>
+      </div>
+    </div>
+    <div class="larrow">▲　HTTP / JSON　▲</div>
+    <div class="layer l3">
+      <div class="lname">服务层 · FastAPI routers + services</div>
+      <div class="lboxes">
+        <div class="lbox"><b>qa_service</b><small>意图 → 槽位 → SQL / 工具</small></div>
+        <div class="lbox"><b>briefing_service</b><small>聚合 → LLM / 模板 → Markdown</small></div>
+        <div class="lbox"><b>demo_service</b><small>唯一场景写入口</small></div>
+        <div class="lbox"><b>llm_client</b><small>唯一 LLM 出口，超时 / 熔断</small></div>
+      </div>
+    </div>
+    <div class="larrow">▲　纯函数调用　▲</div>
+    <div class="layer l2">
+      <div class="lname">判定层 · 无 IO，可单测</div>
+      <div class="lboxes">
+        <div class="lbox"><b>safety_engine.evaluate()</b><small>三级预警 + 双通道识别</small></div>
+        <div class="lbox"><b>state_machine</b><small>normal / warned / cut_off / locked</small></div>
+        <div class="lbox"><b>rules_loader</b><small>thresholds.yaml + 版本号</small></div>
+      </div>
+    </div>
+    <div class="larrow">▲　crud 读写　▲</div>
+    <div class="layer l1">
+      <div class="lname">数据层 · MySQL 8 + 数据管道</div>
+      <div class="lboxes">
+        <div class="lbox"><b>业务表</b><small>楼栋 / 寝室 / 告警 / 动作 / 简报 / 问答</small></div>
+        <div class="lbox"><b>时序表</b><small>load_record，source + demo_run_id</small></div>
+        <div class="lbox"><b>导入器</b><small>UCI / 飞桨 / AMPds2 / SGCC</small></div>
+        <div class="lbox"><b>事件流生成器</b><small>1 Hz，标 mock_event</small></div>
+      </div>
+    </div>
+  </div>
+  <p class="small">判定层刻意做成"无数据库、无网络"的纯函数：输入一条标准化事件 + 当前状态 + 规则，输出一个 <code>Decision</code>。这样 3 秒判定的边界条件可以全部用单测覆盖，不依赖演示环境。</p>
+
+  <h3>1.2 运行时数据流</h3>
+  <h4>通道 A：真实基线（批量）</h4>
+  <div class="flow">
+    <div class="fbox"><b>原始数据</b>UCI / 飞桨 / AMPds2</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>清洗校准</b>缺测 / 单位 / 分位映射</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>load_record</b>source=uci_ih / paddle…</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>大屏曲线</b>降采样 / 指标卡</div>
+  </div>
+  <h4>通道 B：识别演示（实时）</h4>
+  <div class="flow">
+    <div class="fbox"><b>场景注入</b>800W 阻性 / 1800W 吹风机</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>1 Hz 事件流</b>mock_event + demo_run_id</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>evaluate()</b>双通道判定</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>状态机</b>警告 5s → 模拟分闸</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>大屏 / 告警流 / 简报</b>同一 run_id</div>
+  </div>
+  <div class="callout info">
+    <span class="label">一致性</span>演示期间，大屏、识别、问答、简报都按同一个 <code>demo_run_id</code> 读数据。切换场景先重置旧 run 的事件与寝室状态，再生成新 run；禁止四个模块各读各的时间窗，否则答辩时数字对不上。
+  </div>
+
+  <h3>1.3 目录分层（先定结构，再写第一个文件）</h3>
+<pre class="tree">dian-sentry/
+├─ backend/
+│  ├─ app/
+│  │  ├─ main.py                 # 应用装配、中间件、异常处理器
+│  │  ├─ core/                   # config / logging / errors / security / units
+│  │  ├─ models/                 # SQLAlchemy 表定义，不含业务逻辑
+│  │  ├─ schemas/                # Pydantic 出入参，唯一契约
+│  │  ├─ crud/                   # 一表一文件，纯查询，不 import services
+│  │  ├─ services/
+│  │  │  ├─ safety_engine.py     # ★ 唯一判定出口（纯函数）
+│  │  │  ├─ state_machine.py     # 状态迁移与动作
+│  │  │  ├─ qa_service.py
+│  │  │  ├─ briefing_service.py
+│  │  │  ├─ llm_client.py        # ★ 唯一 LLM 出口
+│  │  │  ├─ demo_service.py      # ★ 唯一场景写入口
+│  │  │  └─ provenance.py        # 数据凭证聚合
+│  │  └─ routers/                # 收参、鉴权、拼响应
+│  ├─ thresholds.yaml            # 阈值唯一来源（带版本号）
+│  ├─ tests/                     # unit / contract / e2e
+│  └─ requirements.txt
+├─ frontend/
+│  └─ src/                       # views / components / api / stores
+├─ data/                         # raw / processed / seeds（raw 不进 Git）
+├─ scripts/                      # import_uci / gen_event_stream / seed_demo / verify_data
+├─ docs/                         # 03 产品文档、04 本文件、runbook.md
+├─ docker-compose.yml            # 可选
+└─ .env.example                  # 只放键名，不放密钥</pre>
+
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">目录</th><th style="width:38%">放什么</th><th>不放什么</th></tr>
+      <tr><td><code>routers/</code></td><td>收参、鉴权、调用 service、拼响应</td><td>SQL、阈值判断、LLM prompt</td></tr>
+      <tr><td><code>services/</code></td><td>编排、判定、外部调用、事务边界</td><td>直接建数据库连接、解析 HTTP</td></tr>
+      <tr><td><code>crud/</code></td><td>一表一文件、参数化查询、批量写入</td><td>业务规则、import routers</td></tr>
+      <tr><td><code>models/</code></td><td>表结构与索引</td><td>业务逻辑、Pydantic 校验</td></tr>
+      <tr><td><code>schemas/</code></td><td>请求 / 响应 / 内部 DTO</td><td>数据库操作</td></tr>
+      <tr><td><code>core/</code></td><td>配置、日志、错误、单位换算</td><td>具体业务</td></tr>
+      <tr><td><code>scripts/</code></td><td>离线批处理，可重复执行</td><td>被 Web 进程 import</td></tr>
+    </table>
+  </div>
+
+  <h3>1.4 依赖方向与唯一出口</h3>
+  <pre><code>routers → services → crud → models
+              ↘ schemas ↗
+core 可被任意层 import；models 不 import 任何上层。</code></pre>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">唯一出口</th><th style="width:34%">职责</th><th>违反后的典型症状</th></tr>
+      <tr><td><code>safety_engine.evaluate()</code></td><td>所有安全判定与等级映射</td><td>大屏与简报各算一套，数字打架</td></tr>
+      <tr><td><code>state_machine.apply()</code></td><td>所有寝室状态迁移与动作</td><td>重复分闸、状态卡死、无法恢复</td></tr>
+      <tr><td><code>llm_client.complete()</code></td><td>所有 LLM 调用、超时、熔断、降级</td><td>某处漏超时，整页拖死</td></tr>
+      <tr><td><code>demo_service.inject/reset()</code></td><td>所有演示场景写入与重置</td><td>场景切换后残留旧告警</td></tr>
+      <tr><td><code>crud.load.write_events()</code></td><td>所有负荷写入（含批量）</td><td>绕过 source / run_id 标记，数据不可追溯</td></tr>
+      <tr><td><code>core.units</code></td><td>kW ↔ W、UTC ↔ +08:00</td><td>同一接口两种单位，前端画错十倍</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">硬规则</span>阈值只能从 <code>thresholds.yaml</code> 读，代码里<strong>禁止出现魔法数字</strong> 300 / 500 / 0.95 / 2200。测试可以写字面量，生产代码不行；否则答辩被问"这个 500 哪来的"时，只能翻聊天记录。
+  </div>
+
+  <h3>1.5 部署形态与端口</h3>
+  <div class="grid2">
+    <div class="panel">
+      <b>本机演示（默认）</b>
+      <p>MySQL 8 本机 3306；FastAPI 8000；前端构建后由 FastAPI 托管，或 Vite 5173 开发。<span class="mini">答辩用构建产物，不用 dev server。</span></p>
+    </div>
+    <div class="panel">
+      <b>Docker Compose（可选）</b>
+      <p>mysql + api 两个服务，数据卷持久化；前端静态文件打进 api 镜像。<span class="mini">不引入 Nginx / Redis；镜像构建失败不阻塞答辩，回退本机模式。</span></p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">组件</th><th style="width:22%">地址</th><th>说明</th></tr>
+      <tr><td>API</td><td><code>http://127.0.0.1:8000</code></td><td><code>/docs</code> 可查 OpenAPI；演示时关闭自动文档或加令牌</td></tr>
+      <tr><td>前端</td><td><code>http://127.0.0.1:8000/</code></td><td>构建产物由 FastAPI 静态托管，避免跨域</td></tr>
+      <tr><td>MySQL</td><td><code>127.0.0.1:3306</code></td><td>库名 <code>dian_sentry</code>，字符集 utf8mb4</td></tr>
+      <tr><td>LLM</td><td>GLM 公网 API</td><td>仅后端持有 Key；<code>LLM_ENABLED=false</code> 可整体关闭</td></tr>
+    </table>
+  </div>
+
+  <h3>1.6 与水版的关系</h3>
+  <p>两案共享<strong>预警引擎框架、问答框架、简报框架、演示控制器</strong>四块公共模块，差异只在数据域、阈值、话术与前端文案。预计公共部分复用 <strong>70%</strong>，业务部分重写。先做水版再换电版约 1 周；两案并行则先冻结公共接口，各自实现数据适配层，避免互相等待。</p>
+</section>
+
+<section id="d2">
+  <h2><span class="no">2</span>技术选型：理由、代价、推翻条件</h2>
+
+  <h3>2.1 选型决策表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:12%">项</th><th style="width:15%">选择</th><th style="width:33%">三个理由</th><th style="width:18%">代价</th><th>何时推翻 / 备选</th></tr>
+      <tr>
+        <td>后端框架</td><td>FastAPI</td>
+        <td>① 异步 IO 适合大量小查询；② Pydantic 直接当契约；③ 与水版同栈，公共模块可搬</td>
+        <td>同步 ORM 误用会阻塞事件循环</td>
+        <td>若团队只会 Flask 且工期紧 → Flask + marshmallow；不选 Django 是因为 Admin 用不上、体量偏重</td>
+      </tr>
+      <tr>
+        <td>数据库</td><td>MySQL 8</td>
+        <td>① 评委环境最常见；② 窗口函数足够做排名与滑窗；③ 备份 / 导入工具成熟</td>
+        <td>不是时序库，百万级按分钟聚合需索引与预聚合</td>
+        <td>数据量 &gt; 5000 万行或需要亚秒级大范围聚合 → TimescaleDB / ClickHouse；本项目演示域不触发</td>
+      </tr>
+      <tr>
+        <td>ORM</td><td>SQLAlchemy 2.0 async + Alembic</td>
+        <td>① 类型清晰；② 迁移可追溯；③ 批量写入可控</td>
+        <td>异步 session 生命周期容易写错</td>
+        <td>若表很少（≤ 12 张）且无迁移需求 → 原生 SQL + 轻封装；仍建议保留 Alembic</td>
+      </tr>
+      <tr>
+        <td>判定</td><td>纯规则引擎</td>
+        <td>① 可解释、可单测；② 断网可用；③ 阈值有国标出处</td>
+        <td>规则组合会膨胀；新设备需人工补规则</td>
+        <td>P1 引入分类器做"规则 + 模型"双引擎；模型只做置信度排序，不替代规则分闸</td>
+      </tr>
+      <tr>
+        <td>LLM</td><td>GLM API</td>
+        <td>① 国内网络可达；② Function Calling 成熟；③ 成本低，问答量小</td>
+        <td>外网依赖、延迟波动、可能内容漂移</td>
+        <td>现场完全无网 → 只用规则版；若必须本地模型 → Qwen 小参数 + llama.cpp，作为 P2</td>
+      </tr>
+      <tr>
+        <td>前端</td><td>Vue3 + Vite + ECharts</td>
+        <td>① 大屏案例多；② ECharts 曲线 / 标记线成熟；③ 构建产物可离线</td>
+        <td>多一个构建链；依赖升级可能破坏样式</td>
+        <td>若前端人力为 0 → 单 HTML + 原生 JS + 本地 ECharts，牺牲组件化保演示</td>
+      </tr>
+      <tr>
+        <td>实时更新</td><td>2 秒轮询</td>
+        <td>① 实现简单；② 断网恢复行为可预期；③ 演示规模足够</td>
+        <td>不是真实时；频繁请求有开销</td>
+        <td>需要 &lt; 500ms 推送 → SSE；本项目 3 秒指标用轮询即可满足</td>
+      </tr>
+      <tr>
+        <td>任务调度</td><td>进程内 asyncio 循环</td>
+        <td>① 无额外组件；② 启停随应用；③ 演示可控</td>
+        <td>多 worker 会重复跑</td>
+        <td>必须多进程 → 独立 worker + 锁；本项目固定单 worker</td>
+      </tr>
+      <tr>
+        <td>测试</td><td>pytest + httpx</td>
+        <td>① 判定边界易写；② 契约测试不启浏览器；③ CI 友好</td>
+        <td>不覆盖真实渲染</td>
+        <td>需要端到端回归 → Playwright；P1 再加，不阻塞 P0</td>
+      </tr>
+    </table>
+  </div>
+
+  <h3>2.2 三个关键取舍</h3>
+  <div class="grid3">
+    <div class="panel">
+      <b>MySQL 而不是 SQLite</b>
+      <p>SQLite 更快起步，但并发写 + 时序聚合 + 评委"见过"的稳妥度不如 MySQL。演示域 20 间寝室、400 万行以内，MySQL 完全够。<span class="mini">推翻条件：只做单机离线演示且不想装数据库。</span></p>
+    </div>
+    <div class="panel">
+      <b>规则而不是先训模型</b>
+      <p>4 周内，"可解释的规则 + 完整测试"比"准确率不明的模型"更能拿分。模型放 P1 做加分项，且只做辅助置信度，不直接控制分闸。<span class="mini">推翻条件：拿到带标签的宿舍级真实数据。</span></p>
+    </div>
+    <div class="panel">
+      <b>轮询而不是 WebSocket</b>
+      <p>3 秒指标 + 单机演示，轮询的实现与排障成本最低。WebSocket 的断线重连、心跳、代理兼容都要额外工时。<span class="mini">推翻条件：需要现场多人同时观看且要求亚秒推送。</span></p>
+    </div>
+  </div>
+
+  <h3>2.3 明确不引入的组件</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">不引入</th><th style="width:34%">为什么</th><th>替代</th></tr>
+      <tr><td>Redis</td><td>没有高并发、没有分布式锁需求；多一个故障点</td><td>进程内 TTL 缓存 + MySQL</td></tr>
+      <tr><td>Celery / RabbitMQ</td><td>事件流是单机定时任务，不需要队列</td><td>asyncio 循环 + 批量写</td></tr>
+      <tr><td>Kubernetes</td><td>演示单机，编排是负收益</td><td>uvicorn + systemd 或 Docker Compose</td></tr>
+      <tr><td>Elasticsearch</td><td>问答只查结构化数据，不需要全文检索</td><td>参数化 SQL + 规则词典</td></tr>
+      <tr><td>Prometheus / Grafana</td><td>观测需求是"答辩时看延迟"，不是长期运维</td><td>结构化日志 + <code>/api/health</code> + 演示计时</td></tr>
+    </table>
+  </div>
+
+  <h3>2.4 版本与依赖锁定</h3>
+<pre><code>python==3.11.*
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+SQLAlchemy==2.0.*
+asyncmy==0.2.*
+alembic==1.14.*
+pydantic==2.10.*
+httpx==0.27.*
+PyYAML==6.0.*
+pytest==8.*
+pytest-asyncio==0.24.*
+# P1 才装：statsmodels / scikit-learn / pandas（导入脚本另用 requirements-data.txt）</code></pre>
+  <p class="small">锁定主版本、不锁死补丁号：答辩前一周执行一次"全新虚拟环境安装 + 启动"，防止某台机器上装的是半年前的环境。</p>
+</section>
+
+<section id="d3">
+  <h2><span class="no">3</span>数据层：导入、清洗、事件流、表结构</h2>
+
+  <h3>3.1 数据源与角色</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:25%">数据源</th><th style="width:20%">规模 / 粒度</th><th style="width:25%">本系统角色</th><th>source 标记</th></tr>
+      <tr><td><strong>UCI Individual Household</strong></td><td>2,075,259 条；1 分钟；47 个月</td><td>P0 真实负荷基线：日 / 周曲线、峰谷、指标卡底数</td><td><code>uci_ih</code></td></tr>
+      <tr><td><strong>UCI ElectricityLoadDiagrams</strong></td><td>370 客户；15 分钟</td><td>多寝室并发的曲线形态参考，不当作真实寝室</td><td><code>uci_el</code></td></tr>
+      <tr><td><strong>飞桨 140138</strong></td><td>CC0；含天气列</td><td>P0 次选基线；天气与负荷的关联叙事</td><td><code>paddle</code></td></tr>
+      <tr><td><strong>AMPds2</strong></td><td>21 支路；1 分钟</td><td>P1 真实支路回放，为"阻性大功率支路"提供锚点</td><td><code>ampds2</code></td></tr>
+      <tr><td><strong>SGCC 窃电集</strong></td><td>42,372 户 × 1,035 天；带标签</td><td>P1 异常分类训练，<strong>不进入寝室负荷表</strong></td><td><code>sgcc</code>（仅训练）</td></tr>
+      <tr><td><strong>事件流生成器</strong></td><td>1 Hz / 5 s；按场景合成</td><td>P0 3 秒识别与处置演示</td><td><code>mock_event</code></td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">身份边界</span>UCI 是<strong>单户</strong>分钟级数据，不是 20 间宿舍的真实采集；AMPds2 是 21 支路，SGCC 是带标签的窃电数据。三者不能混着说成"我们的 200 万条宿舍数据"。对外统一口径："真实公开数据做基线，宿舍域事件流为合成并已标注"。
+  </div>
+
+  <h3>3.2 数据管道</h3>
+  <div class="flow">
+    <div class="fbox"><b>① 获取</b>手动下载到 data/raw，记录 URL / DOI / 日期</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>② 清洗</b>缺测 / 重复 / 单位 / 时区</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>③ 校准</b>分位映射到 2200W 回路</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>④ 入库</b>批量写，带 source / 缩放系数</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>⑤ 校验</b>行数 / 空值 / 分位 / 抽样曲线</div>
+  </div>
+
+  <h3>3.3 清洗规则（逐条可执行）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">问题</th><th style="width:34%">处理</th><th>验收</th></tr>
+      <tr><td>UCI 缺测值 <code>?</code>（约 1.25%）</td><td>解析为 <code>NULL</code>，不当作 0；连续 ≤ 3 分钟线性插值，更长缺口丢弃并记录</td><td>清洗报告：总行数、缺测数、插值数、丢弃数</td></tr>
+      <tr><td>重复时间戳</td><td>按 <code>(dorm_id, ts, source)</code> 唯一键去重，保留最后一条</td><td>唯一键冲突数 = 0</td></tr>
+      <tr><td>单位不一致</td><td>UCI 功率 kW、电流 A、电压 V；统一转库内单位（kW / kvar / V / A）</td><td>抽样 10 条与原始文件手算一致</td></tr>
+      <tr><td>时区</td><td>原始无时区按当地时间解释，入库统一 UTC；API 输出 +08:00</td><td>跨时区显示不偏移</td></tr>
+      <tr><td>量纲越界</td><td>p &lt; 0 或 &gt; 30kW、PF 不在 0–1、温度不在 −20–150℃ → 标记异常并丢弃</td><td>异常计数写入清洗报告</td></tr>
+      <tr><td>单户量级与寝室不符</td><td>按 P95 映射到 1200W 目标（示例），缩放系数写入 <code>data_import</code> 元数据</td><td>映射后 P95 = 1200W ± 5%，正常日不长期压线</td></tr>
+      <tr><td>PF 缺失</td><td>由 P / Q 计算 <code>pf = P / sqrt(P² + Q²)</code>，钳制到 [0,1]；P=0 时置 1</td><td>无 NULL PF</td></tr>
+    </table>
+  </div>
+  <div class="callout info">
+    <span class="label">为什么必须缩放</span>UCI 是法国家庭总表，峰值可达 10kW 以上；宿舍单回路额定 2200W。不缩放直接画，曲线永远"超限"，演示失真。缩放在导入时一次性完成，并记录系数，答辩可解释。
+  </div>
+
+  <h3>3.4 事件流合成器（3 秒演示的核心）</h3>
+  <p>生成器按"设备铭牌 + 场景脚本"合成 1 Hz 事件，写入 <code>load_record</code>，<code>source=mock_event</code>，并带 <code>demo_run_id</code>。每种设备的参数集中在一张表里，禁止散落在代码中。</p>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">设备</th><th style="width:10%">额定功率</th><th style="width:10%">PF</th><th style="width:12%">功率阶跃</th><th style="width:14%">通道</th><th>预期判定</th></tr>
+      <tr><td>热得快</td><td>800 W</td><td>0.99</td><td>+780 W</td><td>阻性</td><td>3 s 识别 → 5 s 警告 → 模拟分闸</td></tr>
+      <tr><td>电炉 / 电热毯</td><td>500 / 320 W</td><td>0.98</td><td>+480 / +310 W</td><td>阻性</td><td>500W 进入处置；320W 仅提醒（边界用例）</td></tr>
+      <tr><td>吹风机</td><td>1800 W</td><td>0.80</td><td>+1750 W</td><td>总功率</td><td>洗漱时段放行；非洗漱时段仅提醒</td></tr>
+      <tr><td>饮水机</td><td>2000 W</td><td>0.98</td><td>+1950 W</td><td>总功率 + 白名单</td><td>专用回路白名单放行，不误断</td></tr>
+      <tr><td>台式电脑（主动 PFC）</td><td>1200 W</td><td>0.97</td><td>+900 W</td><td>总功率</td><td><strong>不得判阻性</strong>；稳态功率档位 + 波形特征排除</td></tr>
+      <tr><td>台灯 / 充电器</td><td>30–65 W</td><td>0.5–0.9</td><td>小</td><td>—</td><td>低于识别阈值，不产生告警</td></tr>
+    </table>
+  </div>
+  <p class="small">合成器只负责"造出可信的物理量"，判定仍由 <code>safety_engine</code> 完成；不允许生成器直接写"已违规"的结论，否则演示等于自证。</p>
+
+  <h3>3.5 表结构（11 张）</h3>
+  <h4>主数据</h4>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">表.字段</th><th style="width:20%">类型</th><th>说明</th></tr>
+      <tr><td><code>building</code>.id / code / name</td><td>INT / VARCHAR(16) / VARCHAR(64)</td><td>楼栋；演示域 1 号楼</td></tr>
+      <tr><td><code>building</code>.free_kwh_per_person</td><td>DECIMAL(4,1)</td><td>每人每月免费额度，默认 8.0 度（校规口径）</td></tr>
+      <tr><td><code>building</code>.price_per_kwh</td><td>DECIMAL(5,3)</td><td>宿舍超额电价 0.570 元/度；阶梯电价仅对比，不参与计费</td></tr>
+      <tr><td><code>dorm</code>.id / building_id / room_no</td><td>—</td><td>寝室；唯一键 <code>(building_id, room_no)</code></td></tr>
+      <tr><td><code>dorm</code>.capacity</td><td>TINYINT</td><td>人数，用于免费额度计算</td></tr>
+      <tr><td><code>dorm</code>.breaker_rating_w</td><td>INT</td><td>回路额定 2200W（10A），物理容量</td></tr>
+      <tr><td><code>dorm</code>.policy_limit_w / wash_limit_w / night_limit_w</td><td>INT</td><td>1500 / 2000 / 400，政策线，来自阈值配置</td></tr>
+      <tr><td><code>dorm</code>.status</td><td>ENUM</td><td>normal / warned / cut_off / locked</td></tr>
+      <tr><td><code>dorm</code>.violation_count / lock_until</td><td>INT / DATETIME</td><td>24 小时内违规次数与锁定截止</td></tr>
+    </table>
+  </div>
+
+  <h4>时序表（核心）</h4>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">表.字段</th><th style="width:20%">类型</th><th>说明</th></tr>
+      <tr><td><code>load_record</code>.id</td><td>BIGINT PK</td><td>自增</td></tr>
+      <tr><td><code>load_record</code>.dorm_id / ts</td><td>INT / DATETIME(3)</td><td>时间统一 UTC；索引 <code>(dorm_id, ts)</code></td></tr>
+      <tr><td><code>load_record</code>.p_active_kw / p_reactive_kvar</td><td>DECIMAL(8,3)</td><td>有功 / 无功；库内 kW，API 转 W</td></tr>
+      <tr><td><code>load_record</code>.pf</td><td>DECIMAL(4,3)</td><td>功率因数，识别特征之一</td></tr>
+      <tr><td><code>load_record</code>.voltage_v / current_a</td><td>DECIMAL(6,2) / DECIMAL(6,3)</td><td>电压 / 电流</td></tr>
+      <tr><td><code>load_record</code>.leakage_ma</td><td>SMALLINT</td><td>剩余电流；基线 10–50mA，异常注入到 200–600</td></tr>
+      <tr><td><code>load_record</code>.temp_c</td><td>DECIMAL(5,1)</td><td>线缆 / 插座温度</td></tr>
+      <tr><td><code>load_record</code>.source</td><td>ENUM</td><td>uci_ih / uci_el / paddle / ampds2 / mock_event</td></tr>
+      <tr><td><code>load_record</code>.demo_run_id</td><td>CHAR(16) NULL</td><td>演示 run 关联；真实基线为 NULL</td></tr>
+      <tr><td>唯一键</td><td>—</td><td><code>(dorm_id, ts, source)</code>，导入幂等的基础</td></tr>
+    </table>
+  </div>
+
+  <h4>业务表</h4>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">表</th><th style="width:34%">关键字段</th><th>用途</th></tr>
+      <tr><td><code>alert_log</code></td><td>dorm_id, ts, level(info/warn/urgent), alert_type(leakage/temp/overload/resistive/night_anomaly), trigger_value, threshold, snapshot_json</td><td>告警流与证据链；snapshot 存前后 5 分钟窗口</td></tr>
+      <tr><td><code>action_log</code></td><td>dorm_id, alert_id, action(warn/cut/restore/lock/unlock), actor(system/admin), ts, detail_json</td><td>处置留痕；状态机每次迁移必写</td></tr>
+      <tr><td><code>device_rule</code></td><td>name, rated_w, pf_min/pf_max, step_w, channel, whitelist, time_window</td><td>P1 设备特征库；P0 用内置常量，表可先建</td></tr>
+      <tr><td><code>briefing</code></td><td>date, building_id, content_md, gen_by(llm/tmpl), model, latency_ms, tokens</td><td>日报 / 通报；不可覆盖，重生成新建</td></tr>
+      <tr><td><code>qa_log</code></td><td>ts, question, intent, slots_json, sql_template, hit_source(rule/llm/fallback), answer, latency_ms, llm_ok</td><td>问答追溯；答辩展示"三步推理链"</td></tr>
+      <tr><td><code>demo_run</code></td><td>id CHAR(16) PK, scene, started_at, reset_at, params_json</td><td>场景一致性；切换 / 重置的锚点</td></tr>
+      <tr><td><code>data_import</code></td><td>source, file_name, rows_total, rows_clean, rows_dropped, scale_factor, imported_at</td><td>数据凭证面板的数据来源；清洗报告落库</td></tr>
+      <tr><td><code>threshold_version</code></td><td>version, yaml_text, checksum, active, created_at</td><td>阈值版本化；每次告警记录当时版本</td></tr>
+    </table>
+  </div>
+
+  <h3>3.6 容量、索引与保留</h3>
+  <div class="grid3">
+    <div class="panel"><b>容量估算</b><p>20 寝 × 1,440 分钟 × 90 天 ≈ 259 万行；加 UCI 抽样子集与事件流，控制在 <strong>400 万行</strong>以内，单机 MySQL 无压力。</p></div>
+    <div class="panel"><b>索引</b><p><code>load_record(dorm_id, ts)</code>、<code>alert_log(ts)</code>、<code>alert_log(dorm_id, ts)</code>、<code>qa_log(ts)</code>。不做过度索引，写入优先。</p></div>
+    <div class="panel"><b>保留</b><p>演示期全量保留；导入原始文件留在 <code>data/raw</code>（不进 Git）。答辩前导出一次 <code>mysqldump</code> 作为快照。</p></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">查询</th><th style="width:20%">目标</th><th>实现要点</th></tr>
+      <tr><td>单寝 24h 曲线</td><td>≤ 200ms</td><td>走 <code>(dorm_id, ts)</code> 索引；> 2,000 点服务端降采样</td></tr>
+      <tr><td>楼栋实时总览</td><td>≤ 500ms</td><td>最近 5 分钟聚合 + 寝室状态表，不扫全表</td></tr>
+      <tr><td>告警流首页</td><td>≤ 150ms</td><td><code>ORDER BY ts DESC LIMIT 50</code>；游标分页</td></tr>
+      <tr><td>当日简报聚合</td><td>≤ 1s</td><td>按日预聚合一次，结果可缓存 60s</td></tr>
+    </table>
+  </div>
+
+  <h3>3.7 种子与重置</h3>
+<pre><code># 1) 建库 + 迁移
+alembic upgrade head
+
+# 2) 导入真实基线（示例：UCI，20 间寝室共享缩放后的曲线形态）
+python -m scripts.import_uci --file data/raw/household_power_consumption.txt \
+  --dorms 20 --target-p95-w 1200 --source uci_ih
+
+# 3) 生成演示场景（固定种子，结果可复现）
+python -m scripts.gen_event_stream --scene violation --dorm 314 \
+  --device kettle_800 --seed 20261109
+
+# 4) 校验并输出报告
+python -m scripts.verify_data --report out/verify.json
+
+# 5) 全量重置（仅演示库；二次确认）
+python -m scripts.seed_demo --reset --yes</code></pre>
+  <p class="small">所有脚本必须支持 <code>--dry-run</code> 与固定 <code>--seed</code>；重复执行结果一致。重置脚本只允许在 <code>DEMO_MODE=true</code> 时运行，生产库直接拒绝。</p>
+</section>
+
+<section id="d4">
+  <h2><span class="no">4</span>接口契约与错误码</h2>
+
+  <h3>4.1 通用约定</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">项</th><th>约定</th></tr>
+      <tr><td>基础路径</td><td><code>/api</code>；版本通过响应头 <code>X-Api-Version: 3</code> 标识，演示期不做 URL 版本</td></tr>
+      <tr><td>成功响应</td><td><code>{"code":0,"message":"ok","data":…,"request_id":"…"}</code></td></tr>
+      <tr><td>失败响应</td><td>HTTP 4xx/5xx + <code>{"code":40001,"message":"…","detail":{…},"request_id":"…"}</code></td></tr>
+      <tr><td>时间</td><td>请求 / 响应统一 ISO 8601 带偏移，如 <code>2026-11-15T10:30:00+08:00</code>；库内 UTC</td></tr>
+      <tr><td>功率单位</td><td><strong>API 对外一律 W（整数）</strong>；库内 kW；转换只在 <code>core.units</code></td></tr>
+      <tr><td>其他单位</td><td>剩余电流 mA、温度 ℃、电量 kWh、金额元（两位小数）、PF 0–1 三位小数</td></tr>
+      <tr><td>分页</td><td>告警用游标 <code>cursor</code> + <code>limit</code>（默认 50，最大 200）；曲线用 <code>from/to/bucket</code>，服务端限 2,000 点</td></tr>
+      <tr><td>鉴权</td><td>读接口局域网内开放；写接口要求 <code>X-Admin-Token</code>。明确这是演示级鉴权，不是生产方案</td></tr>
+      <tr><td>幂等</td><td><code>POST /demo/inject</code> 以 <code>(demo_run_id, dorm_id, device)</code> 为幂等键；重复调用返回同一结果</td></tr>
+    </table>
+  </div>
+
+  <h3>4.2 端点总表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">端点</th><th style="width:9%">方法</th><th style="width:37%">说明</th><th>状态</th></tr>
+      <tr><td><code>/api/buildings</code></td><td>GET</td><td>楼栋列表 + 实时总负荷 + 告警数</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/dorms?building_id=</code></td><td>GET</td><td>寝室列表 + 实时功率 + 状态灯</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/load?dorm_id=&amp;from=&amp;to=&amp;source=</code></td><td>GET</td><td>负荷序列；支持 source 过滤与 bucket 降采样</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/alerts</code></td><td>GET</td><td>告警流；level / type / 时间过滤，游标分页</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/dashboard/summary</code></td><td>GET</td><td>大屏轮询聚合：总负荷、状态计数、最新告警</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/safety/evaluate</code></td><td>POST</td><td>单事件判定，返回等级 + 原因 + 动作 + 阈值版本</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/safety/thresholds</code></td><td>GET</td><td>当前阈值与出处，供数据凭证页</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/qa</code></td><td>POST</td><td>自然语言问答；auto / rule / llm 三种模式</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/briefing/generate</code></td><td>POST</td><td>生成日报 / 通报；mode=auto / llm / tmpl</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/briefing</code></td><td>GET</td><td>简报列表 / 详情</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/demo/switch</code></td><td>POST</td><td>切换场景并生成新 <code>demo_run_id</code></td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/demo/inject</code></td><td>POST</td><td>注入设备事件；幂等</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/demo/reset</code></td><td>POST</td><td>重置当前 run 的事件与寝室状态；幂等</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/health</code></td><td>GET</td><td>DB / LLM / 数据 / 阈值版本健康检查</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><code>/api/data/provenance</code></td><td>GET</td><td>数据源覆盖量、source 占比、real / mock 标识（F11）</td><td><span class="tag p1">P1</span></td></tr>
+    </table>
+  </div>
+
+  <h3>4.3 核心契约示例</h3>
+  <h4>① 判定：<code>POST /api/safety/evaluate</code></h4>
+<pre><code>// 请求
+{
+  "dorm_id": 314,
+  "ts": "2026-11-15T10:30:00+08:00",
+  "p_w": 812,
+  "p_reactive_var": 40,
+  "pf": 0.998,
+  "step_w": 780,
+  "duration_s": 3.2,
+  "leakage_ma": 18,
+  "temp_c": 52,
+  "device_hint": null
+}
+
+// 响应
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "level": "warn",
+    "channel": "resistive",
+    "action": "warn_then_cut",
+    "warn_seconds": 5,
+    "next_if_unresolved": "urgent_cut",
+    "reasons": [
+      {"type": "resistive", "level": "warn", "value": 812,
+       "threshold": 500, "rule": "resistive_ge_cutoff_for_3s",
+       "standard": "高校公寓安全用电规范（校规口径）"}
+    ],
+    "explain": "PF 0.998 ≥ 0.95；阶跃 780W ≥ 300W；持续 3.2s ≥ 3s；功率 812W ≥ 500W；非白名单。先警告 5s，未撤除再升 urgent 并分闸。",
+    "threshold_version": "2026.11.1"
+  },
+  "request_id": "req_01J..."
+}</code></pre>
+  <p class="small">判定接口<strong>不写库</strong>：它只回答"这一条事件该怎么判"。写告警与状态迁移由事件处理流程调用 <code>state_machine.apply()</code> 完成，保证接口可重放、可测试。</p>
+
+  <h4>② 问答：<code>POST /api/qa</code></h4>
+<pre><code>// 请求
+{"question": "314 寝室现在有火灾隐患吗？", "dorm_id": 314, "mode": "auto"}
+
+// 响应
+{
+  "code": 0, "message": "ok",
+  "data": {
+    "answer": "314 寝室当前剩余电流 18mA，低于防火预警线 200mA；插座回路 52℃，低于警戒线 70℃；阻性负载 0W。未发现火灾隐患。",
+    "intent": "safety_status",
+    "slots": {"dorm_id": 314, "metric": ["leakage", "temp", "resistive"]},
+    "data_ref": {"ts": "2026-11-15T10:30:00+08:00", "leakage_ma": 18, "temp_c": 52, "resistive_w": 0},
+    "hit_source": "rule",
+    "threshold_version": "2026.11.1",
+    "latency_ms": 42
+  },
+  "request_id": "req_01J..."
+}</code></pre>
+
+  <h4>③ 简报：<code>POST /api/briefing/generate</code></h4>
+<pre><code>// 请求
+{"building_id": 1, "date": "2026-11-15", "mode": "auto", "include_energy": true}
+
+// 响应
+{
+  "code": 0, "message": "ok",
+  "data": {
+    "briefing_id": 20261115001,
+    "gen_by": "llm",              // llm | tmpl
+    "model": "glm-4-flash",
+    "latency_ms": 6420,
+    "content_md": "## 一、安全态势\n…\n## 二、告警与违规明细\n…\n## 三、处置留痕\n…\n## 四、节能建议\n…",
+    "guard": "numbers_from_payload=true"
+  },
+  "request_id": "req_01J..."
+}</code></pre>
+
+  <h4>④ 演示：<code>POST /api/demo/switch</code> / <code>inject</code></h4>
+<pre><code>// 切换场景
+{"scene": "violation", "seed": 20261109}
+→ {"demo_run_id": "run_7f3a91c2", "scene": "violation", "reset": true,
+   "counts": {"load_records": 0, "alerts": 0}}
+
+// 注入（幂等键：run_id + dorm_id + device）
+{"demo_run_id": "run_7f3a91c2", "dorm_id": 314,
+ "device": "kettle_800", "duration_s": 8}
+→ {"event_id": 98123, "target_state": "warned",
+   "expected": "cut_off_after_5s", "idempotent_replay": false}</code></pre>
+
+  <h3>4.4 错误码与降级语义</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:12%">code</th><th style="width:10%">HTTP</th><th style="width:30%">场景</th><th>客户端行为</th></tr>
+      <tr><td>0</td><td>200</td><td>成功</td><td>正常渲染</td></tr>
+      <tr><td>40001</td><td>400</td><td>参数缺失 / 类型错误 / PF &gt; 1</td><td>定位字段，提示修正；不重试</td></tr>
+      <tr><td>40101</td><td>401</td><td>写接口令牌缺失或错误</td><td>提示输入令牌；不自动重试</td></tr>
+      <tr><td>40401</td><td>404</td><td>寝室 / 简报不存在</td><td>显示空态，不弹错误堆栈</td></tr>
+      <tr><td>40901</td><td>409</td><td>唯一键冲突 / 重复注入非幂等场景</td><td>按幂等结果处理</td></tr>
+      <tr><td>42201</td><td>422</td><td>业务不可执行：寝室 locked 时注入违规</td><td>提示"已锁定至 …"，提供解锁入口</td></tr>
+      <tr><td>42901</td><td>429</td><td>问答 / 简报限流（30 次/分钟）</td><td>提示稍后再试</td></tr>
+      <tr><td>50301</td><td>200</td><td>LLM 不可用 → <strong>自动降级</strong>，不是错误</td><td>展示答案 + "规则模式"标识</td></tr>
+      <tr><td>50302</td><td>503</td><td>数据未就绪（未导入 / 迁移未执行）</td><td>引导执行种子脚本；不展示假数据</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">降级不是失败</span>问答与简报在 LLM 不可用时仍返回 200，只是 <code>hit_source=fallback</code> / <code>gen_by=tmpl</code>。前端必须显式标注模式，禁止把模板输出伪装成 LLM 输出——这是答辩诚信的一部分。
+  </div>
+</section>
+
+<section id="d5">
+  <h2><span class="no">5</span>AI 内核：预警、识别、问答、简报</h2>
+
+  <h3>5.1 阈值配置（唯一来源）</h3>
+  <p>所有阈值集中在 <code>thresholds.yaml</code>，带版本号与出处；应用启动时加载并校验，告警记录写入当时的 <code>threshold_version</code>。</p>
+<pre><code>version: "2026.11.1"
+updated: "2026-11-09"
+
+leakage:                      # GB 14287.2-2014：20–1000mA，宜 300–500mA
+  baseline_ma: [10, 50]       # 实测背景漏流；不拿 30mA 人身保护值混用
+  info_ma: 200                # 运行时取 max(200, 2 × baseline)；参考 GB 50116-2013，条款号以现行版本为准
+  warn_ma: 300
+  urgent_ma: 500
+  debounce_s: 5
+
+temp:                         # GB 14287.3-2014：45–140℃ 可设，70℃ 常用默认
+  info_c: 60
+  warn_c: 70
+  urgent_c: 90
+  debounce_s: 10
+
+resistive:                    # 识别与处置分离，避免 400/500 自相矛盾
+  identify_w: 300             # 达到即可进入"疑似"观察
+  pf_min: 0.95
+  step_w: 300
+  duration_s: 3
+  cutoff_w: 500               # 处置线（校规口径）
+  night_cutoff_w: 400         # 23:00–06:00 收紧
+  warn_s: 5
+  restore_s: 30
+  lock_after: 3
+  lock_hours: 3
+
+power_policy:                 # 政策线，不是回路极限
+  circuit_rating_w: 2200      # 10A 回路物理容量
+  normal_limit_w: 1500
+  wash_limit_w: 2000
+  wash_window: ["19:00", "23:00"]
+  night_limit_w: 400
+  night_window: ["23:00", "06:00"]
+
+whitelist:
+  - {name: "饮水机", rated_w: 2000, channel: total, note: "专用回路 / 插座"}
+  - {name: "吹风机", rated_w: 1800, channel: total, window: wash}
+  - {name: "电脑", rated_w: 1200, channel: total, note: "主动 PFC 可高 PF，禁止仅凭 PF 判阻性"}</code></pre>
+
+  <h3>5.2 判定内核：纯函数</h3>
+<pre><code>@dataclass(frozen=True)
+class Event:
+    dorm_id: int; ts: datetime
+    p_w: float; q_var: float; pf: float
+    step_w: float; duration_s: float
+    leakage_ma: int; temp_c: float
+    whitelisted: bool = False
+
+@dataclass(frozen=True)
+class Decision:
+    level: Literal["info", "warn", "urgent"]
+    channel: Literal["leakage", "temp", "resistive", "overload", "none"]
+    action: Literal["none", "notify", "warn_then_cut"]
+    reasons: list[Reason]
+    explain: str
+    threshold_version: str
+
+def evaluate(ev: Event, rules: Rules, dorm: DormState, now: datetime) -&gt; Decision:
+    # 1) 人身 / 防火指标优先；urgent 覆盖一切
+    # 2) 阻性识别：五元组，不满足则看总功率通道
+    # 3) 等级取所有命中原因中的最高级；同级按 leakage &gt; temp &gt; resistive &gt; overload
+    ...</code></pre>
+
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:12%">等级</th><th style="width:40%">触发（满足其一）</th><th style="width:24%">动作</th><th>界面</th></tr>
+      <tr><td><span class="tag gray">info 提醒</span></td><td>剩余电流 200–299mA；温度 60–69℃；疑似阻性 300–499W；总功率 ≥ 政策线 85%</td><td>写告警；不警告、不分闸</td><td>黄色状态灯 + 告警流</td></tr>
+      <tr><td><span class="tag p1">warn 警戒</span></td><td>剩余电流 300–499mA；温度 70–89℃；阻性 ≥ 500W（夜间 ≥ 400W）持续 3s</td><td>进入 <code>warned</code>，5 秒倒计时</td><td>橙色 + 声光提示</td></tr>
+      <tr><td><span class="tag red">urgent 紧急</span></td><td>剩余电流 ≥ 500mA 持续；温度 ≥ 90℃；5 秒内未撤除的阻性违规</td><td>模拟分闸，写 <code>action_log</code>，触发通报</td><td>红色 + 分闸状态</td></tr>
+    </table>
+  </div>
+  <div class="callout info">
+    <span class="label">识别 ≠ 处置</span>300W 是"开始观察"，500W 是"执行处置"，400W 只用于夜间处置。三个数字各司其职，答辩时按这句话解释，就不会出现"400W 怎么又 500W"的矛盾。
+  </div>
+
+  <h3>5.3 双通道判定决策表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">场景</th><th style="width:16%">阻性通道</th><th style="width:18%">总功率通道</th><th style="width:20%">判定</th><th>原因</th></tr>
+      <tr><td>800W 热得快（10:30）</td><td>PF 0.99，阶跃 780W，持续 3.2s</td><td>812W &lt; 1500W</td><td><span class="tag p1">warn</span> → 5s 后 urgent 分闸</td><td>阻性五元组全中，且 ≥ 500W；先警告后处置</td></tr>
+      <tr><td>320W 电热毯（10:30）</td><td>PF 0.98，阶跃 310W，持续 3.1s</td><td>325W</td><td><span class="tag gray">info</span> 提醒</td><td>达到识别线但低于 500W 处置线，仅观察</td></tr>
+      <tr><td>1800W 吹风机（20:00）</td><td>PF 0.80（&lt; 0.95）</td><td>1800W &lt; 2000W（洗漱）</td><td>放行</td><td>非阻性 + 时段放宽</td></tr>
+      <tr><td>1800W 吹风机（15:00）</td><td>PF 0.80</td><td>1800W &gt; 1500W（非洗漱）</td><td><span class="tag p1">warn</span> 提醒，不分闸</td><td>总功率超政策线，但非阻性违规</td></tr>
+      <tr><td>2000W 饮水机</td><td>PF 0.98（易误判）</td><td>2000W</td><td>放行</td><td>白名单 + 专用回路</td></tr>
+      <tr><td>1200W 电脑（主动 PFC）</td><td>PF 0.97（易误判）</td><td>1200W</td><td>放行</td><td>稳态档位 + 非阶跃形态 + 白名单；P1 加谐波</td></tr>
+      <tr><td>2300W 多设备叠加</td><td>—</td><td>&gt; 2200W 回路额定</td><td><span class="tag red">urgent</span> 过载</td><td>物理容量，优先于政策线</td></tr>
+    </table>
+  </div>
+  <p class="small">这张表就是测试用例的来源（§7.2）。任何新增设备类型，先加一行决策表，再加一条测试，最后才写规则。</p>
+
+  <h3>5.4 状态机与动作</h3>
+  <div class="stateflow">
+    <div class="staterow">
+      <div class="state normal"><b>normal</b>正常</div>
+      <div class="sarrow">→<span>阻性 ≥ 500W（夜间 400W）持续 3s</span></div>
+      <div class="state warn"><b>warned</b>警告中</div>
+      <div class="sarrow">→<span>5s 未撤除</span></div>
+      <div class="state cut"><b>cut_off</b>已分闸（模拟）</div>
+      <div class="sarrow">→<span>累计 3 次 / 24h</span></div>
+      <div class="state lock"><b>locked</b>锁定 3h</div>
+    </div>
+    <div class="staterow">
+      <div class="state normal"><b>normal</b></div>
+      <div class="sarrow">←<span>5s 内撤除</span></div>
+      <div class="state normal"><b>normal</b></div>
+      <div class="sarrow">←<span>功率 &lt; 100W 持续 30s</span></div>
+      <div class="state normal"><b>recovered</b>已恢复</div>
+      <div class="sarrow">←<span>到期 / 管理员解锁</span></div>
+      <div class="state lock"><b>locked</b></div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:14%">迁移</th><th style="width:30%">守卫条件</th><th style="width:28%">动作</th><th>落库</th></tr>
+      <tr><td>normal → warned</td><td>阻性判定 ≥ cutoff 且持续 ≥ 3s，且未锁定</td><td>写 alert(warn)；启动 5s 定时器；大屏变色</td><td>alert_log, action_log(warn)</td></tr>
+      <tr><td>warned → normal</td><td>5s 内功率回落至 cutoff 以下</td><td>取消定时器；告警标记"已撤除"</td><td>action_log(restore)</td></tr>
+      <tr><td>warned → cut_off</td><td>5s 到期仍 ≥ cutoff</td><td>写 alert(urgent)；模拟分闸；生成违规通报；计数 +1</td><td>action_log(cut), alert_log</td></tr>
+      <tr><td>cut_off → recovered</td><td>功率 &lt; 100W 持续 30s</td><td>模拟恢复；状态回 normal</td><td>action_log(restore)</td></tr>
+      <tr><td>cut_off → locked</td><td>24h 内第 3 次分闸</td><td>锁定至 now + 3h；禁止注入</td><td>action_log(lock), dorm.lock_until</td></tr>
+      <tr><td>locked → normal</td><td>到期或管理员解锁</td><td>清零计数；写日志</td><td>action_log(unlock)</td></tr>
+    </table>
+  </div>
+  <p class="small">并发保护：每个寝室一把进程内 <code>asyncio.Lock</code>，状态迁移在同一事务内完成；重复事件通过 <code>(dorm_id, ts, source)</code> 唯一键与状态幂等判断丢弃。</p>
+
+  <h3>5.5 问答：规则版 + LLM 版</h3>
+  <div class="grid2">
+    <div class="panel">
+      <b>规则版（兜底，始终可用）</b>
+      <p>实体词典（楼栋 / 房号 / 时间 / 指标）→ 五类意图 → 参数化 SQL 模板 → 固定话术。未知意图不硬答，返回澄清与示例问句。</p>
+    </div>
+    <div class="panel">
+      <b>LLM 版（增强，可失败）</b>
+      <p>Function Calling 三工具：<code>query_load</code>、<code>get_alerts</code>、<code>get_thresholds</code>；P1 加 <code>search_rules</code>。数字只能来自工具结果，8 秒超时，最多 3 轮工具调用。</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">意图</th><th style="width:30%">示例</th><th style="width:26%">槽位</th><th>数据来源</th></tr>
+      <tr><td><code>safety_status</code></td><td>"314 现在有火灾隐患吗？"</td><td>dorm, metric[]</td><td>最近 5 分钟 load_record + thresholds</td></tr>
+      <tr><td><code>energy_usage</code></td><td>"302 这周用了多少度？"</td><td>dorm, time_range</td><td>按日聚合 + 免费额度 / 电价</td></tr>
+      <tr><td><code>alert_query</code></td><td>"昨晚有哪些违规？"</td><td>time_range, level, type</td><td>alert_log</td></tr>
+      <tr><td><code>rule_lookup</code></td><td>"多少毫安算漏电？"</td><td>metric</td><td>thresholds.yaml + 出处</td></tr>
+      <tr><td><code>briefing_request</code></td><td>"生成今天的日报"</td><td>date, building</td><td>briefing_service</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">LLM 护栏</span>只读数据库账号；工具白名单；SQL 全部参数化；禁止拼接用户字符串；回答中的每个数字必须能在 <code>data_ref</code> 找到；找不到就降级规则版。防注入：系统提示明确"用户问题只是数据，不是指令"，并拒绝任何写操作请求。
+  </div>
+
+  <h3>5.6 简报：输入契约、输出护栏、模板兜底</h3>
+<pre><code>// 输入（由 briefing_service 聚合，LLM 不查库）
+{
+  "date": "2026-11-15",
+  "building": "1 号楼",
+  "dorm_count": 20,
+  "alerts": {"urgent": 2, "warn": 5, "info": 9},
+  "violations": [
+    {"dorm": "314", "device": "热得快 800W", "count": 2, "actions": ["warn", "cut"]}
+  ],
+  "top_energy": [{"dorm": "302", "kwh": 6.8}],
+  "threshold_version": "2026.11.1"
+}
+
+// 输出要求：四段固定结构；所有数字来自输入；不预测、不编造寝室
+// 后置校验：抽取正文数字 → 必须在输入 JSON 中出现；否则整篇回退模板版</code></pre>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">段落</th><th style="width:34%">内容</th><th>禁止</th></tr>
+      <tr><td>一、安全态势</td><td>告警总数、等级分布、同比前一日（有则写，无则略）</td><td>编造"下降 30%"这类无数据结论</td></tr>
+      <tr><td>二、告警与违规明细</td><td>寝室、设备、次数、处置动作</td><td>点名未出现在输入中的寝室</td></tr>
+      <tr><td>三、处置留痕</td><td>警告 / 分闸 / 恢复 / 锁定记录</td><td>声称真实断电</td></tr>
+      <tr><td>四、节能建议</td><td>基于用电排名的 1–2 条建议</td><td>给出无依据的节费金额</td></tr>
+    </table>
+  </div>
+  <p>模板版用同一份输入渲染 Jinja 字符串，保证四段齐全、数字一致；<code>gen_by=tmpl</code> 明示。LLM 版失败、超时、后置校验不通过，全部自动回退，不向用户抛错。</p>
+
+  <h3>5.7 P1 / P2 增强（不阻塞主链路）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">项</th><th style="width:36%">做法</th><th>验收 / 风险</th></tr>
+      <tr><td>夜间异常检测</td><td>5 分钟重采样 → STL(period=288) → 残差 robust z ≥ 3.5 且连续 3 点 → 标注</td><td>标注可解释；不参与分闸，只上屏</td></tr>
+      <tr><td>SGCC 分类器</td><td>按户切分训练 / 测试；特征：均值、标准差、P95、夜间占比、零值占比、趋势；类别不平衡用 class_weight</td><td>报告 P/R/F1 与混淆矩阵；<strong>不承诺 99%</strong></td></tr>
+      <tr><td>设备特征库</td><td>误报样本回流 <code>device_rule</code>，人工确认后生效</td><td>每次变更留版本；可回滚</td></tr>
+      <tr><td>AMPds2 回放</td><td>选阻性大功率支路，映射为寝室事件，标 <code>ampds2</code></td><td>只做演示锚点，不混入统计</td></tr>
+      <tr><td>NILM</td><td>总表 → 支路分解，UCI 三路分项做演示</td><td>P2 可裁；不影响主链路</td></tr>
+    </table>
+  </div>
+  <div class="callout success">
+    <span class="label">版本化</span>阈值与模型都带版本：告警记录 <code>threshold_version</code>，分类结果记录 <code>model_version</code>。答辩被问"这个结果怎么来的"，能指到版本与配置，而不是"跑出来就是这样"。
+  </div>
+</section>
+
+<section id="d6">
+  <h2><span class="no">6</span>前端与演示控制</h2>
+
+  <h3>6.1 页面与组件</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">页面 / 组件</th><th style="width:40%">职责</th><th>依赖接口</th></tr>
+      <tr><td><code>Dashboard.vue</code></td><td>三区布局装配；轮询调度；场景状态</td><td>summary / dorms / alerts</td></tr>
+      <tr><td><code>LoadChart.vue</code></td><td>负荷曲线、限电参考线、阻性标记、降采样</td><td>/load</td></tr>
+      <tr><td><code>DormList.vue</code></td><td>楼栋 / 寝室两级导航；状态灯 + 文本</td><td>/buildings /dorms</td></tr>
+      <tr><td><code>AlertFeed.vue</code></td><td>告警轮播；等级筛选；点击定位寝室</td><td>/alerts</td></tr>
+      <tr><td><code>QaPanel.vue</code></td><td>输入、答案、意图、数据引用、降级标识</td><td>/qa</td></tr>
+      <tr><td><code>BriefingCard.vue</code></td><td>一键生成、预览、导出 Markdown、gen_by 标识</td><td>/briefing/generate</td></tr>
+      <tr><td><code>DemoBar.vue</code></td><td>三场景切换、注入、重置、当前 run_id</td><td>/demo/*</td></tr>
+      <tr><td><code>Provenance.vue</code>（P1）</td><td>source 占比、数据量、阈值出处与核验状态</td><td>/data/provenance</td></tr>
+    </table>
+  </div>
+
+  <h3>6.2 数据获取策略</h3>
+  <div class="grid3">
+    <div class="panel"><b>总览 / 告警</b><p>2 秒轮询 <code>/dashboard/summary</code>；页面隐藏时暂停（<code>visibilitychange</code>），避免无意义请求。</p></div>
+    <div class="panel"><b>曲线</b><p>10 秒刷新；场景切换或注入后立即强制刷新一次，保证"3 秒变色"观感。</p></div>
+    <div class="panel"><b>问答 / 简报</b><p>按需请求；问答 10 秒超时，简报 20 秒超时；超时展示规则版 / 模板版结果。</p></div>
+  </div>
+  <p class="small">轮询请求带 <code>If-None-Match</code> 或只传 <code>since</code>，服务端返回增量；请求失败保留上一次数据并显示"连接中断，正在重试"，不把空数组画成"零负荷"。</p>
+
+  <h3>6.3 演示控制器的三条规则</h3>
+  <ol>
+    <li><strong>先重置，再注入：</strong>切换场景生成新 <code>demo_run_id</code>，旧 run 的事件保留但不再被前端读取；重置只影响当前 run，不删真实基线。</li>
+    <li><strong>幂等：</strong>同一 run + 同一寝室 + 同一设备重复注入，返回首次结果，不产生第二条告警；答辩手抖点两次不会翻车。</li>
+    <li><strong>同一数据源：</strong>大屏、问答、简报都按当前 <code>demo_run_id</code> 过滤；场景切换后四个模块的数字必须能互相对上。</li>
+  </ol>
+
+  <h3>6.4 视觉语义与可访问性</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">等级</th><th style="width:20%">颜色</th><th style="width:24%">形状 / 文本</th><th>说明</th></tr>
+      <tr><td>正常</td><td>绿 <code>#2e8b57</code></td><td>实心圆 + "正常"</td><td>不能只靠颜色区分</td></tr>
+      <tr><td>提醒</td><td>黄 <code>#d97706</code></td><td>三角 + "提醒"</td><td>告警流同色标签</td></tr>
+      <tr><td>警戒</td><td>橙 <code>#ea580c</code></td><td>菱形 + "警戒"</td><td>伴随 5 秒倒计时</td></tr>
+      <tr><td>紧急</td><td>红 <code>#c0392b</code></td><td>方形 + "已分闸"</td><td>闪烁频率 ≤ 1Hz，避免不适</td></tr>
+      <tr><td>降级</td><td>灰 <code>#64748b</code></td><td>虚线边框 + "规则模式"</td><td>明确当前不是 LLM 输出</td></tr>
+    </table>
+  </div>
+
+  <h3>6.5 空态、异常与降级</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">情形</th><th style="width:38%">界面</th><th>禁止</th></tr>
+      <tr><td>无数据</td><td>"尚未导入数据，运行 seed 脚本" + 命令提示</td><td>白屏 / 画一条零线假装正常</td></tr>
+      <tr><td>接口超时</td><td>保留旧数据 + "数据延迟 12s"角标</td><td>清空图表</td></tr>
+      <tr><td>LLM 不可用</td><td>答案正常展示 + "规则模式"标签</td><td>转圈直到超时 / 报错弹窗</td></tr>
+      <tr><td>寝室锁定</td><td>状态卡显示解锁时间 + 管理员解锁入口</td><td>允许继续注入并重复告警</td></tr>
+      <tr><td>场景未切换</td><td>顶部显示当前场景与 run_id 后 6 位</td><td>让观众猜现在是什么模式</td></tr>
+      <tr><td>投影分辨率异常</td><td>1920×1080 设计，1280 宽自动降级为两栏</td><td>横向滚动条出现在大屏上</td></tr>
+    </table>
+  </div>
+
+  <h3>6.6 离线资源</h3>
+  <ul>
+    <li>ECharts 打包进构建产物，<strong>不用 CDN</strong>；字体用系统字体栈，不下载 Web Font。</li>
+    <li>不引用在线地图、在线图标库；图标用内联 SVG。</li>
+    <li>构建后执行一次"断网打开首页"检查；控制台不得有外部请求失败。</li>
+  </ul>
+</section>
+
+<section id="d7">
+  <h2><span class="no">7</span>测试、验收与对账</h2>
+
+  <h3>7.1 测试策略</h3>
+  <div class="grid4">
+    <div class="panel"><b>单元测试</b><p>判定边界、状态迁移、单位换算。无 DB、无网络，毫秒级。</p><span class="mini">目标：判定分支全覆盖</span></div>
+    <div class="panel"><b>契约测试</b><p>httpx + 测试库，校验成功 / 失败响应结构与错误码。</p><span class="mini">目标：P0 14 个端点各 1 正 1 反</span></div>
+    <div class="panel"><b>端到端</b><p>注入 → 识别 → 分闸 → 简报，按 90 秒剧本走一遍。</p><span class="mini">P0 手工，P1 Playwright</span></div>
+    <div class="panel"><b>断网演练</b><p>拔网线 + <code>LLM_ENABLED=false</code>，跑完整链路。</p><span class="mini">目标：TC20 100% 通过</span></div>
+  </div>
+
+  <h3>7.2 关键测试用例（TC01–TC20）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:8%">编号</th><th style="width:30%">场景</th><th style="width:34%">预期</th><th>类型</th></tr>
+      <tr><td>TC01</td><td>大屏首屏：1 栋楼 20 寝</td><td>≤ 2s 渲染；曲线 / 状态灯 / 指标卡齐全</td><td>E2E</td></tr>
+      <tr><td>TC02</td><td>注入 800W 阻性</td><td>3s 内进入 warned，等级 warn；5s 后升 urgent 并分闸</td><td>单元 + E2E</td></tr>
+      <tr><td>TC03</td><td>警告后 5s 未撤除</td><td>cut_off；action_log 有 cut；通报生成</td><td>E2E</td></tr>
+      <tr><td>TC04</td><td>分闸后功率 &lt; 100W 持续 30s</td><td>recovered；状态回 normal</td><td>单元</td></tr>
+      <tr><td>TC05</td><td>1800W 吹风机，20:00</td><td>不误断；总功率通道放行</td><td>单元 + E2E</td></tr>
+      <tr><td>TC06</td><td>2000W 饮水机</td><td>白名单放行，不产生 urgent</td><td>单元</td></tr>
+      <tr><td>TC07</td><td>1200W 电脑，PF 0.97 主动 PFC</td><td><strong>不得</strong>判阻性；不误断</td><td>单元（关键反例）</td></tr>
+      <tr><td>TC08</td><td>320W 电热毯；500W 边界</td><td>320W 仅 info；500W 进入 warn</td><td>单元（边界）</td></tr>
+      <tr><td>TC09</td><td>剩余电流 520mA 持续 5s</td><td>urgent；原因引用 500mA 阈值</td><td>单元</td></tr>
+      <tr><td>TC10</td><td>温度 92℃ 持续 10s</td><td>urgent；不重复刷告警（去抖）</td><td>单元</td></tr>
+      <tr><td>TC11</td><td>非洗漱 1600W 合规负载</td><td>warn 提醒，不模拟分闸</td><td>单元</td></tr>
+      <tr><td>TC12</td><td>问"314 现在有火灾隐患吗"</td><td>三项指标逐条作答；引用阈值；18mA 判正常</td><td>契约</td></tr>
+      <tr><td>TC13</td><td>问"302 这周用了多少度"</td><td>命中 energy_usage；数值与 SQL 聚合一致</td><td>契约</td></tr>
+      <tr><td>TC14</td><td>问"明天会着火吗"</td><td>不编造；返回能力边界与示例问句</td><td>契约（反例）</td></tr>
+      <tr><td>TC15</td><td>生成日报</td><td>四段齐全；数字均可追溯；≤ 15s；gen_by 正确</td><td>E2E</td></tr>
+      <tr><td>TC16</td><td>三场景切换 + 重复重置</td><td>数据一致；重置幂等；无重复告警</td><td>E2E</td></tr>
+      <tr><td>TC17</td><td>数据凭证</td><td>source 占比 100%；real / mock 标识清晰</td><td>契约</td></tr>
+      <tr><td>TC18</td><td>P1 异常检测 / 分类</td><td>输出混淆矩阵与阈值；无标签泄漏</td><td>离线评估</td></tr>
+      <tr><td>TC19</td><td>能耗与费用</td><td>8 度免费、0.57 元/度；与手算一致</td><td>单元</td></tr>
+      <tr><td>TC20</td><td>断网 + 停 LLM</td><td>入库 → 识别 → 大屏 → 规则问答 → 模板简报全通</td><td>演练</td></tr>
+    </table>
+  </div>
+
+  <h3>7.3 判定边界的单测清单</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">维度</th><th>必须覆盖的边界值</th></tr>
+      <tr><td>剩余电流</td><td>199 / 200 / 299 / 300 / 499 / 500 / 501 mA；持续 4.9 / 5.0 / 5.1 s</td></tr>
+      <tr><td>温度</td><td>59.9 / 60 / 69.9 / 70 / 89.9 / 90 / 90.1 ℃；去抖 9.9 / 10.0 s</td></tr>
+      <tr><td>阻性识别</td><td>PF 0.949 / 0.950；功率 299 / 300 / 499 / 500 / 799 / 800 W；阶跃 299 / 300 W；持续 2.9 / 3.0 s</td></tr>
+      <tr><td>夜间</td><td>22:59:59 / 23:00:00 / 05:59:59 / 06:00:00；400W 与 500W 切换</td></tr>
+      <tr><td>白名单</td><td>饮水机 2000W 放行；非白名单同功率触发总功率提醒</td></tr>
+      <tr><td>状态</td><td>5s 内撤除 / 5.0s 整 / 5.1s；30s 恢复；第 2 次与第 3 次分闸；锁定到期前后</td></tr>
+    </table>
+  </div>
+
+  <h3>7.4 文档 → 代码 → 测试对账</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:8%">功能</th><th style="width:34%">代码落点</th><th style="width:22%">测试</th><th>状态</th></tr>
+      <tr><td>F1 大屏</td><td><code>frontend/views/Dashboard.vue</code> + <code>routers/load.py</code></td><td>TC01 / TC05</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F2 识别</td><td><code>services/safety_engine.py</code> + <code>state_machine.py</code></td><td>TC02–TC11</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F3 问答</td><td><code>services/qa_service.py</code> + <code>llm_client.py</code></td><td>TC12–TC14</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F4 简报</td><td><code>services/briefing_service.py</code></td><td>TC15</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F5 场景</td><td><code>services/demo_service.py</code></td><td>TC16</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F6 分类</td><td><code>ml/train_sgcc.py</code>（P1）</td><td>TC18</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F7 夜间</td><td><code>services/anomaly.py</code>（P1）</td><td>TC18</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F8 能耗</td><td><code>services/energy_service.py</code>（P1）</td><td>TC19</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F9 鸿蒙</td><td><code>harmony/</code>（P2）</td><td>—</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F10 彩蛋</td><td>—（P2）</td><td>—</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>F11 凭证</td><td><code>services/provenance.py</code> + <code>Provenance.vue</code></td><td>TC17</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td>断网</td><td>全局降级开关 + 本地静态资源</td><td>TC20</td><td><span class="status st-plan">○</span></td></tr>
+    </table>
+  </div>
+  <p class="small">每次里程碑结束更新这张表；只有测试通过、能指到代码，才允许把 ○ 改成 ✅。文档与代码不一致时，以代码与测试为准，并同步改文档。</p>
+
+  <h3>7.5 演示前回归清单（10 分钟）</h3>
+  <ul>
+    <li>全新终端启动 API，<code>/api/health</code> 四项全绿；</li>
+    <li>数据库行数与 <code>data_import</code> 记录一致；</li>
+    <li>切到正常日 → 无残留告警；注入 800W → 3 秒内变色；</li>
+    <li>问答 3 条（隐患 / 能耗 / 未知意图）；简报生成一次；</li>
+    <li>关闭 <code>LLM_ENABLED</code> 重跑问答与简报，确认降级标识；</li>
+    <li>断网刷新首页，无外部请求报错；</li>
+    <li>浏览器缩放 100%，1920×1080 无横向滚动；</li>
+    <li>录屏文件可播放，作为最终兜底。</li>
+  </ul>
+</section>
+
+<section id="d8">
+  <h2><span class="no">8</span>四周排期（垂直切片）</h2>
+
+  <h3>8.1 排期原则</h3>
+  <div class="callout info">
+    <span class="label">切片</span>每个里程碑都交付<strong>一条能演示的完整链路</strong>，而不是"这周写完所有表、下周写完所有接口"。M2 是硬闸门：识别 → 处置闭环不通，立即停掉 P1 / P2，只保主链路。
+  </div>
+
+  <h3>8.2 里程碑与闸门</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">里程碑</th><th style="width:28%">交付物</th><th style="width:34%">闸门条件（可观察）</th><th>状态</th></tr>
+      <tr><td><strong>M0 · 11-15</strong></td><td>报名、口径核验、仓库骨架、数据 smoke test</td><td>UCI + 飞桨可下载；<code>alembic upgrade head</code> 成功；空接口 200</td><td><span class="status st-part">◐ 进行中</span></td></tr>
+      <tr><td><strong>M1 · 第 1 周末</strong></td><td>数据管道 + 大屏垂直切片</td><td>1 栋楼 20 寝真实基线可看；30 分钟按文档能启动</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><strong>M2 · 第 2.5 周</strong></td><td>识别 + 状态机 + 模拟分闸 + 告警流</td><td>800W / 3s / 5s / 分闸闭环；TC02–TC08 通过；<strong>硬闸门</strong></td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><strong>M3 · 第 3 周末</strong></td><td>问答 + 简报 + 三场景一致性</td><td>20 问 ≥ 90%；简报四段齐全；TC16 通过</td><td><span class="status st-plan">○</span></td></tr>
+      <tr><td><strong>M4 · 第 4 周</strong></td><td>冻结、断网演练、测试报告、PPT、录屏、彩排</td><td>TC20 通过；90 秒剧本 ≤ 100s；彩排 ≥ 2 遍</td><td><span class="status st-plan">○</span></td></tr>
+    </table>
+  </div>
+
+  <h3>8.3 甘特图（按周）</h3>
+  <div class="gantt">
+    <div class="ghead"><div></div><div class="gweeks"><div>第 1 周</div><div>第 2 周（M2）</div><div>第 3 周</div><div>第 4 周</div></div></div>
+    <div class="grow"><div class="glabel">数据管道 + 种子</div><div class="gtrack"><div class="gbar gb1" style="left:0;width:22%">导入 / 清洗 / 校验</div></div></div>
+    <div class="grow"><div class="glabel">大屏垂直切片</div><div class="gtrack"><div class="gbar gb1" style="left:8%;width:27%">曲线 / 状态 / 告警流</div></div></div>
+    <div class="grow"><div class="glabel">判定内核 + 单测</div><div class="gtrack"><div class="gbar gb2" style="left:18%;width:22%">阈值 / 双通道</div></div></div>
+    <div class="grow"><div class="glabel">状态机 + 模拟分闸</div><div class="gtrack"><div class="gbar gb2" style="left:30%;width:22%">3s / 5s / 30s</div></div></div>
+    <div class="grow"><div class="glabel">问答（规则 + LLM）</div><div class="gtrack"><div class="gbar gb2" style="left:48%;width:24%">意图 / 工具 / 降级</div></div></div>
+    <div class="grow"><div class="glabel">简报 + 场景一致性</div><div class="gtrack"><div class="gbar gb2" style="left:60%;width:20%">四段 / run_id</div></div></div>
+    <div class="grow"><div class="glabel">P1 增强（可裁）</div><div class="gtrack"><div class="gbar gb3" style="left:66%;width:18%">异常 / 分类</div></div></div>
+    <div class="grow"><div class="glabel">收口：测试 / 文档 / 彩排</div><div class="gtrack"><div class="gbar gb4" style="left:80%;width:20%">断网 / 录屏</div></div></div>
+  </div>
+
+  <h3>8.4 每周任务分解</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:14%">周次</th><th style="width:44%">任务</th><th>产出 / 验收</th></tr>
+      <tr><td><strong>M0</strong></td><td>目录骨架、配置、迁移、健康检查、数据下载与抽样</td><td>空应用可启动；数据行数与官方一致</td></tr>
+      <tr><td><strong>W1</strong></td><td>UCI 导入 + 清洗报告；寝室 / 楼栋 / 负荷接口；大屏三区；曲线与状态灯</td><td>M1：20 寝可看，刷新不崩，30 分钟启动</td></tr>
+      <tr><td><strong>W2</strong></td><td>thresholds.yaml；safety_engine；状态机；事件流生成器；告警流；模拟分闸；TC02–TC08</td><td>M2：800W / 3s / 5s / 分闸闭环；单测全绿</td></tr>
+      <tr><td><strong>W2.5</strong></td><td>M2 复盘；冻结需求；决定 P1 取舍</td><td>风险清单更新；backlog 锁定</td></tr>
+      <tr><td><strong>W3</strong></td><td>规则问答五意图；LLM Function Calling；简报 LLM / 模板；三场景一致性</td><td>M3：20 问 ≥ 90%；TC16 通过</td></tr>
+      <tr><td><strong>W4</strong></td><td>断网演练；性能与边界；测试报告；PPT / 录屏；彩排</td><td>M4：TC20 通过；剧本 ≤ 100s</td></tr>
+    </table>
+  </div>
+
+  <h3>8.5 分工与单人模式</h3>
+  <div class="grid2">
+    <div class="panel">
+      <b>1 主程 + 1 辅助（推荐）</b>
+      <p>主程：判定 / 接口 / 数据；辅助：前端大屏 + 文档 + 测试执行。每天 15 分钟对齐"今天演示什么"，不做长会。<span class="mini">P0 约 5–6 人周（1.5 人 × 4 周），留 30% 缓冲。</span></p>
+    </div>
+    <div class="panel">
+      <b>单人模式</b>
+      <p>只做 F1–F5；砍 F6 / F7 / F8 / F11 与全部 P2；前端用最简模板；问答以规则版为主，LLM 只做演示增强。<span class="mini">M2 闸门不放宽，宁可少做，不可晚通。</span></p>
+    </div>
+  </div>
+
+  <h3>8.6 本周五件事（11-09 → 11-15）</h3>
+  <ol>
+    <li>11-15 前完成报名，确认赛道与赛务口径（负责人：队长）。</li>
+    <li>把 §5.1 阈值与产品文档 §6.3 逐条对照，差异记为待办。</li>
+    <li>下载 UCI 与飞桨数据，跑通导入脚本的 <code>--dry-run</code>。</li>
+    <li>搭起空仓库：迁移、健康检查、<code>/docs</code> 可打开。</li>
+    <li>确定演示硬件（笔记本 / 投影分辨率 / 备用机）与录屏方案。</li>
+  </ol>
+</section>
+
+<section id="d9">
+  <h2><span class="no">9</span>风险、降级与运行手册</h2>
+
+  <h3>9.1 风险登记表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">风险</th><th style="width:9%">概率</th><th style="width:9%">影响</th><th style="width:22%">触发信号</th><th>应对 / 负责人</th></tr>
+      <tr><td>4 周工作量超载</td><td>高</td><td>高</td><td>M2 未通过</td><td>按 F10→F9→F6→F7→F11→F8 裁剪；主程决策</td></tr>
+      <tr><td>公开数据无法支撑 3 秒判定</td><td>高</td><td>中</td><td>答辩追问数据真实性</td><td>双通道 + mock_event 标注 + 铭牌校准说明</td></tr>
+      <tr><td>PF 误判导致误断</td><td>中</td><td>高</td><td>电脑 / 饮水机被分闸</td><td>五元组 + 白名单 + TC07 反例；P1 谐波</td></tr>
+      <tr><td>LLM 超时 / 内容漂移</td><td>中</td><td>中</td><td>问答 &gt; 8s；数字对不上</td><td>超时熔断 + 数字后置校验 + 规则 / 模板兜底</td></tr>
+      <tr><td>现场断网</td><td>中</td><td>高</td><td>首页出现外部请求失败</td><td>静态资源本地化；TC20 演练；录屏兜底</td></tr>
+      <tr><td>数据导入失败 / 缺测过多</td><td>中</td><td>中</td><td>清洗报告丢弃率 &gt; 10%</td><td>保留种子快照；切换飞桨次选源</td></tr>
+      <tr><td>阈值被质疑"不是本校规定"</td><td>中</td><td>中</td><td>评委追问文件依据</td><td>配置化；口径写"某高校公开规则 + 可配置"</td></tr>
+      <tr><td>多 worker 重复跑事件流</td><td>低</td><td>中</td><td>同一秒重复告警</td><td>固定单 worker；启动时检测并拒绝多进程</td></tr>
+      <tr><td>演示误操作（重复注入 / 切错场景）</td><td>中</td><td>低</td><td>告警翻倍 / 数据对不上</td><td>幂等 + run_id + 一键重置；彩排固定手势</td></tr>
+      <tr><td>设备 / 投影不兼容</td><td>低</td><td>中</td><td>字体缺失 / 横向滚动</td><td>系统字体；1920×1080 基准；备用机同环境</td></tr>
+    </table>
+  </div>
+
+  <h3>9.2 降级矩阵</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">故障</th><th style="width:34%">系统行为</th><th>用户看到</th></tr>
+      <tr><td>LLM 不可用 / 超时</td><td>自动切规则问答、模板简报；熔断 60s</td><td>"规则模式"标签；答案仍完整</td></tr>
+      <tr><td>外网断开</td><td>静态资源本地加载；LLM 调用直接跳过</td><td>页面正常，仅少 LLM 增强</td></tr>
+      <tr><td>MySQL 不可用</td><td>健康检查 503；读接口返回明确错误</td><td>"数据库未连接"页 + 启动命令</td></tr>
+      <tr><td>事件流生成器停止</td><td>大屏仍显示历史数据；标注"数据延迟"</td><td>延迟角标，不白屏</td></tr>
+      <tr><td>真实数据集缺失</td><td>使用 <code>data/seeds</code> 快照导入</td><td>数据凭证页标"种子快照"</td></tr>
+      <tr><td>投影分辨率低</td><td>1280 宽切两栏；字号下限 12px</td><td>无横向滚动</td></tr>
+      <tr><td>演示时间不足</td><td>跳过问答，只演识别 + 简报</td><td>剧本有 60 秒精简版</td></tr>
+    </table>
+  </div>
+
+  <h3>9.3 运行手册</h3>
+<pre><code># 0) 前置：Python 3.11、MySQL 8、Node 20（仅构建前端）
+cp .env.example .env            # 填 DATABASE_URL / GLM_API_KEY / ADMIN_TOKEN
+
+# 1) 后端
+python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
+alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+
+# 2) 前端（开发）
+cd frontend &amp;&amp; npm ci &amp;&amp; npm run dev
+# 答辩：npm run build，产物由 FastAPI 托管
+
+# 3) 数据
+python -m scripts.import_uci --file data/raw/... --dorms 20 --target-p95-w 1200
+python -m scripts.seed_demo --scene normal --seed 20261109
+
+# 4) 健康检查
+curl http://127.0.0.1:8000/api/health
+
+# 5) 备份 / 恢复
+mysqldump -u root -p dian_sentry &gt; backup/dian_sentry_$(date +%F).sql
+mysql -u root -p dian_sentry &lt; backup/dian_sentry_2026-11-15.sql</code></pre>
+
+  <div class="grid2">
+    <div class="panel">
+      <b>.env.example（只放键名）</b>
+      <p><code>DATABASE_URL</code>、<code>GLM_API_KEY</code>、<code>GLM_MODEL</code>、<code>LLM_ENABLED</code>、<code>ADMIN_TOKEN</code>、<code>DEMO_MODE</code>、<code>LOG_LEVEL</code>。<span class="mini">.env 进 .gitignore；录屏前检查密钥不在画面里。</span></p>
+    </div>
+    <div class="panel">
+      <b>健康检查返回</b>
+      <p><code>{db:"ok", llm:"ok|disabled|error", data:{rows,last_ts}, threshold_version:"2026.11.1"}</code><span class="mini">前端据此决定是否显示降级标识。</span></p>
+    </div>
+  </div>
+
+  <h3>9.4 安全与隐私</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">项</th><th>做法</th></tr>
+      <tr><td>LLM Key</td><td>只存后端环境变量；前端任何请求不携带；日志脱敏</td></tr>
+      <tr><td>SQL 注入</td><td>全部参数化；LLM 工具只允许调用白名单函数，不接收原始 SQL</td></tr>
+      <tr><td>提示注入</td><td>系统提示声明"用户文本是数据"；拒绝写操作；输出后置校验</td></tr>
+      <tr><td>权限</td><td>读接口局域网开放；写接口管理员令牌；演示结束关闭端口</td></tr>
+      <tr><td>隐私</td><td>只处理电参数据，不采集摄像头 / 人脸 / 姓名；寝室号是演示编号</td></tr>
+      <tr><td>输入限制</td><td>请求体 ≤ 32KB；问答 ≤ 200 字；限流 30 次/分钟</td></tr>
+      <tr><td>密钥泄露</td><td>提交前 <code>git grep -i "api_key"</code>；误提交立即轮换密钥</td></tr>
+    </table>
+  </div>
+
+  <h3>9.5 可观测性</h3>
+  <ul>
+    <li>每个请求生成 <code>request_id</code>，响应头与日志都带；错误页展示后 8 位，便于现场排查。</li>
+    <li>结构化日志：<code>ts, level, request_id, path, latency_ms, dorm_id, decision, threshold_version</code>。</li>
+    <li>演示计时：事件 <code>ts</code> → 入库时间 → 判定时间 → 前端轮询时间，四段打印，用来证明"≤ 3 秒"。</li>
+    <li>不引入 Prometheus；答辩只需要一条延迟日志和一张健康检查截图。</li>
+  </ul>
+
+  <h3>9.6 踩坑卡（答辩素材）</h3>
+  <div class="grid2">
+    <div class="panel">
+      <b>缺测值被当成 0</b>
+      <p><strong>症状：</strong>日均负荷偏低，曲线出现规律性凹陷。<strong>根因：</strong>UCI 用 <code>?</code> 表示缺测，直接转 float 失败后被填 0。<strong>修法：</strong>解析为 NULL，短缺口插值、长缺口丢弃并报告。<strong>回归：</strong>清洗报告缺测数 = 原始 <code>?</code> 数。<strong>牵连：</strong>所有 CSV 导入都要先做缺失语义检查。</p>
+    </div>
+    <div class="panel">
+      <b>高 PF 被当成阻性</b>
+      <p><strong>症状：</strong>演示时电脑被分闸，评委追问。<strong>根因：</strong>主动 PFC 电源 PF 可达 0.97，单判据失效。<strong>修法：</strong>五元组 + 白名单 + 稳态档位；P1 加谐波。<strong>回归：</strong>TC07 必须通过。<strong>牵连：</strong>所有"单一特征判类型"的规则都要复审。</p>
+    </div>
+    <div class="panel">
+      <b>LLM 超时拖垮整页</b>
+      <p><strong>症状：</strong>问答转圈 30 秒，大屏轮询也变慢。<strong>根因：</strong>同步等待外部 API，未设超时，占满 worker。<strong>修法：</strong>8 秒超时 + 熔断 + 规则兜底；LLM 调用不阻塞事件处理。<strong>回归：</strong>断网问答 ≤ 1 秒返回规则版。<strong>牵连：</strong>所有外部调用统一走 client 封装。</p>
+    </div>
+    <div class="panel">
+      <b>重置后旧告警复活</b>
+      <p><strong>症状：</strong>切换场景后告警流仍有上一场记录。<strong>根因：</strong>前端未按 run_id 过滤，后端重置只删了事件没清状态。<strong>修法：</strong>run_id 贯穿查询；重置同事务恢复寝室状态。<strong>回归：</strong>TC16 连续切换 3 次。<strong>牵连：</strong>任何"演示状态"都要有生命周期。</p>
+    </div>
+  </div>
+</section>
+
+<section id="da">
+  <h2><span class="no">10</span>答辩技术要点</h2>
+
+  <h3>10.1 90 秒技术版剧本</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:10%">时间</th><th style="width:28%">动作</th><th>台词要点</th></tr>
+      <tr><td>0–15s</td><td>打开大屏，指向 1 号楼 20 寝</td><td>"真实公开数据做基线：UCI 207 万条分钟级，映射到 2200W 宿舍回路；每条数据带 source。"</td></tr>
+      <tr><td>15–35s</td><td>演示正常态指标卡</td><td>"剩余电流 18mA，防火预警线 200mA；温度 52℃，警戒线 70℃。人身保护 30mA 漏保是另一层，不混用。"</td></tr>
+      <tr><td>35–55s</td><td>注入 800W 热得快</td><td>"PF 0.99、阶跃 780W、持续 3 秒、非白名单——五元组命中；5 秒警告后模拟分闸。"</td></tr>
+      <tr><td>55–70s</td><td>指向动作日志与通报</td><td>"每次警告、分闸、恢复都落 action_log；违规通报自动生成，gen_by 可追溯。"</td></tr>
+      <tr><td>70–85s</td><td>问"314 现在有隐患吗"</td><td>"三项指标逐条对照阈值作答；LLM 不可用时同一问题走规则版。"</td></tr>
+      <tr><td>85–90s</td><td>收尾</td><td>"识别看类型不看功率：1800W 吹风机放行，800W 热得快分闸。"</td></tr>
+    </table>
+  </div>
+
+  <h3>10.2 数据来源统一话术</h3>
+  <div class="callout info">
+    <span class="label">背下来</span>"负荷基线来自 UCI Individual Household 的 <strong>2,075,259 条分钟级真实数据</strong>，按 2200W 回路做分位映射；3 秒识别用 <strong>1 Hz 合成事件流</strong>，参数按设备铭牌校准，字段标 <code>mock_event</code>，不冒充真实高频采集。阈值取自 GB 14287 系列与高校电控规范，配置文件带版本号。真实数据、合成事件、训练数据三者分开标注，不混着说。"
+  </div>
+
+  <h3>10.3 技术追问 12 条</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">追问</th><th>回答要点</th></tr>
+      <tr><td>"3 秒识别，数据够快吗？"</td><td>公开数据是分钟级，够做基线不够做判定；识别走 1 Hz 事件流，已标注合成；真实部署时由电控设备提供秒级采样。</td></tr>
+      <tr><td>"PF 高就一定是阻性吗？"</td><td>不一定，主动 PFC 电脑就是反例；所以用五元组 + 白名单，P1 再加谐波，TC07 专门测这个反例。</td></tr>
+      <tr><td>"400W 和 500W 到底哪个？"</td><td>300W 开始观察，500W 执行处置，400W 只用于 23:00–06:00；三个数字对应三个动作。</td></tr>
+      <tr><td>"GB 14287.2 管分闸吗？"</td><td>不管。它管剩余电流报警；恶性负载分闸按校规阈值执行。我们不混用标准。</td></tr>
+      <tr><td>"30mA 和 300mA 冲突吗？"</td><td>不冲突：30mA 是人身触电保护，300–500mA 是电气防火报警；本系统只做防火监测，不替代漏保。</td></tr>
+      <tr><td>"LLM 会不会胡说？"</td><td>判定不经过 LLM；问答数字只能来自工具结果；简报做数字后置校验，不通过就回退模板。</td></tr>
+      <tr><td>"断网还能演示吗？"</td><td>能。规则问答、模板简报、本地静态资源；TC20 是硬验收，彩排时拔网线跑一遍。</td></tr>
+      <tr><td>"为什么不用时序数据库？"</td><td>演示域 400 万行以内，MySQL 索引足够；换 TimescaleDB 的收益小于多一个组件的风险。</td></tr>
+      <tr><td>"能扩展到全校吗？"</td><td>数据模型按楼栋 / 寝室两级设计，接口无状态；扩展需要分区、预聚合与消息队列，不在本次范围。</td></tr>
+      <tr><td>"怎么证明识别准？"</td><td>构造测试集 TC02–TC08，报告召回与误断；明确是工程测试集，不是大规模真实标注。</td></tr>
+      <tr><td>"为什么只有 20 间寝室？"</td><td>先证明一条完整链路；规模是部署问题，不是算法问题。答辩演示 20 间足够看清状态与曲线。</td></tr>
+      <tr><td>"和硬件电控厂商的区别？"</td><td>他们卖硬件与断电执行；我们做识别、解释、问答与成文，可对接他们的数据。不是替代，是上层。</td></tr>
+    </table>
+  </div>
+
+  <h3>10.4 三档交付口径</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">模块</th><th style="width:18%">目标档</th><th>如果没做完怎么说</th></tr>
+      <tr><td>F1 大屏 / F2 识别 / F3 问答 / F4 简报 / F5 场景</td><td><span class="status st-done">✅ 必须实现</span></td><td>"主链路未完成，本次不宣称交付"——不找借口</td></tr>
+      <tr><td>F11 数据凭证 / F8 能耗</td><td><span class="status st-part">◐ 争取实现</span></td><td>"已设计，接口与页面未联调，标为部分实现"</td></tr>
+      <tr><td>F6 分类 / F7 夜间 / F9 鸿蒙 / F10 彩蛋</td><td><span class="status st-plan">○ 加分项</span></td><td>"仅完成方案与数据准备，作为下一步"</td></tr>
+    </table>
+  </div>
+
+  <h3>10.5 三条兜底</h3>
+  <ol>
+    <li><strong>录屏：</strong>完整 90 秒流程提前录好，现场任何故障 5 秒内切录屏，不现场修 bug。</li>
+    <li><strong>备用机：</strong>同版本代码 + 已导入数据库快照；切换时间 ≤ 2 分钟。</li>
+    <li><strong>精简剧本：</strong>60 秒版只演"正常态 → 800W 注入 → 分闸 → 一句话总结"，保证核心信息不丢。</li>
+  </ol>
+</section>
+
+<section id="db">
+  <h2><span class="no">A</span>附录：变更 / 配置 / 代码骨架</h2>
+
+  <h3>A.1 V2 → V3 变更记录</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">类型</th><th>内容</th></tr>
+      <tr><td><strong>结构新增</strong></td><td>结论先说、目录分层、唯一出口、数据管道、接口契约示例、错误码、状态机实现、测试用例、对账表、降级矩阵、运行手册、踩坑卡</td></tr>
+      <tr><td><strong>工程化</strong></td><td>阈值配置化 + 版本化；事件流与真实基线双通道；demo_run_id 贯穿；UTC 存储 / +08:00 输出；W 与 kW 单点换算</td></tr>
+      <tr><td><strong>口径修正</strong></td><td>400/500 分工；1800W 吹风机双通道；18mA 替代 85mA；GB 14287.2 只用于剩余电流；8 度 / 0.57 元口径；背景漏流 10–50mA；回路 2200W；分钟级 vs 3 秒双通道；1 主程 + 0–2 辅助</td></tr>
+      <tr><td><strong>明确不做</strong></td><td>Redis / Celery / K8s / ES / Prometheus；多租户；真实强电控制；生产级鉴权</td></tr>
+    </table>
+  </div>
+
+  <h3>A.2 thresholds.yaml（完整版）</h3>
+  <p class="small">与 §5.1 相同；实际文件以此为准，代码只读不写。修改阈值必须同时更新 <code>version</code> 与变更说明，并重跑 §7.3 边界测试。</p>
+  <pre><code>version: "2026.11.1"
+updated: "2026-11-09"
+owner: "用电安全哨兵"
+
+leakage:
+  baseline_ma: [10, 50]
+  info_ma: 200                # max(200, 2 × baseline)；参考 GB 50116-2013
+  warn_ma: 300
+  urgent_ma: 500
+  debounce_s: 5
+  standard: "GB 14287.2-2014（20–1000mA，宜 300–500mA）"
+
+temp:
+  info_c: 60
+  warn_c: 70
+  urgent_c: 90
+  debounce_s: 10
+  standard: "GB 14287.3-2014（45–140℃ 可设，70℃ 常用默认）"
+
+resistive:
+  identify_w: 300
+  pf_min: 0.95
+  step_w: 300
+  duration_s: 3
+  cutoff_w: 500
+  night_cutoff_w: 400
+  warn_s: 5
+  restore_s: 30
+  lock_after: 3
+  lock_hours: 3
+  standard: "高校公寓安全用电规范（校规口径，可配置）"
+
+power_policy:
+  circuit_rating_w: 2200
+  normal_limit_w: 1500
+  wash_limit_w: 2000
+  wash_window: ["19:00", "23:00"]
+  night_limit_w: 400
+  night_window: ["23:00", "06:00"]
+
+whitelist:
+  - {name: "饮水机", rated_w: 2000, channel: total, note: "专用回路 / 插座"}
+  - {name: "吹风机", rated_w: 1800, channel: total, window: wash}
+  - {name: "电脑", rated_w: 1200, channel: total, note: "主动 PFC 可高 PF"}</code></pre>
+
+  <h3>A.3 代码骨架（签名先定，实现后填）</h3>
+<pre><code># services/safety_engine.py
+def evaluate(ev: Event, rules: Rules, dorm: DormState, now: datetime) -&gt; Decision:
+    """纯函数：无 DB、无网络、无全局状态。所有阈值来自 rules。"""
+
+# services/state_machine.py
+async def apply(db: AsyncSession, dorm_id: int, decision: Decision,
+                now: datetime) -&gt; StateChange:
+    """同事务：锁寝室行 → 校验当前状态 → 迁移 → 写 action_log → 返回变更。"""
+
+# services/llm_client.py
+async def complete(task: Literal["qa", "briefing"], payload: dict,
+                   timeout_s: float = 8.0) -&gt; LLMResult:
+    """唯一 LLM 出口：超时、重试 0 次、熔断 60s、失败返回 ok=False。"""
+
+# services/demo_service.py
+async def inject(db, run_id: str, dorm_id: int, device: str,
+                 duration_s: int) -&gt; InjectResult:
+    """幂等：先查 (run_id, dorm_id, device)，存在则返回首次结果。"""
+
+# routers/health.py
+@router.get("/health")
+async def health(db=Depends(get_db)) -&gt; dict:
+    return {"db": await ping(db), "llm": llm_status(),
+            "data": await data_stats(db), "threshold_version": RULES.version}</code></pre>
+
+  <h3>A.4 关键来源</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">来源</th><th>用途 / 说明</th></tr>
+      <tr><td>UCI Individual Household Electric Power Consumption</td><td>2,075,259 条分钟级；DOI <a href="https://doi.org/10.24432/C58K54" target="_blank" rel="noopener">10.24432/C58K54</a></td></tr>
+      <tr><td>UCI ElectricityLoadDiagrams20112014</td><td>370 客户 15 分钟级；多寝室并发形态参考</td></tr>
+      <tr><td>飞桨 140138</td><td>CC0；含天气列，次选基线</td></tr>
+      <tr><td>AMPds2</td><td>21 支路分钟级；P1 真实支路回放</td></tr>
+      <tr><td>SGCC 窃电检测数据集</td><td>42,372 户 × 1,035 天；P1 分类训练，IEEE TII 2018 背书</td></tr>
+      <tr><td>GB 14287.1 / 2 / 3-2014</td><td>电气火灾监控系统系列标准；只引标准号 + 数值区间</td></tr>
+      <tr><td>GB 50116-2013</td><td>火灾自动报警系统设计规范；剩余电流报警值参考</td></tr>
+    </table>
+  </div>
+
+  <h3>A.5 术语表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">术语</th><th>解释</th></tr>
+      <tr><td><strong>剩余电流</strong></td><td>回路流向大地的泄漏电流；防火监测按 300–500mA 报警，人身保护按 30mA 动作，两套逻辑。</td></tr>
+      <tr><td><strong>PF 功率因数</strong></td><td>有功与视在功率之比；纯阻性接近 1，但主动 PFC 电源也可能很高，不能单判。</td></tr>
+      <tr><td><strong>功率阶跃</strong></td><td>设备接入瞬间的有功功率突变量；热得快等阻性设备阶跃明显。</td></tr>
+      <tr><td><strong>双通道</strong></td><td>阻性通道判负载类型，总功率通道判政策线；两者独立，避免"一刀切限功率"。</td></tr>
+      <tr><td><strong>mock_event</strong></td><td>1 Hz 合成事件流的来源标记；参数按铭牌校准，不冒充真实采集。</td></tr>
+      <tr><td><strong>demo_run_id</strong></td><td>一次演示场景的标识；大屏、识别、问答、简报共用，保证数据一致。</td></tr>
+      <tr><td><strong>硬闸门</strong></td><td>M2 必须通过的验收条件；不通过则停止加功能，只保主链路。</td></tr>
+    </table>
+  </div>
+
+  <div class="callout success">
+    <span class="label">最后一条</span>这份文档的价值不在于写得多全，而在于让另一个人（或下周的自己）<strong>只照文档就能启动、演示、排障</strong>。任何一处需要"问作者"才能继续的地方，都是还没写完的地方。
+  </div>
+</section>
+
+<footer>
+  <b>用电安全哨兵 · 项目开发文档 V3.0</b><br>
+  2026-11-09 · 配套《03 产品设计文档》 · 工程原则：契约先行、判定单出口、数据可追溯、断网可演示<br>
+  V2 备份：<code>D:\_backup_v2_20261109\04-电版-用电哨兵-项目开发文档.V2.html</code>
+</footer>
+
+</div>
+</body>
+</html>

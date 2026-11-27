@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>产品设计文档 V3 · 用电安全哨兵 · 高校宿舍 AI 用电安全助手</title>
+<style>
+  :root{
+    --ink:#16202c; --ink2:#465366; --muted:#7c8899;
+    --navy:#0f2f4f; --navy2:#1b4a73;
+    --accent:#c2410c; --accent2:#ea580c;
+    --red:#c0392b; --red-soft:#fdeceb;
+    --green:#2e8b57; --green-soft:#eaf6ef;
+    --teal:#0f766e; --teal-soft:#e6f4f2;
+    --bg:#f3f5f7; --card:#fff; --line:#e2e7ee; --soft:#fff8ef;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(15,47,79,.04), 0 10px 30px rgba(15,47,79,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 50px;}
+
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .topbar .inner{max-width:1080px;margin:0 auto;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .tb-title{font-weight:700;color:var(--navy);font-size:13.5px;white-space:nowrap;}
+  .tb-title span{color:var(--muted);font-weight:500;}
+  .tb-links{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;overflow-x:auto;}
+  .tb-links a{color:var(--ink2);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;white-space:nowrap;}
+  .tb-links a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none;}
+  .tb-links a.cross{color:var(--accent);font-weight:700;}
+
+  .hero{position:relative;overflow:hidden;border-radius:22px;padding:42px 40px 34px;color:#fff;background:linear-gradient(135deg,#0f2f4f 0%,#1b4a73 46%,#c2410c 100%);margin:22px 0 18px;box-shadow:0 18px 40px rgba(15,47,79,.18);}
+  .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none;}
+  .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 70%);pointer-events:none;}
+  .hero > *{position:relative;z-index:1;}
+  .kicker{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);padding:4px 14px;border-radius:999px;font-size:11.5px;letter-spacing:2px;margin-bottom:14px;}
+  .hero h1{font-size:34px;line-height:1.25;letter-spacing:.5px;margin-bottom:8px;}
+  .hero .sub{max-width:820px;font-size:14.8px;opacity:.94;}
+  .hero .note{margin-top:12px;font-size:12.5px;opacity:.78;}
+  .meta{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;}
+  .meta span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);padding:4px 12px;border-radius:8px;font-size:12px;}
+
+  .glance{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 22px;}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);border-top:3px solid var(--accent);}
+  .gcard b{display:block;font-size:12.5px;color:var(--accent);letter-spacing:.5px;margin-bottom:6px;}
+  .gcard span{font-size:13.4px;color:var(--ink2);}
+
+  .toc{background:linear-gradient(135deg,#fff,#fffaf5);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin-bottom:22px;box-shadow:var(--shadow);}
+  .toc h3{margin:0 0 10px;border-left:3px solid var(--accent);padding-left:10px;font-size:14.5px;color:var(--navy);}
+  .toc ol{columns:2;column-gap:34px;margin:0 0 0 18px;font-size:13.3px;}
+  .toc li{margin-bottom:6px;color:var(--ink2);}
+  .toc a{color:var(--ink2);text-decoration:none;}
+  .toc a:hover{color:var(--accent);text-decoration:none;}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;margin-bottom:22px;box-shadow:var(--shadow);scroll-margin-top:70px;}
+  h2{font-size:21px;color:var(--navy);display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:2px solid #f1f4f8;margin-bottom:16px;}
+  h2 .no{flex:0 0 auto;background:var(--navy);color:#fff;font-size:13px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;padding:0 6px;}
+  h3{font-size:15.5px;color:var(--navy2);margin:22px 0 9px;padding-left:10px;border-left:3px solid var(--accent);}
+  h4{font-size:13.5px;color:var(--ink);margin:14px 0 6px;}
+  p{margin-bottom:9px;color:var(--ink2);}
+  strong{color:var(--ink);}
+  ul,ol{margin:6px 0 12px 22px;}
+  li{margin-bottom:5px;color:var(--ink2);}
+  .small{font-size:12.3px;color:var(--muted);line-height:1.65;}
+  .muted{color:var(--muted);}
+  .nowrap{white-space:nowrap;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 16px;}
+  .kpi{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+  .kpi b{display:block;font-size:24px;color:var(--navy);line-height:1.2;letter-spacing:-.3px;}
+  .kpi span{font-size:12px;color:var(--muted);}
+
+  .table-wrap{overflow-x:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:10px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-weight:600;font-size:12.4px;letter-spacing:.2px;vertical-align:top;}
+  td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  tbody tr:hover td{background:#fff8ef;}
+  td strong{color:var(--ink);}
+
+  .tag{display:inline-block;font-size:10.8px;padding:2px 9px;border-radius:999px;font-weight:700;white-space:nowrap;line-height:1.5;}
+  .tag.p0{background:var(--green-soft);color:var(--green);border:1px solid #c7e6d3;}
+  .tag.p1{background:#fff4e5;color:#b45309;border:1px solid #f3d7ac;}
+  .tag.p2{background:#eef1f6;color:#64748b;border:1px solid #d7dee8;}
+  .tag.red{background:var(--red-soft);color:var(--red);border:1px solid #f2c1c1;}
+  .tag.blue{background:#eef4fa;color:var(--navy2);border:1px solid #cadcee;}
+  .tag.gray{background:#f1f4f8;color:#5b6b7f;border:1px solid #d7dee8;}
+  .status{font-weight:700;white-space:nowrap;}
+  .st-done{color:var(--green);}
+  .st-part{color:var(--accent);}
+  .st-plan{color:#64748b;}
+  .st-check{color:var(--red);}
+
+  .callout{border-left:4px solid var(--accent);background:var(--soft);padding:13px 16px;border-radius:0 10px 10px 0;margin:12px 0;font-size:13.8px;color:var(--ink2);}
+  .callout b{color:var(--ink);}
+  .callout .label{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;margin-right:6px;color:var(--accent);}
+  .callout.info{border-color:var(--navy2);background:#f2f7fc;}
+  .callout.info .label{color:var(--navy2);}
+  .callout.warn{border-color:var(--accent);background:#fff8ef;}
+  .callout.danger{border-color:var(--red);background:var(--red-soft);}
+  .callout.danger .label{color:var(--red);}
+  .callout.success{border-color:var(--green);background:var(--green-soft);}
+  .callout.success .label{color:var(--green);}
+
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:12px 0;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0;}
+  .panel{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:15px 17px;}
+  .panel b{display:block;color:var(--navy);font-size:13.4px;margin-bottom:5px;}
+  .panel p{font-size:12.9px;margin:0;}
+  .panel .mini{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  .flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:12px 0;}
+  .fbox{flex:1;min-width:128px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.4px;color:var(--ink2);}
+  .fbox b{display:block;color:var(--navy);font-size:12.8px;margin-bottom:2px;}
+  .farrow{align-self:center;color:var(--accent);font-weight:800;font-size:16px;}
+
+  .wire{border:2px dashed #c8b49f;border-radius:14px;padding:14px;background:#fffdf9;margin:12px 0;}
+  .wire .wtitle{font-size:11.5px;color:#a08a75;letter-spacing:1px;margin-bottom:10px;}
+  .wrow{display:flex;gap:10px;}
+  .wbox{background:#fdf1e3;border:1px solid #eedbc4;border-radius:9px;padding:10px 12px;font-size:12.2px;color:var(--ink2);text-align:center;}
+  .wbox b{display:block;color:var(--accent);font-size:12.6px;margin-bottom:2px;}
+  .wside{flex:1;} .wmain{flex:2.3;} .wright{flex:1.2;}
+  .wfull{margin-top:10px;}
+
+  .stateflow{display:flex;flex-direction:column;gap:10px;margin:12px 0;}
+  .staterow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .state{background:#fbfcfe;border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;font-size:12.7px;text-align:center;min-width:104px;color:var(--ink2);}
+  .state b{display:block;color:var(--navy);}
+  .state.normal{border-color:#bfe3cf;background:var(--green-soft);}
+  .state.warn{border-color:#f3d7ac;background:#fff8ef;}
+  .state.cut{border-color:#f2c1c1;background:var(--red-soft);}
+  .state.lock{border-color:#d7dee8;background:#f1f4f8;}
+  .sarrow{color:var(--muted);font-size:13px;line-height:1.45;}
+  .sarrow span{display:block;font-size:10.5px;color:var(--muted);}
+
+  .script{counter-reset:step;margin:12px 0;}
+  .step{display:flex;gap:14px;margin-bottom:11px;align-items:flex-start;}
+  .step .idx{counter-increment:step;flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:28px;font-weight:700;}
+  .step .idx::before{content:counter(step);}
+  .step .body{font-size:13.8px;color:var(--ink2);}
+  .step .body b{color:var(--ink);}
+
+  code{background:#f1f4f8;border:1px solid #dbe2ea;border-radius:5px;padding:1px 6px;font-size:12.2px;color:#9a4a08;font-family:Consolas,Menlo,monospace;}
+  pre{background:#12212f;color:#dbe7f3;border-radius:11px;padding:15px 17px;font-size:12.2px;overflow-x:auto;margin:10px 0 14px;font-family:Consolas,Menlo,monospace;line-height:1.65;border:1px solid #0b1a26;}
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit;}
+
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:18px 0 40px;line-height:1.9;}
+  footer b{color:var(--ink2);}
+
+  @media (max-width:860px){
+    .glance,.grid3,.grid4,.kpis{grid-template-columns:1fr 1fr;}
+    .grid2{grid-template-columns:1fr;}
+    .wrow{flex-direction:column;}
+    .toc ol{columns:1;}
+    .hero{padding:30px 24px;}
+    .hero h1{font-size:27px;}
+    section{padding:22px 20px;}
+  }
+  @media (max-width:560px){
+    .glance,.grid2,.grid3,.grid4,.kpis{grid-template-columns:1fr;}
+    .tb-links{display:none;}
+    .hero h1{font-size:23px;}
+    table{min-width:560px;}
+  }
+  @media print{
+    body{background:#fff;}
+    .topbar{display:none;}
+    .wrap{max-width:none;padding:0;}
+    section,.hero,.toc,.gcard,.panel{box-shadow:none;}
+    section,.toc,.gcard,.panel{break-inside:avoid;}
+    .hero{background:#0f2f4f !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    a{color:inherit;text-decoration:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="inner">
+    <div class="tb-title">用电安全哨兵 <span>· 产品设计文档 V3</span></div>
+    <div class="tb-links">
+      <a href="#c0">结论</a>
+      <a href="#c1">选题</a>
+      <a href="#c2">用户</a>
+      <a href="#c4">功能</a>
+      <a href="#c6">数据口径</a>
+      <a href="#c7">验收</a>
+      <a href="#c9">答辩</a>
+      <a class="cross" href="04-电版-用电哨兵-项目开发文档.html">开发文档 ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">产品设计文档 · 第十二届"思诚杯"参赛方案（电版）</div>
+  <h1>用电安全哨兵</h1>
+  <div class="sub">高校宿舍 AI 用电安全助手 —— 把"人工查寝 + 限功率一刀切 + 手写通报"变成"大屏看负荷 + AI 识违规 + 自动写简报"。</div>
+  <div class="note">V3.0 的重点不是再加功能，而是把"做什么、不做什么、数据从哪来、怎么验收、答辩怎么自圆其说"写清楚。工程实现见配套《项目开发文档》。</div>
+  <div class="meta">
+    <span>V3.0 · 重构增补版</span>
+    <span>2026-11-09</span>
+    <span>AI + 大模型应用</span>
+    <span>4 周</span>
+    <span>1–3 人</span>
+    <span>配套：04 开发文档</span>
+  </div>
+</header>
+
+<div class="glance">
+  <div class="gcard">
+    <b>一句话定位</b>
+    <span>给高校宿管 / 后勤解决"夜间无人值守、限功率一刀切、违规通报手写"三个麻烦，通过"真实负荷基线 + 双通道负载识别 + 三级预警 + NL 问答 + LLM 简报"实现；不碰强电、不做硬件、不替代消防验收。</span>
+  </div>
+  <div class="gcard">
+    <b>核心技术卖点</b>
+    <span>阻性负载识别（PF × 功率阶跃 × 分时段 × 白名单）+ GB 口径三级预警 + 规则 / LLM 双版本问答 + LLM 安全简报 + 数据凭证面板。真正的差异不是"接了大模型"，而是"每条阈值都能指出出处"。</span>
+  </div>
+  <div class="gcard">
+    <b>竞争策略</b>
+    <span>校名"江西水利电力大学"电力牌 + 电气火灾连续三年居首的权威数据 + 同类获奖作品全部硬件路线、无一接入大模型的空白位；用"软件 + 数据集 + LLM 解读"打差异化，而不是跟安科瑞拼硬件。</span>
+  </div>
+</div>
+
+<div class="toc">
+  <h3>阅读路径</h3>
+  <ol>
+    <li><a href="#c0">结论先说（一页纸）</a></li>
+    <li><a href="#c1">背景与选题价值</a></li>
+    <li><a href="#c2">用户、场景与权限</a></li>
+    <li><a href="#c3">需求与产品边界</a></li>
+    <li><a href="#c4">功能清单与依赖</a></li>
+    <li><a href="#c5">产品设计与状态机</a></li>
+    <li><a href="#c6">数据与口径（重点）</a></li>
+    <li><a href="#c7">验收标准与指标</a></li>
+    <li><a href="#c8">风险、落地与交付</a></li>
+    <li><a href="#c9">答辩剧本与话术</a></li>
+    <li><a href="#ca">附录：变更 / 来源 / 术语</a></li>
+  </ol>
+</div>
+
+<section id="c0">
+  <h2><span class="no">0</span>结论先说（一页纸）</h2>
+
+  <div class="kpis">
+    <div class="kpi"><b>449 起</b><span>2024 全国高校火灾</span></div>
+    <div class="kpi"><b>46.9%</b><span>宿舍占比，最高发场所</span></div>
+    <div class="kpi"><b>54.8%</b><span>电气故障占比，头号原因</span></div>
+    <div class="kpi"><b>31.3%</b><span>0–6 时亡人占比，夜间价值锚</span></div>
+  </div>
+  <p class="small">四个数字来源与置信度见 §6.2。答辩只打三张牌：<strong>全国电气火灾连续三年居首</strong>、<strong>高校宿舍是最大交集</strong>、<strong>夜间是亡人高发时段</strong>；其余数字作为备用弹药，不堆砌。</p>
+
+  <h3>0.1 一句话定位</h3>
+  <div class="callout info">
+    <span class="label">定位</span>给<strong>高校宿管 / 后勤值班员</strong>解决<strong>夜间无人盯守、限功率误伤合规电器、违规通报手写费时</strong>三个具体麻烦，通过<strong>真实负荷基线 + 双通道负载识别 + 三级预警 + NL 问答 + LLM 简报</strong>实现；<strong>不包含</strong>硬件改造、真实强电断电、支付充值、摄像头行为识别。
+  </div>
+
+  <h3>0.2 它不是什么</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">容易被误认为</th><th style="width:38%">实际是什么</th><th>为什么必须先划清</th></tr>
+      <tr><td><strong>电气火灾监控系统</strong></td><td>软件层的"监测 + 预警 + 辅助值班"，不替代消防验收设备</td><td>避免承诺法定报警、消防验收等做不到的功能</td></tr>
+      <tr><td><strong>智能电表 / 硬件产品</strong></td><td>纯软件 + 公开数据集 + 模拟联动；不生产、不改装电控设备</td><td>4 周可交付，不碰强电，降低安全与成本风险</td></tr>
+      <tr><td><strong>普通校园管理系统</strong></td><td>AI 内核是主菜（识别 / 问答 / 简报），管理界面只是载体</td><td>防止答辩沦为"又一个 CRUD 大屏"</td></tr>
+      <tr><td><strong>限功率电控的升级版</strong></td><td>按负载类型识别（PF + 功率阶跃 + 分时段 + 白名单），不是简单阈值</td><td>"识别类型"而不是"一刀切限功率"是差异化核心</td></tr>
+      <tr><td><strong>大模型套壳</strong></td><td>自研规则引擎负责判定，LLM 只做问答与成文；断网可降级</td><td>正面回应评委"AI 是不是套壳"的追问</td></tr>
+    </table>
+  </div>
+
+  <h3>0.3 三条边界</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">做</th><th style="width:32%">不做</th><th>原因</th></tr>
+      <tr><td>1 栋楼 / 20 间宿舍的演示域</td><td>全校部署、跨校多租户</td><td>4 周范围有限；先证明一条链路，再谈规模化</td></tr>
+      <tr><td>软件监测 + 模拟分闸 + 处置留痕</td><td>真实强电改造、物理继电器控制</td><td>安全、合规、成本都不允许在比赛里碰强电</td></tr>
+      <tr><td>电参数据最小化（功率 / PF / 剩余电流 / 温度）</td><td>摄像头、人脸、行为识别</td><td>隐私最小化；宿舍场景尤其敏感</td></tr>
+      <tr><td>免费额度与费用展示</td><td>支付、充值、欠费自动扣费</td><td>只做"看得懂"，不做"收得钱"</td></tr>
+      <tr><td>P0 主链路 + 少量 P1 增强</td><td>P2 全做（鸿蒙 / 离人断电 / 语音）</td><td>P2 是彩蛋，不是交付承诺</td></tr>
+      <tr><td>单校单部署</td><td>通用 SaaS 平台</td><td>先把一个学校讲透，避免"大而空"</td></tr>
+    </table>
+  </div>
+
+  <h3>0.4 真正的难点</h3>
+  <div class="grid3">
+    <div class="panel">
+      <b>难点一：3 秒识别 vs 分钟级公开数据</b>
+      <p>UCI 是分钟级，无法直接证明"3 秒识别"。解法是<strong>双通道</strong>：UCI 做真实基线，1 Hz 事件流做识别演示，事件流明确标 <code>mock_event</code>，参数按真实设备铭牌校准，不冒充真实高频采集。</p>
+    </div>
+    <div class="panel">
+      <b>难点二：误报与漏报的平衡</b>
+      <p>PF &gt; 0.95 不是万能判据——主动 PFC 的电脑电源 PF 也能很高。P0 用<strong>组合判据</strong>（PF + 功率阶跃 + 稳态功率档位 + 持续时间 + 白名单），P1 再加谐波 / 波形特征；不承诺 100% 准确。</p>
+    </div>
+    <div class="panel">
+      <b>难点三：断网也要能演示</b>
+      <p>答辩现场外网和 LLM 都不可靠。规则版问答、模板版简报、本地 ECharts 静态资源、录屏兜底，四条一起上；"断网 + 停 LLM 全链路可跑"是硬验收。</p>
+    </div>
+  </div>
+
+  <h3>0.5 成功标准（可观察）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">维度</th><th style="width:36%">指标</th><th style="width:18%">目标</th><th>验证方式</th></tr>
+      <tr><td>识别召回</td><td>构造测试集中恶性负载被正确识别</td><td>≥ 90%</td><td>TC01–TC08 测试集</td></tr>
+      <tr><td>误断控制</td><td>合规电器被误分闸的比例</td><td>≤ 5%，关键用例 0 误断</td><td>1800W 吹风机 / 2000W 饮水机 / 1200W 电脑</td></tr>
+      <tr><td>响应时延</td><td>事件入库 → 识别 → 大屏变色</td><td>≤ 3 秒</td><td>演示计时 + 日志时间戳</td></tr>
+      <tr><td>问答命中</td><td>20 条预设问题规则版准确率</td><td>≥ 90%</td><td>TC12–TC14 问答用例</td></tr>
+      <tr><td>简报生成</td><td>三要素齐全（态势 / 明细 / 建议）</td><td>≤ 15 秒</td><td>TC15 + 人工检查</td></tr>
+      <tr><td>离线可用</td><td>断网 + 停 LLM 主链路</td><td>全部可跑</td><td>TC20 断网演练</td></tr>
+      <tr><td>数据可信</td><td>每条数据带 source；每个阈值带出处</td><td>100%</td><td>数据凭证面板 + 抽检</td></tr>
+      <tr><td>演示时长</td><td>90 秒剧本完整跑完</td><td>90–100 秒</td><td>彩排 ≥ 2 遍</td></tr>
+    </table>
+  </div>
+  <p class="small">试点价值指标属于<strong>假设，待验证</strong>：宿管日均巡检 60 分钟 → 10 分钟；违规通报撰写 30 分钟 → 1 分钟。答辩时说"目标是"，不承诺"已经做到"。</p>
+
+  <h3>0.6 阅读指南与状态图例</h3>
+  <div class="grid3">
+    <div class="panel"><b>评委 / 10 分钟</b><p>§0 结论 → §1.3 差异化 → §5.3 关键流程 → §9.1 演示剧本。先看"凭什么"，再看"怎么做"。</p></div>
+    <div class="panel"><b>开发 / 30 分钟</b><p>§4 功能 → §5.4 状态机 → §6 数据口径 → §7 验收 → 配套 04 开发文档。先看契约，再看实现。</p></div>
+    <div class="panel"><b>答辩 / 5 分钟</b><p>§9 剧本 + §6.2 数据卡 + §6.5 口径冲突。把"会被追问的点"提前准备好。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">图例</span>
+    <span class="status st-done">✅ 已实现</span> · <span class="status st-part">◐ 部分实现</span> · <span class="status st-plan">○ 仅设计</span> · <span class="status st-check">⚠ 待核（答辩前必须处理）</span>。当前处于<strong>方案阶段</strong>，功能默认标 ○；M2 联调后按实际状态更新，禁止把"仅设计"写成"已实现"。
+  </div>
+</section>
+
+<section id="c1">
+  <h2><span class="no">1</span>背景与选题价值</h2>
+
+  <h3>1.1 赛事情报（三路查证互洽）</h3>
+  <ul>
+    <li><strong>承办方导向：</strong>思诚科技 2026 年公开主推"AI + 大模型应用 + 鸿蒙"，评委口味明确偏 AI 落地。</li>
+    <li><strong>往届规律：</strong>第七至第十一届获奖作品九成为管理系统 / Web 应用；第十一届综合特等奖《数智盲评》是唯一 AI 头部作品；朴素作品止步二等奖。结论：<strong>AI 含量决定上限，完成度决定下限</strong>。</li>
+    <li><strong>评分四维：</strong>项目完成度、技术创新性、文档完整度、表达呈现。本产品四维全对位设计，文档完整度用这份 V3 和 04 文档补齐。</li>
+  </ul>
+
+  <h3>1.2 痛点数据：只打三张牌</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">维度</th><th style="width:44%">数字</th><th>答辩用法</th></tr>
+      <tr><td><strong>全国电气火灾连续三年居首</strong></td><td>2024 年全国火灾 90.8 万起，电气故障 29.3 万起、占 <strong>32.3%</strong> 居首；2026 年前 10 月电气火灾 22.8 万起、占 <strong>32.7%</strong> 仍居首</td><td>开场第一句："电气火灾不是小概率，是各类起因里的第一名。"</td></tr>
+      <tr><td><strong>夜间亡人放大</strong></td><td>0–6 时火灾起数仅占 10.3%，但亡人数占 <strong>31.3%</strong></td><td>解释为什么做"AI 值班员"而不是"又一个查询系统"</td></tr>
+      <tr><td><strong>高校宿舍是最大交集</strong></td><td>2024 年全国高校火灾 <strong>449 起</strong>，宿舍占 <strong>46.9%</strong>（最高发场所），电气故障占 <strong>54.8%</strong>（头号原因）</td><td>场景聚焦：两个最大占比的交集就是"宿舍用电"</td></tr>
+      <tr><td><strong>违规用电是主因</strong></td><td>宿舍火灾中违规用电引发占 <strong>82%</strong>；大功率电器约 65%、私拉乱接约 23%</td><td>只引 82% 主口径；65% / 23% 标注"存在交叉统计"，不并列相加</td></tr>
+      <tr><td><strong>18 年案例链</strong></td><td>2008 上海商学院"热得快"火灾 4 名女生遇难 → 2019 江西师大"仙女寝室"85 分钟拆除 → 2024 江西科技学院收缴 3500 件违规电器后仍起火 → 2026-10-09 上海大学充电宝自燃</td><td>说明事故模式 18 年没变，变的是技术能做的事</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">口径提醒</span>不要在一页 PPT 里同时出现"82%"和"65% + 23%"——后者相加是 88%，和 82% 对不上。答辩主口径只讲<strong>"违规用电引发占 82%"</strong>；细分数字作为背景，并注明"不同统计口径存在交叉"。
+  </div>
+
+  <h3>1.3 选题差异化：为什么是"宿舍用电安全"</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">差异化维度</th><th>说明</th></tr>
+      <tr><td><strong>痛点权威数据</strong></td><td>电气火灾连续三年居首 + 高校宿舍 46.9% + 电气 54.8% + 夜间亡人 31.3%，四个数字都来自消防 / 教育主管部门口径，答辩可当场报来源。</td></tr>
+      <tr><td><strong>校园场景聚焦</strong></td><td>不做"泛智慧用电"，只做"宿舍"这一个场景；场景越窄，功能越容易做深，评委越容易听懂。</td></tr>
+      <tr><td><strong>18 年案例铁证</strong></td><td>从 2008 到 2026 的四个案例串成一条"事故链"：违规电器接入 → 无人值守 → 引燃 → 亡人。本产品就是在这条链上插入"识别 + 告警 + 处置"。</td></tr>
+      <tr><td><strong>校名与就业双 buff</strong></td><td>学校全称"江西水利电力大学"，电力题材答辩自带主场共鸣；作品叙事直连"电力数字化"就业靶子，简历可复用。</td></tr>
+      <tr><td><strong>规则全部可溯源</strong></td><td>识别与预警阈值取自 GB 14287 系列与真实高校电控规范；答辩口径是"阈值不是拍脑袋"，不是"我们的算法最先进"。</td></tr>
+      <tr><td><strong>行业参照成熟</strong></td><td>安科瑞 Acrel-6000 等电气火灾监控系统已是成熟产品。本作品定位"专业系统的 AI 化、宿舍化、LLM 化"，不与行业产品硬碰。</td></tr>
+    </table>
+  </div>
+
+  <h3>1.4 竞赛对标：被验证的赛道 + 同类空白位</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:44%">同类获奖先例（带源可查）</th><th>对本方案的意义</th></tr>
+      <tr><td>扬州大学《智能用电安全监测与火灾预防系统》——全国大学生物联网设计竞赛 <strong>2024 华东赛区一等奖</strong>（赛区名单编号 5092），与本作品几乎同名同题</td><td>选题正当性第一背书：题材有获奖惯性，评委认可度高</td></tr>
+      <tr><td>西安科技大学宿舍消防防护系统 <strong>2026 西北赛区一等奖</strong>；东莞职业技术学院《慧园·智电》AI 辅助用电管控 <strong>2026 全国二等奖</strong>（当届 1056 校 / 4778 队）</td><td>最新一届赛道热度延续 + "AI 辅助用电"拿国奖，赛道与评审风向双实锤</td></tr>
+      <tr><td>全国大学生电子设计竞赛 <strong>2021 年 H 题《用电器分析识别装置》</strong>即官方赛题（识别 ≥7 种电器、随机增减响应 ≤2s、电流范围 5mA~10A）；两个国一方案公开</td><td>恶性负载识别 = <strong>国赛正式赛题级命题</strong>，"非自造需求"实锤</td></tr>
+      <tr><td>挑战杯创业计划竞赛国二《零触电安全卫士》（2026-11 公布）、挑战杯山东省特等奖智能节电系统（宿舍场景）等创新创业类 4 例</td><td>跨赛事获奖面广；"实践调研 + 落地实证"叙事有模板可鉴</td></tr>
+    </table>
+  </div>
+  <div class="callout success">
+    <span class="label">空白位</span>上述同类获奖作品<strong>全部走硬件嵌入式路线，无一接入大模型</strong>。本作品"纯软件（真实数据集 + 事件流模拟）+ 规则引擎 + LLM 解读"恰是同类空白；叠加东莞职院"AI 辅助拿国二"证明的评审接受度，差异化叙事成立。
+  </div>
+  <div class="callout danger">
+    <span class="label">风险自知</span>校园管理系统类题材往届常见，无 AI 亮点的预约类作品难进决赛。因此本方案把 AI 内核（双通道识别 + NL 问答 + LLM 简报）作为绝对主菜，管理界面只做载体，避免沦为"普通电控系统演示"。
+  </div>
+
+  <h3>1.5 选题层面的四条风险</h3>
+  <ul>
+    <li><strong>赛道拥挤：</strong>同类管理系统多，若 AI 不突出会平庸。应对：识别 / 问答 / 简报三件套必须都能现场演示。</li>
+    <li><strong>数据身份被追问：</strong>"你这不是宿舍数据吧？"应对：真基线 + 合成事件分开讲，source 字段随时可查。</li>
+    <li><strong>规则校规差异：</strong>各校阈值不同。应对：阈值配置化，答辩说"按某高校公开规则设定"，不冒充本校现行文件。</li>
+    <li><strong>硬件路线质疑：</strong>"没有硬件怎么采数据？"应对：明确这是软件层作品，数据来自公开数据集 + 事件流，定位是"专业系统的 AI 升级"，不是替代硬件。</li>
+  </ul>
+</section>
+
+<section id="c2">
+  <h2><span class="no">2</span>用户、场景与权限</h2>
+
+  <h3>2.1 用户画像</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">用户</th><th style="width:36%">特征与痛点</th><th>产品价值</th></tr>
+      <tr><td><strong>U0 后勤 / 保卫处</strong><br><span class="small">（决策者）</span></td><td>关心合规、责任边界、改造成本；不愿为"演示系统"承担真实断电风险</td><td>不碰强电、只做监测与辅助值班；试点可先只读接入，降低决策门槛</td></tr>
+      <tr><td><strong>U1 宿管 / 值班员</strong><br><span class="small">（核心用户）</span></td><td>人工查寝覆盖不全；限功率一刀切误伤合规电器（1800W 合规吹风机也跳闸），投诉不断</td><td>大屏楼栋总览 + 按负载类型识别 + 模拟分闸 + 一键生成违规通报</td></tr>
+      <tr><td><strong>U2 学生</strong></td><td>想查寝室用电量、免费额度、电费，只能找后勤或看贴条</td><td>一句话问答："我这个月用了几度电？还剩多少免费额度？"</td></tr>
+      <tr><td><strong>U3 辅导员 / 评委</strong></td><td>关注安全隐患、技术含金量、数据真实性</td><td>安全日报自动推送 + 90 秒演示剧本 + 可溯源真数据 + 数据凭证面板</td></tr>
+    </table>
+  </div>
+
+  <h3>2.2 核心场景</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">场景</th><th style="width:46%">过程</th><th>承载功能</th></tr>
+      <tr><td><strong>S1 日常巡检</strong></td><td>打开大屏 → 楼栋 / 寝室负荷曲线一览 → 异常回路亮灯 → 点开看指标</td><td>F1 大屏 / F2 识别引擎</td></tr>
+      <tr><td><strong>S2 违规处置闭环</strong></td><td>注入 800W 阻性"热得快" → 3 秒识别 → 5 秒声光警告 → 模拟分闸 → 违规通报自动生成</td><td>F2 识别 / F4 简报 / F5 演示控制</td></tr>
+      <tr><td><strong>S3 隐患问询</strong></td><td>"314 寝室现在有火灾隐患吗？" → AI 查库逐项对照阈值作答</td><td>F3 问答</td></tr>
+      <tr><td><strong>S4 安全日报</strong></td><td>每日自动汇总告警、违规统计、能耗分析，LLM 成文推送辅导员</td><td>F4 简报 / F8 能耗（P1）</td></tr>
+      <tr><td><strong>S5 学生自查</strong></td><td>"我这个月用了几度？超额部分按什么价算？" → 结合免费额度与校内价作答</td><td>F3 问答 / F8 能耗（P1）</td></tr>
+      <tr><td><strong>S6 夜间值守</strong></td><td>23:00–06:00 阈值收紧至 400W；异常曲线加权标注；告警升级推送</td><td>F2 / F7 夜间检测（P1）</td></tr>
+      <tr><td><strong>S7 复盘取证</strong></td><td>事后按寝室 / 时间 / 告警类型检索，导出处置留痕与上下文快照</td><td>F1 / F4 / 审计日志</td></tr>
+    </table>
+  </div>
+
+  <h3>2.3 角色权限矩阵（P0 简化版）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">角色</th><th>大屏</th><th>告警处置</th><th>问答</th><th>简报</th><th>场景切换</th><th>历史导出</th><th>阈值配置</th></tr>
+      <tr><td><strong>宿管 / 值班员</strong></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓（仅演示模式）</td><td>✓</td><td>—</td></tr>
+      <tr><td><strong>辅导员 / 管理员</strong></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td><strong>学生</strong></td><td>—</td><td>—</td><td>✓（仅自己寝室，P1）</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td><strong>评委 / 访客</strong></td><td>✓（只读）</td><td>—</td><td>✓（只读）</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td><strong>系统</strong></td><td>—</td><td>自动判定 / 模拟分闸</td><td>—</td><td>自动生成</td><td>—</td><td>—</td><td>读取配置</td></tr>
+    </table>
+  </div>
+  <p class="small">P0 不建复杂账号体系：单管理员口令 + 只读大屏即可；学生端、JWT、细粒度 RBAC 都放 P1。场景切换只对演示账号开放，避免评委误操作把数据切乱。</p>
+
+  <h3>2.4 一天的值班旅程</h3>
+  <div class="flow">
+    <div class="fbox"><b>07:30 交接</b>看昨日安全日报 + 未闭环告警</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>09:00 早巡检</b>大屏扫楼栋，黄 / 橙 / 红状态灯</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>日间</b>违规注入 → 告警 → 处置 → 留痕</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>19:00–23:00 洗漱高峰</b>阈值放宽，吹风机不误断</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:00–06:00 夜间</b>阈值收紧至 400W，异常加权</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>次日复盘</b>日报 + 误报样本 + 阈值校准</div>
+  </div>
+</section>
+
+<section id="c3">
+  <h2><span class="no">3</span>需求与产品边界</h2>
+
+  <h3>3.1 痛点 → 需求 → 模块</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">现状痛点</th><th style="width:38%">对应需求</th><th>承载模块</th></tr>
+      <tr><td>限功率一刀切：1800W 合规吹风机与 800W 热得快同样跳闸，误伤与漏判并存</td><td>按负载类型识别（PF + 功率阶跃 + 分时段 + 白名单），而不是只看功率</td><td>F2 识别引擎</td></tr>
+      <tr><td>违规电器靠人工突击查寝，夜间（0–6 时亡人占 31.3%）基本无人盯守</td><td>7×24 自动监测 + 夜间时段加权告警</td><td>F2 引擎 + F7 夜间检测（P1）</td></tr>
+      <tr><td>剩余电流、回路温度等隐患指标无系统观测</td><td>隐患指标入屏：防触电 30mA 与防火 300–500mA 两套逻辑分列</td><td>F1 大屏 + F2 引擎</td></tr>
+      <tr><td>电费额度靠贴条，学生查询要跑后勤</td><td>自然语言直问："我这个月用了几度电？"</td><td>F3 问答 + F8 能耗（P1）</td></tr>
+      <tr><td>违规通报、安全日报手写费时，质量参差</td><td>告警数据自动汇总 → LLM 生成规范通报 / 简报，模板兜底</td><td>F4 简报生成</td></tr>
+    </table>
+  </div>
+
+  <h3>3.2 优先级总原则</h3>
+  <div class="callout info">
+    <span class="label">原则</span>先保证<strong>"数据入库 → 负载识别 → 大屏 → 问答 → 简报"主链路全部可跑（P0）</strong>，再叠加 AI 深度与能耗分析（P1），最后做端侧与创意项（P2）。任何 P1 / P2 功能都不能阻塞 P0 主链路；时间不够时，按 §4.3 的顺序砍。
+  </div>
+
+  <h3>3.3 明确不做（以及替代方案）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">不做</th><th style="width:34%">替代方案</th><th>原因</th></tr>
+      <tr><td>真实硬件采集与强电改造</td><td>公开数据集 + 1 Hz 事件流 + 模拟分闸</td><td>安全、合规、成本；4 周做不完硬件闭环</td></tr>
+      <tr><td>真实继电器断电</td><td>UI 状态机 + "模拟分闸"标识 + 处置留痕</td><td>不碰强电；避免演示现场发生真实断电事故</td></tr>
+      <tr><td>支付 / 充值 / 欠费扣款</td><td>只展示免费额度、用电量、估算费用</td><td>涉及资金与支付资质，超出比赛范围</td></tr>
+      <tr><td>摄像头 / 人脸 / 行为识别</td><td>只用电参数据（功率 / PF / 剩余电流 / 温度）</td><td>宿舍隐私敏感；电参足够支撑本产品叙事</td></tr>
+      <tr><td>全校 / 跨校部署</td><td>1 栋楼 20 间演示域 + 三阶段试点路径</td><td>先证明一条链路，再谈规模化</td></tr>
+      <tr><td>替代消防验收设备</td><td>定位"监测 + 预警 + 辅助值班"，不承诺法定功能</td><td>责任边界必须说清楚</td></tr>
+      <tr><td>通用电气火灾监控 SaaS</td><td>只做高校宿舍这一个场景</td><td>场景越窄，功能越深，答辩越好讲</td></tr>
+      <tr><td>P2 全量交付</td><td>鸿蒙只读 / 离人断电 / 语音作为彩蛋</td><td>P2 是加分项，不是承诺项</td></tr>
+    </table>
+  </div>
+
+  <h3>3.4 关键假设与验证方式</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:28%">假设</th><th style="width:34%">如果成立</th><th>如果不成立 / 怎么验证</th></tr>
+      <tr><td>宿管愿意看大屏，而不是继续用微信群</td><td>巡检时间显著下降，产品有真实使用场景</td><td>访谈 3 位宿管；不成立则退化为"日报推送 + 只读大屏"</td></tr>
+      <tr><td>阻性识别能覆盖主要违规电器</td><td>80% 以上违规可自动发现</td><td>构造测试集；覆盖不足则 P1 加谐波 / 波形特征</td></tr>
+      <tr><td>评委认可"软件 + 数据集 + LLM"路线</td><td>差异化成立，不因"没硬件"被扣分</td><td>对标往届获奖与电赛 H 题；答辩主动讲"软件层定位"</td></tr>
+      <tr><td>断网 + 停 LLM 仍可完整演示</td><td>现场可靠性达标</td><td>彩排时拔网线演练；不成立则录屏兜底</td></tr>
+      <tr><td>1.5 人 4 周能完成 P0</td><td>按计划交付</td><td>M2 硬闸门；不成立立即砍 P1 / P2，保主链路</td></tr>
+    </table>
+  </div>
+
+  <h3>3.5 需求冻结规则</h3>
+  <div class="callout warn">
+    <span class="label">冻结线</span><strong>M2（第 2.5 周）之后不再接新需求</strong>，只修 bug、补测试、补文档。想加的功能一律进 backlog，并在答辩时说明"这是下一步"。这条规则比任何功能都重要——4 周项目最常见的死法不是做不出来，而是最后一周还在加功能。
+  </div>
+</section>
+
+<section id="c4">
+  <h2><span class="no">4</span>功能清单与依赖</h2>
+
+  <h3>4.1 功能总表（P0 / P1 / P2）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:7%">编号</th><th style="width:18%">功能</th><th style="width:48%">描述</th><th style="width:12%">用户价值</th><th>优先级</th></tr>
+      <tr><td>F1</td><td>用电监测大屏</td><td>楼栋 / 寝室两级总览 + 负荷时序曲线 + 限电参考线 + 剩余电流 / 回路温度 / PF 指标卡；三区布局；状态灯黄 / 橙 / 红</td><td>一屏读安全</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F2</td><td>双通道负载识别引擎</td><td><strong>阻性通道</strong>：PF ≥ 0.95 + 功率阶跃 + 持续 3 秒 + 非白名单 → 疑似阻性；<strong>总功率通道</strong>：分时段限值（非洗漱 1500W / 洗漱 2000W / 夜间 400W）。处置：3 秒识别 → 5 秒声光警告 → 模拟分闸；撤除 30 秒恢复；24 小时内累计 3 次锁 3 小时</td><td>精准不误伤</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F3</td><td>NL 用电问答</td><td>规则版兜底 + LLM 增强版；覆盖安全查询 / 能耗 / 告警 / 规则 / 简报五类意图；隐患类问题逐项对照阈值作答</td><td>查询零门槛</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F4</td><td>LLM 安全简报</td><td>每日安全日报 + 违规通报自动成文（态势 / 明细 / 处置建议 / 节能建议），模板版双兜底；<code>gen_by=llm|tmpl</code> 可追溯</td><td>通报自动化</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F5</td><td>演示剧本控制器</td><td>正常日 / 违规注入 / 夜间值守三场景一键切换；注入设备参数可配；重置幂等</td><td>演示可控</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F6</td><td>异常模式分类模型</td><td>国网 SGCC 窃电检测数据集（42,372 户 × 1,035 天，含异常标签）训练 + UCI 特征工程，混淆矩阵上大屏</td><td>AI 深度加分</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F7</td><td>夜间异常用电检测</td><td>0–6 时时段加权 + 移动 z-score 标注异常曲线，联动告警流</td><td>盯住亡人时段</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F8</td><td>能耗分析</td><td>寝室用电量统计 + 免费额度（8 度 / 人 / 月）与超额计价（0.57 元 / 度）；阶梯电价仅作对比，不参与计费</td><td>电费透明</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F9</td><td>鸿蒙只读端</td><td>ArkTS 复用同一套 API 的只读看板</td><td>赛道红利</td><td><span class="tag p2">P2</span></td></tr>
+      <tr><td>F10</td><td>离人断电 / 语音问询</td><td>雷达波感应"人走断电"创意项与语音彩蛋，工时富余再做</td><td>演示彩蛋</td><td><span class="tag p2">P2</span></td></tr>
+      <tr><td>F11</td><td>数据凭证面板</td><td>展示每个数据源的覆盖量、source 占比、real / mock 标识、阈值出处与核验状态；评委可当场查证</td><td>信任加分</td><td><span class="tag p1">P1</span></td></tr>
+    </table>
+  </div>
+
+  <h3>4.2 功能依赖</h3>
+  <div class="flow">
+    <div class="fbox"><b>F0 数据底座</b>UCI 基线 + 事件流 + 清洗</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F1 大屏</b>曲线 / 指标 / 状态灯</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F2 识别</b>双通道 + 状态机</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F4 简报</b>日报 / 通报</div>
+  </div>
+  <div class="flow">
+    <div class="fbox"><b>F0 数据底座</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F3 问答</b>规则 + LLM</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F4 简报</b>共享告警 / 能耗数据</div>
+  </div>
+  <div class="flow">
+    <div class="fbox"><b>F5 演示控制</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox">驱动 F1 / F2 / F3 / F4 的场景数据</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F6 / F7 / F8 / F11</b>依赖 F0 / F2 的产出</div>
+  </div>
+
+  <h3>4.3 取舍逻辑与裁剪顺序</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:14%">优先级</th><th style="width:36%">判断标准</th><th>包含</th></tr>
+      <tr><td><span class="tag p0">P0</span></td><td>缺了它，主链路断；答辩三件套（识别 / 问答 / 简报）无法演示</td><td>F1 / F2 / F3 / F4 / F5 + F0 数据底座</td></tr>
+      <tr><td><span class="tag p1">P1</span></td><td>不影响主链路，但能显著加 AI 深度或信任分</td><td>F6 / F7 / F8 / F11</td></tr>
+      <tr><td><span class="tag p2">P2</span></td><td>赛道红利 / 彩蛋，时间富余才做</td><td>F9 / F10</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">裁剪顺序</span>时间不够时按 <strong>F10 → F9 → F6 → F7 → F11 → F8</strong> 依次砍；<strong>F1–F5 一个都不能砍</strong>。如果连 F5 都保不住，说明范围已经失控，回到 §3.5 重新冻结。
+  </div>
+</section>
+
+<section id="c5">
+  <h2><span class="no">5</span>产品设计与状态机</h2>
+
+  <h3>5.1 页面清单与信息架构</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">页面 / 模块</th><th style="width:42%">内容</th><th>优先级</th></tr>
+      <tr><td><strong>大屏主页</strong></td><td>三区布局：左楼栋 / 寝室列表 + 状态灯；中负荷曲线 + 指标卡；右告警流 + AI 简报卡片</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>问答面板</strong></td><td>大屏右下角常驻输入框，回车即问即答；展示意图、数据引用、降级标识</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>简报中心</strong></td><td>日报 / 违规通报列表；一键生成、预览、导出 Markdown</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>演示控制条</strong></td><td>顶部工具条：正常日 / 违规注入 / 夜间值守；重置按钮</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>能耗 Tab</strong></td><td>中栏 Tab 切换"安全 / 能耗"：用电量、免费额度、估算费用、寝室排名</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td><strong>数据凭证页</strong></td><td>数据源覆盖量、source 占比、real / mock 标识、阈值出处与核验状态</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td><strong>阈值设置</strong></td><td>管理员可见：剩余电流 / 温度 / 功率 / 分时段 / 白名单；只读展示 + 配置版本</td><td><span class="tag p1">P1</span></td></tr>
+    </table>
+  </div>
+
+  <h3>5.2 大屏主页线框</h3>
+  <div class="wire">
+    <div class="wtitle">▲ 大屏主页线框示意（1920 × 1080 优先）</div>
+    <div class="wrow">
+      <div class="wbox wside"><b>楼栋 / 寝室列表</b>两级导航 + 状态灯<br><small>黄 = 关注 · 橙 = 预警 · 红 = 违规</small></div>
+      <div class="wbox wmain"><b>负荷时序曲线（ECharts）</b>实际负荷 × 限电参考线 × 阻性特征标记<br><small>指标卡：剩余电流 ｜ 回路温度 ｜ 功率因数</small></div>
+      <div class="wbox wright"><b>告警流 + AI 简报</b>最新告警轮播<br>LLM 通报卡片</div>
+    </div>
+    <div class="wbox wfull"><b>底部工具条</b>：场景切换（正常 / 注入 / 夜间）｜ 问答输入框 ｜ 简报一键生成 ｜ 数据凭证入口</div>
+  </div>
+
+  <h3>5.3 关键交互流程</h3>
+  <ol>
+    <li><strong>问答流程：</strong>输入问题 → 实体抽取（寝室 / 时间 / 指标 / 意图）→ 命中查询模板 → 查库 → 话术模板作答（规则版）；LLM 版走 Function Calling，回答更自然并附阈值依据与数据来源。LLM 不可用时自动降级规则版，并在界面标"规则模式"。</li>
+    <li><strong>违规处置流程：</strong>事件入库 → 双通道识别 → 分级判定 → 大屏变色 + 告警流推送 →（违规级）5 秒声光警告 → 模拟分闸 → 违规通报自动生成 → 全程记入 <code>alert_log</code> / <code>action_log</code>。</li>
+    <li><strong>简报流程：</strong>当日告警 + 违规明细 + 用电排名 + 节能素材 → 聚合 → LLM / 模板 → Markdown 日报 → 预览 → 导出。LLM 失败时模板版始终可用。</li>
+    <li><strong>演示切换流程：</strong>选择场景 → 重置事件流 → 注入设备（功率 / PF / 时长 / 寝室）→ 大屏、识别、问答、简报读同一个 <code>demo_run_id</code> → 保证四个模块数据一致。</li>
+  </ol>
+
+  <h3>5.4 违规处置状态机</h3>
+  <div class="stateflow">
+    <div class="staterow">
+      <div class="state normal"><b>normal</b>正常</div>
+      <div class="sarrow">→<span>阻性 ≥ 500W 持续 3s</span></div>
+      <div class="state warn"><b>warned</b>警告中</div>
+      <div class="sarrow">→<span>5s 未撤除</span></div>
+      <div class="state cut"><b>cut_off</b>已分闸（模拟）</div>
+      <div class="sarrow">→<span>24h 内累计 3 次</span></div>
+      <div class="state lock"><b>locked</b>锁定 3h</div>
+    </div>
+    <div class="staterow">
+      <div class="state normal"><b>normal</b></div>
+      <div class="sarrow">←<span>30s 功率回落 / 自动恢复</span></div>
+      <div class="state normal"><b>recovered</b>已恢复</div>
+      <div class="sarrow">←<span>管理员确认 / 超时</span></div>
+      <div class="state lock"><b>locked</b></div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">当前状态</th><th style="width:26%">触发条件</th><th style="width:16%">下一状态</th><th>动作 / 留痕</th></tr>
+      <tr><td>normal</td><td>阻性 ≥ 500W 持续 3s（夜间 ≥ 400W）</td><td>warned</td><td>大屏变橙 + 告警流 + 5s 倒计时；写 <code>alert_log</code></td></tr>
+      <tr><td>warned</td><td>5s 内功率未回落</td><td>cut_off</td><td>模拟分闸 + 声光提示 + 生成违规通报；写 <code>action_log</code></td></tr>
+      <tr><td>warned</td><td>5s 内功率回落 / 设备撤除</td><td>normal</td><td>取消告警，记录"已自行消除"</td></tr>
+      <tr><td>cut_off</td><td>30s 后功率回落</td><td>recovered → normal</td><td>自动恢复供电（模拟），记录恢复时间</td></tr>
+      <tr><td>cut_off</td><td>24 小时内累计第 3 次违规</td><td>locked</td><td>锁定 3 小时；需管理员确认或超时解锁</td></tr>
+      <tr><td>locked</td><td>管理员确认 / 3h 超时</td><td>normal</td><td>记录操作人、时间、原因</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">注意</span>P0 的 <strong>cut_off 是"模拟分闸"</strong>，不控制真实继电器。UI 必须明确标注"模拟"，答辩也要主动说清楚——这既是安全边界，也是诚实加分项。
+  </div>
+
+  <h3>5.5 空态、异常态与降级态</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">状态</th><th style="width:26%">触发</th><th style="width:30%">界面表现</th><th>用户动作</th></tr>
+      <tr><td><strong>空数据</strong></td><td>新楼栋 / 当日无告警</td><td>"暂无告警，最近一次巡检 10:32" + 引导查看历史</td><td>切换楼栋 / 查看日报</td></tr>
+      <tr><td><strong>数据延迟</strong></td><td>最新数据 &gt; 30s</td><td>黄色角标"数据延迟 32s" + 最后更新时间</td><td>刷新 / 查看事件流状态</td></tr>
+      <tr><td><strong>规则模式</strong></td><td>LLM 超时 / 断网</td><td>顶部徽标"AI 增强不可用，已切规则模式"</td><td>问答 / 简报仍可用</td></tr>
+      <tr><td><strong>事件流中断</strong></td><td>注入器心跳丢失</td><td>红色横幅"事件流中断" + 重启按钮（管理员）</td><td>重启脚本 / 切换录屏</td></tr>
+      <tr><td><strong>误断电</strong></td><td>白名单未命中 / 误判</td><td>"一键恢复" + 原因 + 审计入口</td><td>恢复 + 加入白名单</td></tr>
+      <tr><td><strong>无权限</strong></td><td>只读角色尝试操作</td><td>"当前为只读模式" + 申请权限提示</td><td>切换账号</td></tr>
+      <tr><td><strong>数据缺失</strong></td><td>UCI 缺测 / 插值</td><td>曲线空心点 + "插值"标注</td><td>查看数据质量说明</td></tr>
+    </table>
+  </div>
+
+  <h3>5.6 交互细节</h3>
+  <ul>
+    <li><strong>颜色不是唯一信息：</strong>状态灯同时配文字 / 图标（正常 / 关注 / 预警 / 违规），避免色弱用户和投影偏色导致误读。</li>
+    <li><strong>刷新策略：</strong>大屏 3 秒轮询或 SSE；断线自动重连；超过 3 次失败切 10 秒轮询并提示。</li>
+    <li><strong>大屏优先：</strong>1920×1080 为基准，保证 3 米外能读；移动端只做只读简版，不追求完整功能。</li>
+    <li><strong>危险操作二次确认：</strong>场景重置、阈值修改、解除锁定都要二次确认，并写审计日志。</li>
+  </ul>
+</section>
+
+<section id="c6">
+  <h2><span class="no">6</span>数据与口径（重点）</h2>
+
+  <h3>6.1 数据源与用途</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">数据源</th><th style="width:20%">粒度 / 规模</th><th style="width:28%">在本产品中的用途</th><th>身份</th></tr>
+      <tr><td><strong>UCI Individual Household Electric Power Consumption</strong></td><td>分钟级；2,075,259 条；47 个月；2006–2010；法国单户</td><td>P0 真实负荷基线：日 / 周曲线、峰谷特征、指标卡底数</td><td>真实公开数据（DOI 10.24432/C58K54）</td></tr>
+      <tr><td><strong>UCI ElectricityLoadDiagrams20112014</strong></td><td>15 分钟级；370 客户；2011–2014</td><td>多宿舍并发形态：楼栋总览、排名、横向对比</td><td>真实公开数据</td></tr>
+      <tr><td><strong>百度飞桨 140138</strong></td><td>自带天气列；CC0</td><td>"负荷–温度"关联演示；P1 节能建议素材</td><td>真实公开数据</td></tr>
+      <tr><td><strong>AMPds2</strong></td><td>1 分钟级；21 支路</td><td>P1 真实波形回放：支路级阻性大功率演示</td><td>真实公开数据（Harvard Dataverse）</td></tr>
+      <tr><td><strong>国网 SGCC 窃电检测集</strong></td><td>42,372 户 × 1,035 天；含异常标签</td><td>P1 异常用电分类模型；混淆矩阵上大屏</td><td>真实研究数据（使用前确认许可）</td></tr>
+      <tr><td><strong>事件流生成器</strong></td><td>1 Hz / 5 s；按场景合成</td><td>P0 3 秒识别演示；违规模拟；夜间场景</td><td><strong>合成数据</strong>，标 <code>mock_event</code></td></tr>
+    </table>
+  </div>
+  <p class="small">原则：<strong>真数据做基线，合成事件做演示</strong>；两者在数据库、界面、答辩话术里都必须分得清。不要把 UCI 说成"宿舍真实数据"，也不要把合成事件说成"真实采集"。</p>
+
+  <h3>6.2 事故数据口径卡（答辩只引高置信度项）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">口径</th><th style="width:22%">数值</th><th style="width:26%">来源</th><th>置信度 / 用法</th></tr>
+      <tr><td>全国火灾总量 / 电气火灾</td><td>90.8 万起 / 29.3 万起 / 32.3%</td><td>国家消防救援局 2025-01 发布会；新华社 / 央广网 / 人民网 / 中新网四源一致</td><td><strong>高</strong>；开场第一张牌</td></tr>
+      <tr><td>2026 年前 10 月电气火灾</td><td>22.8 万起 / 32.7%</td><td>央视 2026-11-09 全国消防日发布</td><td><strong>高</strong>；可讲"今日发布"</td></tr>
+      <tr><td>0–6 时火灾起数 / 亡人占比</td><td>10.3% / 31.3%</td><td>同上消防主管部门口径</td><td><strong>高</strong>；夜间价值锚</td></tr>
+      <tr><td>高校火灾 / 宿舍占比 / 电气占比</td><td>449 起 / 46.9% / 54.8%</td><td>国家消防救援局 × 教育部 2025 全国高校消防安全公开课；湖北消防 × 科普中国互证</td><td><strong>高</strong>；场景聚焦</td></tr>
+      <tr><td>宿舍火灾违规用电占比</td><td>82%（大功率 65% / 私拉乱接 23%）</td><td>应急管理部口径</td><td><strong>中</strong>；只引 82%，细分标注交叉统计</td></tr>
+      <tr><td>2020–2023 宿舍火灾直接损失</td><td>超 1.2 亿元</td><td>公开报道汇总</td><td><strong>中</strong>；辅助，不单独使用</td></tr>
+      <tr><td>智能用电管理后违章电器使用率</td><td>下降超 80%</td><td>某高校实践案例</td><td><strong>中</strong>；说"已有高校实践"，不说"我们的效果"</td></tr>
+      <tr><td>某高校上线首月告警准确率 / 投诉降幅</td><td>92% / 80%</td><td>行业案例口径</td><td><strong>中</strong>；对标用，标注"某高校"</td></tr>
+    </table>
+  </div>
+
+  <h3>6.3 工程参数口径卡（开发 / 答辩共用）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">参数</th><th style="width:26%">V3 取值</th><th style="width:26%">依据</th><th>状态</th></tr>
+      <tr><td>剩余电流预警 / 警戒 / 紧急</td><td>200mA / 300mA / 500mA（持续）</td><td>GB 14287.2-2014：报警设定值 20–1000mA，宜 300–500mA；预警取 2/3 阈值</td><td><span class="status st-done">✅ 已核</span></td></tr>
+      <tr><td>剩余电流自适应基线</td><td><code>warn = max(200mA, 2 × 背景漏流)</code>；背景按 10–50mA 标定</td><td>GB 50116-2013 第 9 章关于报警值不低于 2 倍背景漏流的要求；条款号以现行版本为准</td><td><span class="status st-part">◐ 条款号待复核</span></td></tr>
+      <tr><td>温度提醒 / 警戒 / 紧急</td><td>60℃ / 70℃ / 90℃</td><td>GB 14287.3-2014：测温式探测器 45–140℃ 可设；70℃ 为产品常用默认</td><td><span class="status st-done">✅ 已核</span></td></tr>
+      <tr><td>阻性识别阈值</td><td>PF ≥ 0.95 + P ≥ 300W + 阶跃 ≥ 300W + 持续 3s</td><td>纯阻性负载特征；电赛 H 题《用电器分析识别装置》同源路线</td><td><span class="status st-part">◐ 工程校准</span></td></tr>
+      <tr><td>违规分闸阈值</td><td>阻性 ≥ 500W；夜间（23:00–06:00）≥ 400W；先警告 5s</td><td>高校公寓安全用电规范 / 校规口径；各校可配置</td><td><span class="status st-part">◐ 校规口径</span></td></tr>
+      <tr><td>总功率政策线</td><td>非洗漱 1500W；洗漱 19:00–23:00 放宽至 2000W；夜间 400W</td><td>某高校电控规范 + 行业产品参数；不是物理回路极限</td><td><span class="status st-part">◐ 校规口径</span></td></tr>
+      <tr><td>回路额定容量</td><td>2200W（10A）</td><td>宿舍单回路工程口径；与 1500W 政策线区分</td><td><span class="status st-part">◐ 工程假设</span></td></tr>
+      <tr><td>白名单</td><td>饮水机 2000W（专用回路 / 插座）；吹风机 1800W（洗漱时段）；电脑 / 台灯等</td><td>按设备铭牌 + 真实产品参数校准</td><td><span class="status st-part">◐ 需测试</span></td></tr>
+      <tr><td>处置节奏</td><td>3s 识别 → 5s 警告 → 模拟分闸；撤除 30s 恢复；24h 内累计 3 次锁 3h</td><td>行业产品处置逻辑 + 人性化设计</td><td><span class="status st-part">◐ 待联调</span></td></tr>
+      <tr><td>免费额度 / 校内电价</td><td>8 度 / 人 / 月；0.57 元 / 度</td><td>某高校公开规则；以本校后勤文件为准</td><td><span class="status st-check">⚠ 不冒充本校文件</span></td></tr>
+      <tr><td>居民阶梯电价（仅对比）</td><td>年 2160 / 4200 度 → 0.60 / 0.65 / 0.90 元</td><td>江西居民阶梯电价口径</td><td><span class="status st-part">◐ 不参与计费</span></td></tr>
+      <tr><td>人身触电保护</td><td>30mA / ≤ 0.1s（常用整定）</td><td>漏电保护器工程口径；本系统<strong>不</strong>替代漏保，只做防火监测</td><td><span class="status st-check">⚠ 标准号待核</span></td></tr>
+    </table>
+  </div>
+
+  <h3>6.4 数据身份与边界</h3>
+  <ul>
+    <li><strong>真实基线：</strong>UCI / 飞桨 / AMPds2 / SGCC 都是公开数据集，但<strong>不是宿舍数据</strong>。UCI 是法国单户，映射方式为"单户总表 → 宿舍总表；三路分项 → 支路负载"，答辩要主动说明。</li>
+    <li><strong>合成事件：</strong>3 秒识别所需的 1 Hz 事件流是合成的，标 <code>mock_event</code>，参数按真实设备铭牌与安科瑞 / 利达产品参数校准；不冒充真实高频采集。</li>
+    <li><strong>数据来源标记：</strong>每条负荷记录带 <code>source</code>（<code>uci_ih</code> / <code>uci_el</code> / <code>paddle</code> / <code>ampds2</code> / <code>sgcc</code> / <code>mock_event</code>），界面可筛选、可统计。</li>
+    <li><strong>不混数据集身份：</strong>UCI Individual Household 是 2,075,259 条分钟级单户数据；AMPds2 是 21 支路数据集；SGCC 是 42,372 户标签数据集。三者不能混着说"我们的 200 万条宿舍数据"。</li>
+  </ul>
+  <div class="callout danger">
+    <span class="label">答辩底线</span>评委问"数据是真的吗"，正确回答不是"是真的"，而是：<strong>"基线真、事件合成、规则可溯源；每一条都能在 source 字段和阈值配置里查到出处。"</strong>含糊其辞比承认合成更致命。
+  </div>
+
+  <h3>6.5 口径冲突与处理（V2→V3 重点修正）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">冲突</th><th style="width:24%">V2 写法</th><th style="width:26%">问题</th><th>V3 处理</th></tr>
+      <tr><td><strong>400W vs 500W</strong></td><td>"400W 热得快 3 秒分闸"同时写"阻性 ≥ 500W 断电"</td><td>400 &lt; 500，阈值自相矛盾，答辩一问就穿</td><td>识别 ≥ 300W / 3s；处置 ≥ 500W；演示注入改为 <strong>800W</strong>；400W 只作夜间阈值</td></tr>
+      <tr><td><strong>1800W 吹风机 vs 1500W 禁用</strong></td><td>"1800W 合规吹风机不被误伤"同时写"≥1500W 禁用"</td><td>1800 &gt; 1500，逻辑冲突</td><td>双通道：阻性通道 + 总功率通道；洗漱时段放宽至 2000W；1500W 是非洗漱时段政策线</td></tr>
+      <tr><td><strong>85mA vs 30mA</strong></td><td>"剩余电流 85mA 正常（防触电阈值 30mA）"</td><td>85 &gt; 30，话术自相矛盾</td><td>改为 <strong>18mA</strong>；明确 30mA 漏保与 300–500mA 防火是两套逻辑；本系统只做防火监测</td></tr>
+      <tr><td><strong>82% vs 65% + 23%</strong></td><td>"违规用电 82%（大功率 65% + 私拉乱接 23%）"</td><td>65 + 23 = 88，与 82 对不上</td><td>只引 82%；细分数字标注"占宿舍火灾比例、存在交叉统计"，不并列相加</td></tr>
+      <tr><td><strong>GB 14287.2 联动断电</strong></td><td>"已按 GB 14287.2 联动断电"</td><td>GB 14287.2 管剩余电流报警，不管恶性负载识别</td><td>改为"按校规阈值联动分闸"；GB 14287.2 只用于剩余电流报警</td></tr>
+      <tr><td><strong>8 度 vs 阶梯电价</strong></td><td>0.57 元 / 度与 0.60 / 0.65 / 0.90 混用</td><td>两套计价口径混在一起</td><td>明确 0.57 为校内宿舍价；阶梯电价仅作居民口径对比，不参与计费</td></tr>
+      <tr><td><strong>背景漏流 vs 预警线</strong></td><td>背景 30–200mA，预警 200mA</td><td>背景上限等于预警线，必误报</td><td>背景按 10–50mA 标定；预警 <code>max(200mA, 2×背景)</code></td></tr>
+      <tr><td><strong>1500W 回路 vs 2000W 饮水机</strong></td><td>单回路 1500W，同时白名单放行 2000W 饮水机</td><td>白名单设备超过回路限值</td><td>回路额定 2200W；1500W 是政策线；饮水机走专用回路 / 插座白名单</td></tr>
+      <tr><td><strong>分钟级数据 vs 3 秒识别</strong></td><td>用 UCI 分钟级数据演示 3 秒识别</td><td>分钟级数据无法支撑 3 秒判定</td><td>双通道：UCI 做基线；1 Hz 事件流做识别；明确标 <code>mock_event</code></td></tr>
+      <tr><td><strong>单人 4 周 vs 1–3 人</strong></td><td>封面 1–3 人，风险表按单人超载</td><td>团队假设不一致</td><td>明确"1 主开发 + 0–2 支援"；P0 按 1.5 人周估算；单人模式直接砍 P1 / P2</td></tr>
+    </table>
+  </div>
+  <p class="small">这张表建议直接放进答辩备用页：评委问到任何一个数字，先翻到对应行，再回答。V3 的原则是<strong>宁可承认边界，也不留下自相矛盾</strong>。</p>
+
+  <h3>6.6 数据凭证面板（F11）</h3>
+  <div class="grid3">
+    <div class="panel"><b>数据覆盖</b><p>各数据源条数、时间跨度、寝室覆盖数；real / mock 占比一眼可见。</p></div>
+    <div class="panel"><b>阈值出处</b><p>每个阈值对应标准号 / 校规条款 / 产品参数，标注"已核 / 待核"。</p></div>
+    <div class="panel"><b>口径版本</b><p>阈值配置版本号、生效日期、修改人；答辩可追溯"这版为什么这么定"。</p></div>
+  </div>
+  <div class="callout success">
+    <span class="label">加分项</span>同类作品很少主动展示"数据哪里来、阈值哪里来"。把这张面板做出来，等于把评委最想追问的东西提前摊开——这比多做一个图表更能建立信任。
+  </div>
+</section>
+
+<section id="c7">
+  <h2><span class="no">7</span>验收标准与指标</h2>
+
+  <h3>7.1 P0 验收清单（全部通过才算闭环）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">模块</th><th style="width:58%">验收条件（可观察）</th><th>对应用例</th></tr>
+      <tr><td>F1 大屏</td><td>楼栋 / 寝室数据全量渲染；曲线、限电线、状态灯正确；场景切换 ≤ 3 秒生效；数据延迟有提示</td><td>TC01 / TC05</td></tr>
+      <tr><td>F2 识别</td><td>800W 阻性 3 秒识别 + 5 秒警告 + 模拟分闸；1800W 吹风机洗漱时段不误断；1200W 电脑不误判；2000W 饮水机白名单放行</td><td>TC02–TC08</td></tr>
+      <tr><td>F3 问答</td><td>20 条预设问题规则版准确率 ≥ 90%；LLM 版联网可用、断网自动降级；回答附阈值依据与数据来源</td><td>TC12–TC14</td></tr>
+      <tr><td>F4 简报</td><td>一键生成含"态势 + 告警 / 违规明细 + 处置建议"三要素；模板兜底始终可用；<code>gen_by</code> 可追溯</td><td>TC15</td></tr>
+      <tr><td>F5 场景</td><td>三场景切换后，曲线 / 识别 / 问答 / 简报数据一致；重置幂等，不产生重复告警</td><td>TC16</td></tr>
+      <tr><td>数据可信（P0 底线）</td><td>每条记录带 source；每个阈值有出处；real / mock 标识清晰（可视化面板为 F11 / P1，数据字段本身是 P0 底线）</td><td>TC17</td></tr>
+      <tr><td>全链路</td><td><strong>断网 + 停用 LLM</strong> 条件下，入库 → 识别 → 大屏 → 规则问答 → 模板简报全部可跑通</td><td>TC20</td></tr>
+    </table>
+  </div>
+
+  <h3>7.2 P1 / P2 验收</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">模块</th><th style="width:60%">验收条件</th><th>优先级</th></tr>
+      <tr><td>F6 分类模型</td><td>混淆矩阵、召回 / 精确率可展示；测试集与训练集分开；不夸大准确率</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F7 夜间检测</td><td>0–6 时异常曲线被标注；与告警流联动；可关闭</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F8 能耗</td><td>8 度 / 人 / 月与 0.57 元 / 度计算正确；阶梯电价只作对比；账单可解释</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F11 数据凭证</td><td>source 覆盖量与占比、real / mock 标识、阈值出处与核验状态均可当场查证；与数据库统计一致</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F9 / F10</td><td>只读看板可打开；彩蛋不影响主链路；时间不够可整体裁掉</td><td><span class="tag p2">P2</span></td></tr>
+    </table>
+  </div>
+
+  <h3>7.3 量化指标</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">指标</th><th style="width:24%">目标</th><th>测量方式</th></tr>
+      <tr><td>识别召回</td><td>≥ 90%</td><td>构造测试集（TC02–TC08）逐条打标</td></tr>
+      <tr><td>误断率</td><td>≤ 5%；关键合规电器 0 误断</td><td>吹风机 / 饮水机 / 电脑用例</td></tr>
+      <tr><td>识别→大屏时延</td><td>≤ 3s（P95）</td><td>日志时间戳差值</td></tr>
+      <tr><td>问答准确率（规则版）</td><td>≥ 90%（20 条）</td><td>人工判分 + 固定答案</td></tr>
+      <tr><td>问答时延</td><td>规则版 P95 ≤ 2s；LLM P95 ≤ 8s</td><td>接口日志</td></tr>
+      <tr><td>简报生成</td><td>≤ 15s；三要素齐全</td><td>接口日志 + 人工检查</td></tr>
+      <tr><td>离线可用</td><td>断网 + 停 LLM 100% 通过</td><td>TC20 演练</td></tr>
+      <tr><td>数据可追溯</td><td>source 覆盖 100%；阈值出处 100%</td><td>数据凭证面板抽检</td></tr>
+    </table>
+  </div>
+
+  <h3>7.4 非功能要求</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">维度</th><th>要求</th></tr>
+      <tr><td>演示可靠性</td><td>答辩现场零依赖外网；规则版全离线可跑；录屏作为故障兜底</td></tr>
+      <tr><td>性能</td><td>大屏首屏 ≤ 2s；24h 单寝室曲线查询 ≤ 200ms；楼栋聚合 ≤ 500ms；告警流 ≤ 150ms</td></tr>
+      <tr><td>数据可信</td><td>每条数据带 source；每个阈值带出处；real / mock 明确标识</td></tr>
+      <tr><td>安全</td><td>LLM Key 只在后端环境变量；输入长度限制；参数化 SQL；CORS 限制本地</td></tr>
+      <tr><td>隐私</td><td>只采电参，不采人脸 / 摄像头；房号级，不采姓名；数据本地存储</td></tr>
+      <tr><td>可维护</td><td>阈值配置化；日志结构化；文档 / 代码对账表随开发更新</td></tr>
+    </table>
+  </div>
+
+  <h3>7.5 需求 → 功能 → 验收追溯矩阵</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">需求</th><th style="width:12%">功能</th><th style="width:30%">验收用例</th><th style="width:22%">指标</th><th>状态</th></tr>
+      <tr><td>精准识别，减少误伤</td><td>F2</td><td>TC02–TC08</td><td>召回 ≥ 90%，误断 ≤ 5%</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>7×24 自动监测</td><td>F1 / F2 / F7</td><td>TC01 / TC18</td><td>识别→大屏 ≤ 3s</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>隐患指标可视</td><td>F1</td><td>TC05</td><td>三项指标齐全</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>零门槛查询</td><td>F3</td><td>TC12–TC14</td><td>命中 ≥ 90%</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>通报自动化</td><td>F4</td><td>TC15</td><td>三要素 / ≤ 15s</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>演示可控</td><td>F5</td><td>TC16</td><td>三场景一致</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>电费透明</td><td>F8</td><td>TC19</td><td>计费准确</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>AI 深度加分</td><td>F6 / F7</td><td>TC18</td><td>混淆矩阵 / 异常标注</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+      <tr><td>断网可跑</td><td>全链路</td><td>TC20</td><td>100% 通过</td><td><span class="status st-plan">○ 仅设计</span></td></tr>
+    </table>
+  </div>
+  <p class="small">状态列当前全部为 ○（方案阶段）。M2 联调后按实际更新：已实现 ✅ / 部分 ◐ / 仅设计 ○；禁止"文档写了就算实现"。</p>
+</section>
+
+<section id="c8">
+  <h2><span class="no">8</span>风险、落地与交付</h2>
+
+  <h3>8.1 产品风险登记表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">风险</th><th style="width:9%">概率</th><th style="width:9%">影响</th><th style="width:26%">触发信号</th><th>应对</th></tr>
+      <tr><td>3 秒识别与分钟级数据矛盾被追问</td><td>高</td><td>高</td><td>评委问"UCI 是分钟级，怎么 3 秒？"</td><td>双通道架构 + 事件流标注 + 参数校准；主动讲清"真基线 / 合成事件"</td></tr>
+      <tr><td>PF 判据误判（主动 PFC 电源）</td><td>中</td><td>高</td><td>1200W 电脑被误判阻性</td><td>组合判据 + 白名单 + P1 谐波；P0 不承诺 100%</td></tr>
+      <tr><td>阈值校规差异被质疑</td><td>中</td><td>中</td><td>"我们学校不是 500W"</td><td>阈值配置化；答辩说"按某高校公开规则设定"，不冒充本校文件</td></tr>
+      <tr><td>4 周工作量超载</td><td>高</td><td>高</td><td>M2 未通过</td><td>P0 / P1 / P2 裁剪制 + M2 硬闸门；共享模块省工时</td></tr>
+      <tr><td>LLM 不稳定 / 现场断网</td><td>中</td><td>中</td><td>问答超时、简报失败</td><td>规则版 + 模板版双兜底；/api/health 自动降级；录屏</td></tr>
+      <tr><td>现场投屏 / 网络故障</td><td>中</td><td>高</td><td>投影分辨率不对、没网</td><td>本地离线 + 备用热点 + 录屏 + 提前 30 分钟到场</td></tr>
+      <tr><td>白名单误放行</td><td>中</td><td>中</td><td>违规电器伪装成白名单</td><td>白名单按回路 / 功率 / 时段限定；P1 加波形特征</td></tr>
+      <tr><td>隐私 / 合规质疑</td><td>低</td><td>中</td><td>"你们采集学生什么数据？"</td><td>只采电参、房号级、不采人脸；数据本地</td></tr>
+      <tr><td>赛务口径变化</td><td>低</td><td>高</td><td>DDL / 赛道调整</td><td>11-15 前先报名占坑；以指导老师口径为准</td></tr>
+      <tr><td>"没有硬件"被质疑</td><td>中</td><td>中</td><td>"你怎么采数据？"</td><td>明确软件层定位；数据集 + 事件流 + 模拟联动；不硬碰硬件</td></tr>
+    </table>
+  </div>
+
+  <h3>8.2 校内试点路径（答辩"落地性"加分）</h3>
+  <div class="flow">
+    <div class="fbox"><b>阶段 1 · 演示验证（4 周）</b>1 栋楼 20 间；软件 + 模拟事件；目标：答辩闭环</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>阶段 2 · 校内试点（1 学期）</b>1 栋楼只读接入现用电控数据；与后勤 / 保卫处共建；目标：误报率、巡检时间</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>阶段 3 · 推广（1 学年）</b>3–5 栋；与电控厂商合作；目标：规模化与成本模型</div>
+  </div>
+  <div class="callout info">
+    <span class="label">边界</span>三个阶段都<strong>不碰强电、不替代消防验收</strong>；只做监测、预警、辅助值班。把这句话写进试点方案，后勤才敢让你进场。
+  </div>
+
+  <h3>8.3 交付物清单</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">档位</th><th>交付物</th></tr>
+      <tr><td><strong>必须</strong></td><td>需求说明书、系统设计文档（本文档 + 04）、测试报告、README（3 分钟跑通）、答辩 PPT、演示录屏、数据凭证包（source 统计 + 阈值出处）</td></tr>
+      <tr><td><strong>加分</strong></td><td>数据口径卡、评委 Q&amp;A 手册、校内试点方案、误报样本库、阈值配置说明</td></tr>
+      <tr><td><strong>可选</strong></td><td>鸿蒙只读端、离人断电彩蛋、语音问询、NILM 演示</td></tr>
+    </table>
+  </div>
+
+  <h3>8.4 30 天倒排与本周行动</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">时间</th><th>关键动作</th><th>闸门 / 产出</th></tr>
+      <tr><td><strong>11-09 ~ 11-10</strong></td><td>口径逐条核验（§6.5）；报名材料；确认赛务口径</td><td>口径卡 ⚠ 项清零或标注；报名材料初稿</td></tr>
+      <tr><td><strong>11-11 ~ 11-15</strong></td><td>报名截止前提交；需求 / 架构定稿；数据源 smoke test</td><td><strong>11-15 报名完成</strong>；UCI + 飞桨可下载</td></tr>
+      <tr><td><strong>第 1 周</strong></td><td>M1 数据 → 大屏垂直切片</td><td>1 栋楼 20 间数据可看；30 分钟能启动</td></tr>
+      <tr><td><strong>第 2 周</strong></td><td>M2 识别 → 处置垂直切片</td><td>800W / 3s / 5s / 分闸闭环；TC02–TC08 通过</td></tr>
+      <tr><td><strong>第 3 周</strong></td><td>M3 问答 → 简报垂直切片</td><td>20 问 ≥ 90%；简报三要素；三场景一致</td></tr>
+      <tr><td><strong>第 4 周</strong></td><td>M4 收口：断网演练、测试报告、PPT、录屏、彩排</td><td>TC20 通过；90 秒剧本 ≤ 100s；彩排 ≥ 2 遍</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">本周五件事</span>
+    <ol style="margin-bottom:0;">
+      <li>11-15 前完成报名（负责人：队长）。</li>
+      <li>找指导老师确认赛务口径（截止时间 / 赛道 / 提交格式）。</li>
+      <li>锁定 1 栋楼 20 间宿舍的演示域与房号命名。</li>
+      <li>跑通 UCI Individual Household + 飞桨 140138 的下载与导入。</li>
+      <li>把 §6.5 的 10 条口径逐条核验；未核验的标 ⚠，答辩前必须清零。</li>
+    </ol>
+  </div>
+
+  <h3>8.5 每周复盘四问</h3>
+  <div class="grid2">
+    <div class="panel"><b>1. 哪一步返工最多？</b><p>因为什么？是需求没定、契约没定，还是数据没摸清？</p></div>
+    <div class="panel"><b>2. 哪个判断错了？</b><p>当时的假设是什么？后来被什么证据推翻？</p></div>
+    <div class="panel"><b>3. 下周提前做什么？</b><p>写一个可执行动作，并估算能省多少时间。</p></div>
+    <div class="panel"><b>4. 沉淀成什么？</b><p>一条踩坑卡 / 一个脚本 / 一份模板 / 一段答辩话术。</p></div>
+  </div>
+</section>
+
+<section id="c9">
+  <h2><span class="no">9</span>答辩剧本与话术</h2>
+
+  <h3>9.1 90 秒杀手锏演示剧本（V3 修正版）</h3>
+  <div class="script">
+    <div class="step"><div class="idx"></div><div class="body"><b>痛点开场（15s）：</b>"2024 年全国高校火灾 449 起，宿舍占 46.9%、电气占 54.8%——两个最大占比的交集，就是我们要守的门。放到全国看，电气火灾已经连续三年居各类起因首位；0–6 时火灾起数只占 10.3%，亡人却占 31.3%。夜里没人盯，就是我们做 AI 值班员的理由。"</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>现场提问（25s）：</b>"314 寝室现在有火灾隐患吗？" → "剩余电流 18mA，低于防火预警线 200mA；插座回路 52℃，低于警戒线 70℃；阻性负载 0W。未发现隐患。人身保护那套 30mA 漏保是另一层，不在本系统动作范围。"</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>违规注入（25s）：</b>现场注入 800W 阻性"热得快" → 3 秒识别 → 5 秒声光警告 → 模拟分闸 → "已识别 800W 阻性负载，按校规阈值联动分闸，违规通报已生成。"<span class="small">（注意：这里不要说"按 GB 14287.2 断电"——那个标准管的是剩余电流报警，不管恶性负载识别。）</span></div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>自动简报（15s）：</b>LLM 一键生成当日安全日报（含违规统计、处置留痕、节能建议），一键导出 Markdown；断网时自动切模板版。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>数据背书（10s）：</b>"负荷基线来自 UCI 2,075,259 条分钟级真数据；3 秒识别用 1 Hz 事件流合成，参数按真实设备铭牌校准，标 mock_event，不冒充真实采集。阈值取自 GB 14287 系列与高校电控规范。同类获奖作品全部是硬件路线，无一接入大模型——这就是我们的位置。"</div></div>
+  </div>
+
+  <h3>9.2 评委追问预案</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">可能追问</th><th>应答要点</th></tr>
+      <tr><td>"数据是真的吗？"</td><td>亮 source 字段；真基线（UCI / 飞桨 / AMPds2 / SGCC）与合成事件（mock_event）分开讲；模拟部分讲校准依据（设备铭牌 + 国标 + 产品参数）</td></tr>
+      <tr><td>"AI 是自己写的还是套壳？"</td><td>恶性负载识别是自研规则引擎（PF + 功率阶跃 + 分时段 + 白名单）；LLM 只做问答与成文；断网可降级；P1 分类器自训</td></tr>
+      <tr><td>"3 秒识别怎么来的？UCI 不是分钟级吗？"</td><td>双通道：UCI 做基线；1 Hz 事件流做识别；明确标注合成；不冒充真实高频采集</td></tr>
+      <tr><td>"PF &gt; 0.95 就能判定阻性吗？"</td><td>不唯一。主动 PFC 电源 PF 也高；P0 用组合判据（PF + 阶跃 + 功率档位 + 时长 + 白名单），P1 加谐波 / 波形；不承诺 100%</td></tr>
+      <tr><td>"1800W 吹风机为什么不算违规？"</td><td>双通道：吹风机非阻性，走总功率通道；洗漱时段放宽到 2000W；1500W 是非洗漱时段政策线；回路额定 2200W</td></tr>
+      <tr><td>"400W 热得快为什么断电？"</td><td>V3 演示改为 800W；400W 是夜间阈值；识别 300W / 3s，处置 500W，避免阈值自相矛盾</td></tr>
+      <tr><td>"30mA 和 300mA 有什么区别？"</td><td>30mA 是人身触电保护（漏保），300–500mA 是电气防火报警（GB 14287.2）；两套逻辑；本系统只做防火监测，不替代漏保</td></tr>
+      <tr><td>"和安科瑞等专业系统有何区别？"</td><td>定位"专业电气火灾监控系统的 AI 化、宿舍化、LLM 化"；不硬碰硬件，做评委看得懂的智能化改造</td></tr>
+      <tr><td>"误报怎么办？"</td><td>白名单 + 分时段 + 组合判据 + 误报样本库 + 一键恢复；P1 加谐波特征；不承诺零误报</td></tr>
+      <tr><td>"同类选题获奖情况如何？"</td><td>扬州大学同名同题 2024 物联网华东一等、西安科大 2026 西北一等、东莞职院 AI 辅助 2026 国二、2021 电赛 H 题；同类全部硬件路线、无大模型，本作品即空白位</td></tr>
+      <tr><td>"4 周做得完吗？"</td><td>P0 主链路 + M2 硬闸门 + 共享模块 + 裁剪顺序；单人模式直接砍 P1 / P2</td></tr>
+      <tr><td>"隐私怎么处理？"</td><td>只采电参，不采人脸 / 摄像头；房号级，不采姓名；数据本地存储</td></tr>
+    </table>
+  </div>
+
+  <h3>9.3 一句话话术库</h3>
+  <ul>
+    <li><strong>定位：</strong>"我们不是又一个电控系统，而是给现有电控装一个会看、会问、会写简报的 AI 值班员。"</li>
+    <li><strong>识别：</strong>"别人看功率大小，我们看负载类型——1800W 吹风机放行，800W 热得快分闸。"</li>
+    <li><strong>数据：</strong>"基线是真的，事件是合成的，规则是可溯源的；三件事分开说，不混着吹。"</li>
+    <li><strong>AI：</strong>"规则引擎负责判定，大模型负责解释和成文；断网时规则还在，系统不会瘫。"</li>
+    <li><strong>边界：</strong>"不碰强电、不替代消防验收、不做支付；我们只做监测和辅助值班，所以敢进宿舍。"</li>
+  </ul>
+
+  <h3>9.4 演示故障兜底（三条路径）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">路径</th><th style="width:34%">场景</th><th>动作</th></tr>
+      <tr><td><strong>最短路径</strong></td><td>一切正常</td><td>按 9.1 剧本走；提前 30 分钟到场，确认投影 / 网络 / 字体</td></tr>
+      <tr><td><strong>边界路径</strong></td><td>某个数据源不可用 / 某页面空数据</td><td>切到预置种子数据；展示空态设计；说明"这是真实边界，不是崩溃"</td></tr>
+      <tr><td><strong>异常路径</strong></td><td>断网 / LLM 挂了 / 大屏崩了</td><td>切规则模式；用备用静态快照；播放录屏；口述关键数字</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="ca">
+  <h2><span class="no">A</span>附录：变更 / 来源 / 术语</h2>
+
+  <h3>A.1 V2 → V3 变更记录</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">类型</th><th>变更</th></tr>
+      <tr><td><strong>结构</strong></td><td>新增 §0 结论先说、§2.3 权限矩阵、§3.3 明确不做、§4.2 功能依赖、§5.4 状态机、§6 数据与口径、§7.5 追溯矩阵、§8 落地与复盘、§9.2 追问预案、附录</td></tr>
+      <tr><td><strong>口径</strong></td><td>修正 10 条冲突：400W/500W、1800W/1500W、85mA/30mA、82%/65%+23%、GB 14287.2 误用、8 度/阶梯电价、背景漏流/预警线、1500W 回路/2000W 饮水机、分钟级/3 秒、单人/1–3 人</td></tr>
+      <tr><td><strong>功能</strong></td><td>F2 改为"双通道识别"；新增 F11 数据凭证面板；F5 增加"重置幂等 / demo_run_id"；验收增加 TC 编号与指标</td></tr>
+      <tr><td><strong>视觉</strong></td><td>统一设计系统（深海军蓝 + 砖橙）；增加顶部导航、目录、打印样式、移动端适配、状态图例</td></tr>
+      <tr><td><strong>状态</strong></td><td>明确当前为方案阶段；功能默认 ○ 仅设计；M2 后按实际更新，禁止"文档写了就算实现"</td></tr>
+    </table>
+  </div>
+
+  <h3>A.2 主要来源</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">来源</th><th>说明 / 链接</th></tr>
+      <tr><td>UCI Individual Household Electric Power Consumption</td><td>2,075,259 条分钟级；DOI <a href="https://doi.org/10.24432/C58K54" target="_blank" rel="noopener">10.24432/C58K54</a>；数据集页 <a href="https://archive.ics.uci.edu/dataset/235/individual+household+electric+power+consumption" target="_blank" rel="noopener">archive.ics.uci.edu/dataset/235</a></td></tr>
+      <tr><td>UCI ElectricityLoadDiagrams20112014</td><td>370 客户 × 15 分钟；<a href="https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014" target="_blank" rel="noopener">archive.ics.uci.edu/dataset/321</a></td></tr>
+      <tr><td>百度飞桨 140138</td><td>CC0；自带天气列；以飞桨数据集页实际许可为准</td></tr>
+      <tr><td>AMPds2</td><td>Harvard Dataverse；21 支路；1 分钟级；使用前确认许可</td></tr>
+      <tr><td>国网 SGCC 窃电检测集</td><td>42,372 户 × 1,035 天；含异常标签；论文与许可使用前复核</td></tr>
+      <tr><td>GB 14287.1 / 2 / 3-2014</td><td>电气火灾监控系统系列标准；本方案只引标准号 + 数值区间，不引有争议的条款号</td></tr>
+      <tr><td>GB 50116-2013</td><td>火灾自动报警系统设计规范；剩余电流报警值不低于 2 倍背景漏流（条款号以现行版本为准）</td></tr>
+      <tr><td>国家消防救援局 / 教育部</td><td>2025-01 发布会数据；2025 全国高校消防安全公开课；2026-11-09 全国消防日发布</td></tr>
+      <tr><td>竞赛与获奖信息</td><td>扬州大学 2024 物联网华东一等（名单编号 5092）；西安科大 2026 西北一等；东莞职院 2026 国二；2021 电赛 H 题</td></tr>
+    </table>
+  </div>
+  <p class="small">链接与数据以答辩前最后一次核验为准；标注 ⚠ 的条目需要在 11-10 前复核，未复核不要写进 PPT。</p>
+
+  <h3>A.3 术语表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">术语</th><th>解释</th></tr>
+      <tr><td><strong>PF（功率因数）</strong></td><td>有功功率与视在功率之比。纯阻性负载接近 1；开关电源、电机类通常低于 1。</td></tr>
+      <tr><td><strong>阻性负载</strong></td><td>电热类设备（热得快、电炉、电热毯），电流波形接近正弦，PF 高；是宿舍违规电器的主要类型。</td></tr>
+      <tr><td><strong>剩余电流</strong></td><td>回路中流向大地的泄漏电流；防火监测通常按 300–500mA 报警，人身保护按 30mA / ≤0.1s 动作，两者不是一套逻辑。</td></tr>
+      <tr><td><strong>双通道识别</strong></td><td>阻性通道（看负载类型）+ 总功率通道（看分时段限值）；两条通道独立判定，避免"一刀切限功率"。</td></tr>
+      <tr><td><strong>事件流</strong></td><td>1 Hz / 5 s 的合成负荷事件序列，用于演示 3 秒级识别；标 <code>mock_event</code>，不冒充真实采集。</td></tr>
+      <tr><td><strong>NILM</strong></td><td>非侵入式负荷分解；从总表功率反推各电器用电，P2 可选。</td></tr>
+      <tr><td><strong>演示域</strong></td><td>1 栋楼 / 20 间宿舍的受控数据集，用于答辩演示；不是全校真实部署。</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <b>用电安全哨兵 · 产品设计文档 V3.0（重构增补版）</b><br>
+  2026-11-09 · 配套：04 项目开发文档 V3.0 · 备份：D:\_backup_v2_20261109<br>
+  原则：结论先说 · 边界先划 · 数据可溯源 · 验收可观察 · 文档与代码对账
+</footer>
+
+</div>
+</body>
+</html>
