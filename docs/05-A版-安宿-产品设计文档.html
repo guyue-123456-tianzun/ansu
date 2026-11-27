@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>产品设计文档 V1.1 · A# 安宿 · 高校宿舍用电安全共治平台</title>
+<style>
+  :root{
+    --ink:#142033; --ink2:#43536a; --muted:#78879b;
+    --navy:#0b2545; --navy2:#123b66;
+    --accent:#1d4ed8; --accent2:#0284c7;
+    --sky:#0ea5e9; --sky-soft:#eaf6fd;
+    --purple:#6d28d9; --purple-soft:#f3eefe;
+    --red:#b91c1c; --red-soft:#fdecec;
+    --green:#15803d; --green-soft:#eaf7ee;
+    --amber:#b45309; --amber-soft:#fff8e8;
+    --bg:#f2f5f9; --card:#fff; --line:#dfe6ef; --soft:#f4f8ff;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(11,37,69,.04), 0 10px 30px rgba(11,37,69,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 50px;}
+
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .topbar .inner{max-width:1080px;margin:0 auto;padding:9px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .tb-title{font-weight:700;color:var(--navy);font-size:13.5px;white-space:nowrap;}
+  .tb-title span{color:var(--muted);font-weight:500;}
+  .tb-links{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;overflow-x:auto;}
+  .tb-links a{color:var(--ink2);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;white-space:nowrap;}
+  .tb-links a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none;}
+  .tb-links a.cross{color:var(--accent);font-weight:700;}
+
+  .hero{position:relative;overflow:hidden;border-radius:22px;padding:42px 40px 34px;color:#fff;background:linear-gradient(135deg,#0b2545 0%,#123b66 42%,#1d4ed8 76%,#0ea5e9 100%);margin:22px 0 18px;box-shadow:0 18px 40px rgba(11,37,69,.2);}
+  .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none;}
+  .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 70%);pointer-events:none;}
+  .hero > *{position:relative;z-index:1;}
+  .kicker{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);padding:4px 14px;border-radius:999px;font-size:11.5px;letter-spacing:2px;margin-bottom:14px;}
+  .hero h1{font-size:35px;line-height:1.22;letter-spacing:.5px;margin-bottom:8px;}
+  .hero .sub{max-width:840px;font-size:14.8px;opacity:.95;}
+  .hero .note{margin-top:12px;font-size:12.5px;opacity:.8;}
+  .meta{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;}
+  .meta span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);padding:4px 12px;border-radius:8px;font-size:12px;}
+
+  .glance{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 22px;}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);border-top:3px solid var(--accent);}
+  .gcard:nth-child(2){border-top-color:var(--sky);}
+  .gcard:nth-child(3){border-top-color:var(--purple);}
+  .gcard b{display:block;font-size:12.5px;color:var(--accent);letter-spacing:.5px;margin-bottom:6px;}
+  .gcard:nth-child(2) b{color:var(--accent2);}
+  .gcard:nth-child(3) b{color:var(--purple);}
+  .gcard span{font-size:13.4px;color:var(--ink2);}
+
+  .toc{background:linear-gradient(135deg,#fff,#f4f8ff);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin-bottom:22px;box-shadow:var(--shadow);}
+  .toc h3{margin:0 0 10px;border-left:3px solid var(--accent);padding-left:10px;font-size:14.5px;color:var(--navy);}
+  .toc ol{columns:2;column-gap:34px;margin:0 0 0 18px;font-size:13.3px;}
+  .toc li{margin-bottom:6px;color:var(--ink2);}
+  .toc a{color:var(--ink2);text-decoration:none;}
+  .toc a:hover{color:var(--accent);text-decoration:none;}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;margin-bottom:22px;box-shadow:var(--shadow);scroll-margin-top:70px;}
+  h2{font-size:21px;color:var(--navy);display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:2px solid #eef2f7;margin-bottom:16px;}
+  h2 .no{flex:0 0 auto;background:var(--navy);color:#fff;font-size:13px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;padding:0 6px;}
+  h3{font-size:15.5px;color:var(--navy2);margin:22px 0 9px;padding-left:10px;border-left:3px solid var(--accent);}
+  h4{font-size:13.5px;color:var(--ink);margin:14px 0 6px;}
+  p{margin-bottom:9px;color:var(--ink2);}
+  strong{color:var(--ink);}
+  ul,ol{margin:6px 0 12px 22px;}
+  li{margin-bottom:5px;color:var(--ink2);}
+  .small{font-size:12.3px;color:var(--muted);line-height:1.65;}
+  .muted{color:var(--muted);}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 16px;}
+  .kpi{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+  .kpi b{display:block;font-size:24px;color:var(--navy);line-height:1.2;letter-spacing:-.3px;}
+  .kpi span{font-size:12px;color:var(--muted);}
+
+  .table-wrap{overflow-x:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:10px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-weight:600;font-size:12.4px;letter-spacing:.2px;vertical-align:top;}
+  td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  tbody tr:hover td{background:#f4f8ff;}
+  td strong{color:var(--ink);}
+
+  .tag{display:inline-block;font-size:10.8px;padding:2px 9px;border-radius:999px;font-weight:700;white-space:nowrap;line-height:1.5;}
+  .tag.p0{background:var(--green-soft);color:var(--green);border:1px solid #c7e6d3;}
+  .tag.p1{background:var(--amber-soft);color:var(--amber);border:1px solid #f1d7a8;}
+  .tag.p2{background:#eef1f6;color:#64748b;border:1px solid #d7dee8;}
+  .tag.red{background:var(--red-soft);color:var(--red);border:1px solid #f2c1c1;}
+  .tag.blue{background:#eef4fa;color:var(--navy2);border:1px solid #cadcee;}
+  .tag.purple{background:var(--purple-soft);color:var(--purple);border:1px solid #ddcff8;}
+  .tag.sky{background:var(--sky-soft);color:#0369a1;border:1px solid #bfe7fb;}
+  .status{font-weight:700;white-space:nowrap;}
+  .st-done{color:var(--green);}
+  .st-part{color:var(--amber);}
+  .st-plan{color:#64748b;}
+  .st-check{color:var(--red);}
+
+  .callout{border-left:4px solid var(--accent);background:var(--soft);padding:13px 16px;border-radius:0 10px 10px 0;margin:12px 0;font-size:13.8px;color:var(--ink2);}
+  .callout b{color:var(--ink);}
+  .callout .label{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;margin-right:6px;color:var(--accent);}
+  .callout.info{border-color:var(--accent2);background:var(--sky-soft);}
+  .callout.info .label{color:#0369a1;}
+  .callout.warn{border-color:var(--amber);background:var(--amber-soft);}
+  .callout.warn .label{color:var(--amber);}
+  .callout.danger{border-color:var(--red);background:var(--red-soft);}
+  .callout.danger .label{color:var(--red);}
+  .callout.success{border-color:var(--green);background:var(--green-soft);}
+  .callout.success .label{color:var(--green);}
+  .callout.purple{border-color:var(--purple);background:var(--purple-soft);}
+  .callout.purple .label{color:var(--purple);}
+
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:12px 0;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0;}
+  .panel{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:15px 17px;}
+  .panel b{display:block;color:var(--navy);font-size:13.4px;margin-bottom:5px;}
+  .panel p{font-size:12.9px;margin:0;}
+  .panel .mini{display:block;font-size:11.5px;color:var(--muted);margin-top:6px;}
+  .panel.blue{border-top:3px solid var(--accent);}
+  .panel.sky{border-top:3px solid var(--sky);}
+  .panel.purple{border-top:3px solid var(--purple);}
+  .panel.amber{border-top:3px solid var(--amber);}
+
+  .flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:12px 0;}
+  .fbox{flex:1;min-width:128px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.4px;color:var(--ink2);}
+  .fbox b{display:block;color:var(--navy);font-size:12.8px;margin-bottom:2px;}
+  .farrow{align-self:center;color:var(--accent);font-weight:800;font-size:16px;}
+
+  .loop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;}
+  .loop .step{display:block;position:relative;background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:13px 15px;}
+  .loop .step b{display:block;color:var(--navy);font-size:13px;margin-bottom:3px;}
+  .loop .step span{font-size:12.2px;color:var(--ink2);}
+  .loop .step .n{position:absolute;right:10px;top:8px;font-size:11px;font-weight:800;color:var(--accent);opacity:.55;}
+
+  .wire{border:2px dashed #b9c9df;border-radius:14px;padding:14px;background:#fbfdff;margin:12px 0;}
+  .wire .wtitle{font-size:11.5px;color:#6f87a5;letter-spacing:1px;margin-bottom:10px;}
+  .wrow{display:flex;gap:10px;}
+  .wbox{background:#eef4fb;border:1px solid #cfdcec;border-radius:9px;padding:10px 12px;font-size:12.2px;color:var(--ink2);text-align:center;}
+  .wbox b{display:block;color:var(--accent);font-size:12.6px;margin-bottom:2px;}
+  .wside{flex:1;} .wmain{flex:2.3;} .wright{flex:1.2;}
+  .wfull{margin-top:10px;}
+
+  .phone{max-width:270px;margin:10px auto;border:9px solid #1e293b;border-radius:30px;background:#fff;padding:9px;box-shadow:0 14px 30px rgba(15,23,42,.15);}
+  .phone .notch{width:80px;height:5px;border-radius:99px;background:#cbd5e1;margin:2px auto 8px;}
+  .phone .screen{background:#f7faff;border-radius:20px;padding:10px;min-height:360px;}
+  .phead{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:7px;}
+  .pcard{background:#fff;border:1px solid #dbe6f2;border-radius:11px;padding:9px 10px;margin-bottom:7px;font-size:10.8px;color:var(--ink2);}
+  .pcard b{display:block;color:var(--navy);font-size:11.4px;margin-bottom:2px;}
+  .pcard.alert{border-color:#f3c1c1;background:#fff6f6;}
+  .pcard.alert b{color:var(--red);}
+  .pcard.good{border-color:#bfe3cf;background:#f4fbf6;}
+  .pcard.good b{color:var(--green);}
+  .pbtn{display:inline-block;background:var(--accent);color:#fff;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:700;margin:3px 4px 0 0;}
+  .pbtn.ghost{background:#fff;color:var(--accent);border:1px solid #b9cdf0;}
+  .pbtn.green{background:var(--green);}
+  .pbtn.gray{background:#eef1f6;color:#64748b;}
+  .pmeta{font-size:9.5px;color:var(--muted);margin-top:4px;}
+
+  .stateflow{display:flex;flex-direction:column;gap:10px;margin:12px 0;}
+  .staterow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .state{background:#fbfcfe;border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;font-size:12.7px;text-align:center;min-width:104px;color:var(--ink2);}
+  .state b{display:block;color:var(--navy);}
+  .state.normal{border-color:#bfe3cf;background:var(--green-soft);}
+  .state.warn{border-color:#f1d7a8;background:var(--amber-soft);}
+  .state.cut{border-color:#f2c1c1;background:var(--red-soft);}
+  .state.lock{border-color:#d7dee8;background:#f1f4f8;}
+  .state.appeal{border-color:#ddcff8;background:var(--purple-soft);}
+  .sarrow{color:var(--muted);font-size:13px;line-height:1.45;}
+  .sarrow span{display:block;font-size:10.5px;color:var(--muted);}
+
+  .script{counter-reset:step;margin:12px 0;}
+  .step{display:flex;gap:14px;margin-bottom:11px;align-items:flex-start;}
+  .step .idx{counter-increment:step;flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:28px;font-weight:700;}
+  .step .idx::before{content:counter(step);}
+  .step .body{font-size:13.8px;color:var(--ink2);}
+  .step .body b{color:var(--ink);}
+
+  code{background:#eef2f7;border:1px solid #d7e0ea;border-radius:5px;padding:1px 6px;font-size:12.2px;color:#1e40af;font-family:Consolas,Menlo,monospace;}
+  pre{background:#101d2f;color:#dbe7f3;border-radius:11px;padding:15px 17px;font-size:12.2px;overflow-x:auto;margin:10px 0 14px;font-family:Consolas,Menlo,monospace;line-height:1.65;border:1px solid #0a1522;}
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit;}
+
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:18px 0 40px;line-height:1.9;}
+  footer b{color:var(--ink2);}
+
+  @media (max-width:860px){
+    .glance,.grid3,.grid4,.kpis{grid-template-columns:1fr 1fr;}
+    .grid2{grid-template-columns:1fr;}
+    .wrow{flex-direction:column;}
+    .toc ol{columns:1;}
+    .hero{padding:30px 24px;}
+    .hero h1{font-size:28px;}
+    section{padding:22px 20px;}
+  }
+  @media (max-width:560px){
+    .glance,.grid2,.grid3,.grid4,.kpis{grid-template-columns:1fr;}
+    .tb-links{display:none;}
+    .hero h1{font-size:24px;}
+    table{min-width:560px;}
+  }
+  @media print{
+    body{background:#fff;}
+    .topbar{display:none;}
+    .wrap{max-width:none;padding:0;}
+    section,.hero,.toc,.gcard,.panel{box-shadow:none;}
+    section,.toc,.gcard,.panel{break-inside:avoid;}
+    .hero{background:#0b2545 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    a{color:inherit;text-decoration:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="inner">
+    <div class="tb-title">A# 安宿 <span>· 产品设计文档 V1.1</span></div>
+    <div class="tb-links">
+      <a href="#c0">结论</a>
+      <a href="#c1">选题</a>
+      <a href="#c2">用户</a>
+      <a href="#c4">功能</a>
+      <a href="#c5">闭环</a>
+      <a href="#c6">数据</a>
+      <a href="#c7">验收</a>
+      <a href="#c8">商业</a>
+      <a href="#c9">答辩</a>
+      <a class="cross" href="06-A版-安宿-项目开发文档.html">开发文档 ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">A# 方案 · B2B2C 升级版 · 第十二届“思诚杯”参赛作品</div>
+  <h1>安宿 · 宿舍用电安全共治平台</h1>
+  <div class="sub">把“宿管抓违规、学生躲检查”的猫鼠游戏，变成“学校看得见、学生说得清、处置有闭环、行为能改变”的共治服务。</div>
+  <div class="note">A# 不推翻原有“用电安全哨兵”的判定内核，而是在它上面补一层学生端与治理闭环：识别照旧，处置从“一刀切断电”升级为“提醒—解释—申诉—学习—恢复—复盘”。工程上采用 <strong>Java 业务服务 + Python AI 服务</strong>：Java 管事务、状态机、权限与对外 API，Python 管 LLM 解释、问答、简报与数据导入。</div>
+  <div class="meta">
+    <span>V1.1 · A# 打磨版</span>
+    <span>2026-11-10</span>
+    <span>B2B2C · AI + 大模型应用</span>
+    <span>Java 业务 + Python AI</span>
+    <span>26 天</span>
+    <span>1–3 人</span>
+    <span>配套：06 开发文档</span>
+  </div>
+</header>
+
+<div class="glance">
+  <div class="gcard">
+    <b>一句话定位</b>
+    <span>给高校后勤 / 宿管提供“宿舍用电安全共治”服务：学校端看得见、管得住、能交差；学生端收得到提醒、看得懂证据、有渠道申诉、能通过学习恢复。收费对象是学校，使用对象是学生。</span>
+  </div>
+  <div class="gcard">
+    <b>真正的差异</b>
+    <span>不是又一个用电监控大屏，而是把“处置”做成了可申诉、可学习、可留痕的闭环：3 秒识别、5 秒提醒、30 秒恢复、24 小时申诉闭环，累计 3 次才锁 3 小时。</span>
+  </div>
+  <div class="gcard">
+    <b>为什么现在做</b>
+    <span>原有 B 端系统已有规则设计、11 张表、15 个端点与两份文档；26 天用 Java 把业务层做成可交付的 Spring Boot 服务，Python 保留 AI/数据能力，再补学生 H5、申诉工作台、学习与信用分，把“监控”讲成“治理”。</span>
+  </div>
+</div>
+
+<div class="toc">
+  <h3>阅读路径</h3>
+  <ol>
+    <li><a href="#c0">结论先说（一页纸）</a></li>
+    <li><a href="#c1">背景与选题价值</a></li>
+    <li><a href="#c2">用户、角色与场景</a></li>
+    <li><a href="#c3">需求与产品边界</a></li>
+    <li><a href="#c4">功能清单与依赖</a></li>
+    <li><a href="#c5">产品设计与关键闭环</a></li>
+    <li><a href="#c6">数据、口径与隐私</a></li>
+    <li><a href="#c7">验收标准与指标</a></li>
+    <li><a href="#c8">商业模式、落地与交付</a></li>
+    <li><a href="#c9">答辩剧本与话术</a></li>
+    <li><a href="#ca">附录：变更 / 来源 / 术语</a></li>
+  </ol>
+</div>
+
+<section id="c0">
+  <h2><span class="no">0</span>结论先说（一页纸）</h2>
+
+  <div class="kpis">
+    <div class="kpi"><b>3 个核心角色</b><span>学生 · 宿管 · 后勤/保卫</span></div>
+    <div class="kpi"><b>6 步闭环</b><span>识别 → 提醒 → 解释 → 处置 → 学习 → 复盘</span></div>
+    <div class="kpi"><b>3 秒</b><span>事件入库 → 识别 → 学生端可见</span></div>
+    <div class="kpi"><b>90 秒</b><span>现场演示完整闭环</span></div>
+  </div>
+
+  <h3>0.1 一句话定位</h3>
+  <div class="callout info">
+    <span class="label">定位</span>给<strong>高校后勤 / 宿管</strong>提供一套<strong>宿舍用电安全共治平台</strong>：学校端负责监测、识别、处置与复盘；学生端负责接收提醒、查看证据、提交申诉、完成安全学习、恢复用电。通过<strong>“可解释告警 + 可申诉处置 + 可学习恢复 + 可留痕复盘”</strong>，把违规处置从对抗变成教育，把安全责任从宿管一个人扛变成学校与学生共同承担。
+  </div>
+
+  <h3>0.2 它不是什么</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:25%">容易被误认为</th><th style="width:38%">实际是什么</th><th>为什么必须先划清</th></tr>
+      <tr><td><strong>纯 B 端用电监控大屏</strong></td><td>B2B2C：学校端 + 学生端 + 治理闭环，监控只是入口</td><td>只讲大屏，就会沦为“又一个管理系统”，C 端价值讲不出来</td></tr>
+      <tr><td><strong>学生行为扣分系统</strong></td><td>宿舍信用分只做正向激励与文明宿舍评选，不挂钩评奖评优、不公开个人排名</td><td>一旦变成“德育扣分”，学生会抵制，伦理风险也会被评委追问</td></tr>
+      <tr><td><strong>真实断电硬件</strong></td><td>软件监测 + 模拟分闸 + 处置留痕；不接真实继电器</td><td>不碰强电，答辩现场也不会真的把楼栋断电</td></tr>
+      <tr><td><strong>摄像头 / 人脸 / 行为识别</strong></td><td>只用电参数据：功率、功率因数、剩余电流、温度</td><td>宿舍隐私敏感；电参足够支撑识别与解释</td></tr>
+      <tr><td><strong>大模型套壳</strong></td><td>规则引擎负责判定；LLM 只做“人话解释、问答、简报”，断网可降级</td><td>正面回应“AI 在哪”的追问：判定可单测，解释可追溯</td></tr>
+      <tr><td><strong>两套后端各做一半</strong></td><td>Java 管业务事实与事务，Python 管 AI 表达；Python 不写业务表、不判申诉</td><td>避免状态分裂和“谁改了数据”说不清</td></tr>
+      <tr><td><strong>通用校园 SaaS</strong></td><td>只做“宿舍用电安全”一个场景，做深闭环</td><td>场景越窄，功能越容易做透，答辩越好讲</td></tr>
+    </table>
+  </div>
+
+  <h3>0.3 六条产品原则</h3>
+  <div class="grid3">
+    <div class="panel blue"><b>① 先提醒，后处置</b><p>不是一超线就断。先给 5 秒声光/弹窗提醒，学生撤除即恢复；不撤除才模拟分闸。</p></div>
+    <div class="panel sky"><b>② 先解释，后要求</b><p>每条告警都告诉学生“发生了什么、为什么判定、现在能做什么”，不甩一个红点就完事。</p></div>
+    <div class="panel purple"><b>③ 可申诉，可纠错</b><p>误判、设备故障、特殊情况有地方说；申诉证据自动附带，不让宿管和学生各说各话。</p></div>
+    <div class="panel amber"><b>④ 可学习，可恢复</b><p>首次违规可通过 3 分钟安全课 + 测验提前恢复；惩罚不是目的，行为改变才是。</p></div>
+    <div class="panel blue"><b>⑤ 可留痕，可复盘</b><p>每次告警、通知、申诉、审批、恢复都写日志；日报/周报自动生成，责任边界清楚。</p></div>
+    <div class="panel sky"><b>⑥ 隐私最小化</b><p>不采集摄像头、人脸、行踪；学生端只展示本宿舍电参与处置信息，不做个人画像。</p></div>
+  </div>
+
+  <h3>0.4 三条边界</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">做</th><th style="width:32%">不做</th><th>原因</th></tr>
+      <tr><td>1 栋楼 / 20 间宿舍的演示域</td><td>全校部署、跨校多租户</td><td>26 天范围有限；先证明一条闭环，再谈规模化</td></tr>
+      <tr><td>学校端 + 学生 H5 + 模拟分闸</td><td>真实强电改造、物理继电器控制</td><td>安全、合规、成本都不允许在比赛里碰强电</td></tr>
+      <tr><td>电参数据 + 处置数据</td><td>摄像头、人脸、行为识别、个人行踪</td><td>隐私最小化；宿舍场景尤其敏感</td></tr>
+      <tr><td>安全学习、信用分、文明宿舍评选</td><td>与奖学金、评优、处分直接挂钩</td><td>避免把产品做成“学生监控工具”，也避免伦理争议</td></tr>
+      <tr><td>免费额度与费用展示</td><td>支付、充值、欠费自动扣费</td><td>只做“看得懂”，不做“收得钱”</td></tr>
+      <tr><td>P0 主闭环 + 少量 P1</td><td>P2 全量（节能建议、文明宿舍榜等）</td><td>P2 是彩蛋，不是交付承诺</td></tr>
+    </table>
+  </div>
+
+  <h3>0.5 真正的难点</h3>
+  <div class="grid3">
+    <div class="panel blue">
+      <b>难点一：C 端不是“加个查询页”</b>
+      <p>学生端必须回答三个问题：为什么找到我？我能不能说清楚？我做完什么能恢复？如果只是查电量，C 端就是伪需求。解法是把<strong>证据、申诉、学习、恢复</strong>做成一条完整路径。</p>
+    </div>
+    <div class="panel sky">
+      <b>难点二：B 端愿不愿意为“教育”买单</b>
+      <p>学校买的是“少出事、少扯皮、能交差”，不是“学生 App”。商业叙事必须落到<strong>降低误判投诉、缩短处置时间、形成安全台账</strong>，而不是“学生很喜欢”。</p>
+    </div>
+    <div class="panel purple">
+      <b>难点三：26 天做两端的范围控制</b>
+      <p>B2B2C 最容易死在“两端都想要”。P0 只做 1 栋楼、20 间宿舍、3 个角色、6 个核心页面；学生端用 H5，不做原生小程序；管理端复用原有大屏。</p>
+    </div>
+  </div>
+
+  <h3>0.6 成功标准（可观察）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">维度</th><th style="width:38%">指标</th><th style="width:16%">目标</th><th>验证方式</th></tr>
+      <tr><td>识别召回</td><td>构造测试集中恶性负载被正确识别</td><td>≥ 90%</td><td>TC01–TC10 测试集</td></tr>
+      <tr><td>误断控制</td><td>合规电器被误分闸的比例</td><td>≤ 5%，关键用例 0 误断</td><td>吹风机 / 饮水机 / 电脑三类白名单用例</td></tr>
+      <tr><td>响应时延</td><td>事件入库 → 识别 → 学生端可见</td><td>≤ 3 秒</td><td>演示计时 + 日志时间戳</td></tr>
+      <tr><td>申诉闭环</td><td>学生提交 → 宿管给出结论</td><td>≤ 24 小时（夜间次日 10:00 前）</td><td>TC18–TC20</td></tr>
+      <tr><td>学习恢复</td><td>首次违规完成学习 + 测验后恢复</td><td>≤ 10 分钟</td><td>TC21–TC22</td></tr>
+      <tr><td>简报生成</td><td>日报三要素齐全（态势 / 明细 / 建议）</td><td>≤ 15 秒</td><td>TC23 + 人工检查</td></tr>
+      <tr><td>离线可用</td><td>断网 + 停 Python / LLM 主链路</td><td>全部可跑</td><td>TC28 断网演练</td></tr>
+      <tr><td>数据可信</td><td>每条数据带 source；每个阈值带出处</td><td>100%</td><td>数据凭证页 + 抽检</td></tr>
+      <tr><td>演示时长</td><td>90 秒剧本完整跑完</td><td>90–100 秒</td><td>彩排 ≥ 2 遍</td></tr>
+    </table>
+  </div>
+  <p class="small">试点价值指标属于<strong>假设，待验证</strong>：宿管日均巡检 60 分钟 → 10 分钟；违规通报撰写 30 分钟 → 1 分钟；学生申诉平均处理 2 天 → 24 小时。答辩说“目标是”，不承诺“已经做到”。</p>
+
+  <h3>0.7 阅读指南</h3>
+  <div class="grid3">
+    <div class="panel"><b>评委 / 10 分钟</b><p>§0 结论 → §1.3 为什么 B2B2C → §5.3 违规闭环 → §9.1 演示剧本。先看“凭什么”，再看“怎么做”。</p></div>
+    <div class="panel"><b>开发 / 30 分钟</b><p>§4 功能 → §5.6 三层状态机 → §6 口径 → §7 验收 → 配套 06 开发文档。先看契约，再看实现。</p></div>
+    <div class="panel"><b>答辩 / 5 分钟</b><p>§9 剧本 + §6.2 数据卡 + §6.6 隐私边界。把“会被追问的点”提前准备好。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">图例</span>
+    <span class="status st-done">✅ 已实现</span> · <span class="status st-part">◐ 部分实现</span> · <span class="status st-plan">○ 仅设计</span> · <span class="status st-check">⚠ 待核（答辩前必须处理）</span>。当前处于<strong>方案阶段</strong>，功能默认标 ○；M2 联调后按实际状态更新，禁止把“仅设计”写成“已实现”。
+  </div>
+</section>
+
+<section id="c1">
+  <h2><span class="no">1</span>背景与选题价值</h2>
+
+  <h3>1.1 赛事情报：A# 的对位关系</h3>
+  <ul>
+    <li><strong>评分四维：</strong>项目完成度、技术创新性、文档完整度、表达呈现。A# 的完成度来自原有用电系统，创新性来自“B2B2C 治理闭环 + 可解释 AI”，文档完整度由本文件与 06 开发文档补齐。</li>
+    <li><strong>往届规律：</strong>纯管理系统容易止步二等奖；有 AI 内核、有完整闭环、能现场演示的作品更容易进决赛。A# 的 AI 不飘在空中：判定是规则，解释与简报是 LLM，二者边界清楚。</li>
+    <li><strong>承办方导向：</strong>AI + 大模型应用是明确方向。A# 把 LLM 用在“学生听得懂的解释”和“宿管写得快的简报”两个真实场景，而不是为了加 AI 而加。</li>
+    <li><strong>与原有项目的关系：</strong>A# 不是换题，是把“用电安全哨兵”从 B 端监控升级为 B2B2C 共治。规则设计、数据口径与验收思路可复用；26 天用 Java 重写业务层、Python 保留 AI/数据，重点做学生端与申诉闭环。</li>
+  </ul>
+
+  <h3>1.2 痛点数据：只打三张牌</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">维度</th><th style="width:44%">数字</th><th>答辩用法</th></tr>
+      <tr><td><strong>电气火灾仍是头号起因</strong></td><td>2024 年全国火灾 90.8 万起，电气故障 29.3 万起、占 <strong>32.3%</strong> 居首；2026 年前 10 月电气火灾 22.8 万起、占 <strong>32.7%</strong> 仍居首</td><td>开场第一句：“电气火灾不是小概率，是各类起因里的第一名。”</td></tr>
+      <tr><td><strong>夜间亡人放大</strong></td><td>0–6 时火灾起数仅占 10.3%，但亡人数占 <strong>31.3%</strong></td><td>解释为什么做“AI 值班员 + 学生端即时提醒”，而不是“第二天再通报”。</td></tr>
+      <tr><td><strong>高校宿舍是最大交集</strong></td><td>2024 年全国高校火灾 <strong>449 起</strong>，宿舍占 <strong>46.9%</strong>（最高发场所），电气故障占 <strong>54.8%</strong>（头号原因）</td><td>场景聚焦：两个最大占比的交集就是“宿舍用电”。</td></tr>
+      <tr><td><strong>违规用电是主因</strong></td><td>宿舍火灾中违规用电引发占 <strong>82%</strong>；大功率电器约 65%、私拉乱接约 23%</td><td>只引 82% 主口径；65% / 23% 标注“存在交叉统计”，不并列相加。</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">口径提醒</span>不要在一页 PPT 里同时出现“82%”和“65% + 23%”——后者相加是 88%，和 82% 对不上。答辩主口径只讲<strong>“违规用电引发占 82%”</strong>；细分数字作为背景，并注明“不同统计口径存在交叉”。
+  </div>
+
+  <h3>1.3 为什么是 B2B2C，而不是纯 B 端或纯 C 端</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">形态</th><th style="width:28%">能解决什么</th><th style="width:28%">解决不了什么</th><th>结论</th></tr>
+      <tr><td><strong>纯 B 端监控</strong></td><td>学校看得见负荷、告警、违规；宿管有工具</td><td>学生不知道为什么被断、去哪里申诉；处置仍是单向的，投诉与对抗不会减少</td><td>有“眼睛”，没有“手”和“嘴”</td></tr>
+      <tr><td><strong>纯 C 端查询</strong></td><td>学生能查电量、电费、告警</td><td>没有数据权限、没有处置权、没有学校侧闭环；无法改变行为</td><td>有“入口”，没有“治理”</td></tr>
+      <tr><td><strong>B2B2C 共治</strong></td><td>学校端有监测与处置，学生端有证据与申诉，双方在同一套事实上对话</td><td>需要两端一起做，26 天范围必须收紧</td><td><strong>A# 选择</strong></td></tr>
+    </table>
+  </div>
+  <div class="callout success">
+    <span class="label">核心洞察</span>宿舍用电安全的最大摩擦不是“没有监测”，而是<strong>“监测到了，但学生不认、宿管说不清、学校留不下痕”</strong>。A# 把这三件事做成一条闭环：学生认证据，宿管有依据，学校有台账。
+  </div>
+
+  <h3>1.4 差异化：五个“不是”</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">常见做法</th><th style="width:38%">A# 的不同</th><th>答辩价值</th></tr>
+      <tr><td>超功率就断电</td><td>先识别负载类型，再 5 秒提醒；撤除即恢复，累计 3 次才锁 3 小时</td><td>从“一刀切”变成“分级处置”，误伤更少</td></tr>
+      <tr><td>告警只给宿管看</td><td>学生端同步收到“证据 + 解释 + 行动建议”</td><td>把“被告知”变成“可理解”，减少对抗</td></tr>
+      <tr><td>误判只能找宿管吵</td><td>在线申诉，自动附带曲线、阈值、规则、时间戳</td><td>把“口说无凭”变成“证据对话”</td></tr>
+      <tr><td>违规就是扣分/通报</td><td>首次违规可完成安全学习 + 测验后恢复；信用分只做正向激励</td><td>从“惩罚”变成“教育 + 行为改变”</td></tr>
+      <tr><td>日报靠手写</td><td>AI 值班简报：态势、明细、申诉、学习、建议，一键生成，模板兜底</td><td>把“写材料”变成“管理动作”</td></tr>
+    </table>
+  </div>
+
+  <h3>1.5 竞品与对标</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">类型</th><th style="width:34%">代表</th><th>A# 的站位</th></tr>
+      <tr><td>电气火灾监控硬件</td><td>安科瑞 Acrel-6000 等</td><td>不拼硬件；A# 是软件层“治理闭环”，可对接既有电表/监控</td></tr>
+      <tr><td>校园用电管理系统</td><td>各校后勤系统、智能电表厂商</td><td>多数只做“监测 + 限电”；A# 补学生端、申诉、学习、信用分</td></tr>
+      <tr><td>学生工作/德育系统</td><td>辅导员管理系统</td><td>A# 不做德育扣分，只做用电安全行为；信用分不挂钩评优</td></tr>
+      <tr><td>同类竞赛作品</td><td>智能用电监测、宿舍消防系统</td><td>多数走硬件嵌入式；A# 走“软件 + 数据 + LLM + B2B2C 闭环”</td></tr>
+    </table>
+  </div>
+
+  <h3>1.6 选题层面的四条风险</h3>
+  <ul>
+    <li><strong>两端范围失控：</strong>B2B2C 天然比单端多一倍页面。应对：P0 只做 1 栋楼、20 间宿舍、3 个角色、6 个核心页面；学生端用 H5，不做原生小程序。</li>
+    <li><strong>学生端伪需求：</strong>“学生真的会用吗？”应对：先访谈 10 名学生，验证“证据 + 申诉 + 学习恢复”三个钩子；不做社交、不做积分商城。</li>
+    <li><strong>学校付费意愿：</strong>“学校为什么要买？”应对：把价值落到误判投诉下降、处置时间缩短、安全台账可交差；先做 1 栋楼试点，不承诺全校。</li>
+    <li><strong>模拟分闸被质疑：</strong>“没有真断电，算什么？”应对：主动说明这是软件层作品；用智能插座/录制的真实负荷曲线做半真实数据；答辩现场不碰强电。</li>
+  </ul>
+
+  <h3>1.7 技术路线：Java 写业务，Python 写 AI</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">服务</th><th style="width:28%">负责什么</th><th style="width:28%">为什么由它做</th><th>不做什么</th></tr>
+      <tr><td><strong>Java 业务服务</strong><br><span class="small">Spring Boot 3 + Java 21</span></td><td>16 张表、28 个对外 API、三层状态机、申诉/学习/信用分、权限、通知、演示控制、阈值判定</td><td>事务边界清晰、状态迁移可审计、JVM 生态适合业务系统；也是团队现有 Java 能力的主场</td><td>不写 LLM prompt，不做数据科学实验</td></tr>
+      <tr><td><strong>Python AI 服务</strong><br><span class="small">FastAPI + Python 3.11</span></td><td>LLM 解释、问答、简报；UCI 数据导入、事件流合成；P1 异常模型</td><td>LLM/数据生态成熟、prompt 迭代快、pandas/numpy 处理数据方便</td><td>不直接写业务表，不决定申诉结果，不碰权限</td></tr>
+      <tr><td><strong>Vue3 + H5</strong></td><td>管理端大屏、学生端 H5</td><td>只对接 Java 对外 API，避免两端各自鉴权</td><td>不直连 Python，不直连数据库</td></tr>
+    </table>
+  </div>
+  <div class="callout info">
+    <span class="label">一句话答辩</span>“我们不是两套后端各做一半，而是<strong>Java 管业务事实，Python 管 AI 表达</strong>：谁改了状态、谁扣了分、谁恢复了电，全部在 Java 事务里；Python 只把规则翻译成人话、生成简报。Python 挂了，Java 用模板继续跑。”
+  </div>
+</section>
+
+<section id="c2">
+  <h2><span class="no">2</span>用户、角色与场景</h2>
+
+  <h3>2.1 用户画像</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:17%">用户</th><th style="width:38%">特征与痛点</th><th>产品价值</th></tr>
+      <tr><td><strong>U0 后勤 / 保卫处</strong><br><span class="small">（决策者 / 付费方）</span></td><td>关心合规、责任边界、改造成本；不愿为“演示系统”承担真实断电风险；需要能交差的安全台账</td><td>不碰强电、可对接既有电表；日报/周报自动生成；试点可先只读接入</td></tr>
+      <tr><td><strong>U1 宿管 / 值班员</strong><br><span class="small">（核心 B 端用户）</span></td><td>人工查寝覆盖不全；限功率一刀切误伤合规电器；违规通报手写；学生投诉处理没有依据</td><td>大屏总览 + 分级处置 + 申诉工作台 + 一键简报 + 处置留痕</td></tr>
+      <tr><td><strong>U2 学生</strong><br><span class="small">（核心 C 端用户）</span></td><td>不知道为何被断电；查电量要跑后勤；被误判时没有申诉渠道；觉得学校只会罚</td><td>本宿舍用电卡 + 告警证据 + 人话解释 + 在线申诉 + 安全学习恢复 + 信用分</td></tr>
+      <tr><td><strong>U3 辅导员</strong></td><td>关注学生安全与稳定；不希望被卷进每一条用电告警</td><td>只看汇总与异常升级；不接收每条告警，避免信息过载</td></tr>
+      <tr><td><strong>U4 维修工</strong></td><td>接到报修才知道问题；缺少故障位置与历史</td><td>学生拍照上报 + 位置 + 历史告警，工单直达</td></tr>
+      <tr><td><strong>U5 评委 / 访客</strong></td><td>关注完成度、技术含金量、数据真实性、商业价值</td><td>只读大屏 + 90 秒演示 + 数据凭证 + 可追问的规则出处</td></tr>
+    </table>
+  </div>
+
+  <h3>2.2 核心场景</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">场景</th><th style="width:48%">过程</th><th>承载功能</th></tr>
+      <tr><td><strong>S1 夜间违规</strong></td><td>23:10 某寝室接入 800W 阻性“热得快” → 3 秒识别 → 5 秒提醒 → 未撤除 → 模拟分闸 → 学生端收到告警</td><td>F2 识别 / F4 通知</td></tr>
+      <tr><td><strong>S2 学生申诉</strong></td><td>学生认为被误判（如电脑电源） → 打开告警详情 → 查看证据 → 提交申诉 → 宿管复核</td><td>F3 学生端 / F5 申诉</td></tr>
+      <tr><td><strong>S3 学习恢复</strong></td><td>首次违规 → 学生选择“安全学习” → 3 分钟课程 + 5 题测验 → 通过 → 提前恢复</td><td>F6 学习 / F7 信用</td></tr>
+      <tr><td><strong>S4 宿管复核</strong></td><td>宿管打开申诉工作台 → 看证据、学生陈述、规则 → 通过/驳回 → 写理由 → 自动通知</td><td>F5 申诉 / F9 简报</td></tr>
+      <tr><td><strong>S5 每日简报</strong></td><td>次日 07:30 自动生成日报：态势、违规、申诉、学习、建议 → 宿管确认 → 推送辅导员</td><td>F9 简报 / F11 数据凭证</td></tr>
+      <tr><td><strong>S6 报修</strong></td><td>学生发现插座发热/跳闸 → 拍照上报 → 工单到维修工 → 处理完成 → 学生评价</td><td>F8 报修</td></tr>
+      <tr><td><strong>S7 用电查询</strong></td><td>学生问“我这个月用了多少电？还剩多少免费额度？” → 规则版/LLM 版作答</td><td>F10 问答</td></tr>
+      <tr><td><strong>S8 演示</strong></td><td>评委现场看 90 秒闭环：违规 → 学生端 → 学习 → 恢复 → 简报</td><td>F12 演示控制</td></tr>
+    </table>
+  </div>
+
+  <h3>2.3 角色权限矩阵（P0）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:17%">角色</th><th>大屏</th><th>告警处置</th><th>申诉复核</th><th>学生端</th><th>学习</th><th>简报</th><th>报修</th><th>阈值配置</th></tr>
+      <tr><td><strong>宿管 / 值班员</strong></td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
+      <tr><td><strong>后勤 / 管理员</strong></td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td><strong>学生</strong></td><td>—</td><td>—</td><td>—</td><td>✓（仅本宿舍）</td><td>✓</td><td>—</td><td>✓</td><td>—</td></tr>
+      <tr><td><strong>辅导员</strong></td><td>✓（只读）</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓（只读）</td><td>—</td><td>—</td></tr>
+      <tr><td><strong>维修工</strong></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓（工单）</td><td>—</td></tr>
+      <tr><td><strong>评委 / 访客</strong></td><td>✓（只读）</td><td>—</td><td>—</td><td>✓（演示账号）</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </table>
+  </div>
+  <p class="small">P0 不建复杂账号体系：管理端单口令 + 学生端演示身份切换；P1 再接学校统一身份认证（CAS / 企业微信）。演示账号只能操作演示 run，避免评委误改真实数据。</p>
+
+  <h3>2.4 一次夜间违规的完整旅程</h3>
+  <div class="flow">
+    <div class="fbox"><b>23:10 接入</b>800W 阻性负载，功率阶跃 +780W</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:10:03 识别</b>PF 0.99 + 阶跃 + 持续 3s → 疑似阻性</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:10:05 提醒</b>学生端弹窗 + 5 秒倒计时</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:10:10 分闸</b>未撤除 → 模拟分闸 + 证据包</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:10:12 解释</b>“为什么判定 + 现在怎么做”</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:15 学习</b>3 分钟课程 + 5 题测验</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>23:20 恢复</b>首次违规，学习通过 → 恢复</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>次日 07:30 复盘</b>日报自动生成，闭环留痕</div>
+  </div>
+  <div class="callout purple">
+    <span class="label">体验关键</span>学生端不是“处罚通知”，而是“问题解决向导”：先告诉他发生了什么，再告诉他怎么改，最后告诉他怎么恢复。只有把这三步做顺，C 端才不是伪需求。
+  </div>
+</section>
+
+<section id="c3">
+  <h2><span class="no">3</span>需求与产品边界</h2>
+
+  <h3>3.1 痛点 → 需求 → 模块</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:34%">现状痛点</th><th style="width:38%">对应需求</th><th>承载模块</th></tr>
+      <tr><td>限功率一刀切：1800W 合规吹风机与 800W 热得快同样跳闸，误伤与漏判并存</td><td>按负载类型识别（PF + 功率阶跃 + 分时段 + 白名单），而不是只看功率</td><td>F2 识别引擎</td></tr>
+      <tr><td>夜间（0–6 时亡人占 31.3%）基本无人盯守</td><td>7×24 自动监测 + 夜间时段加权 + 学生端即时提醒</td><td>F2 / F4</td></tr>
+      <tr><td>学生不知道为什么被断，投诉只能找宿管吵</td><td>告警证据 + 人话解释 + 在线申诉</td><td>F3 / F4 / F5</td></tr>
+      <tr><td>违规处理只有罚，没有教育和恢复路径</td><td>首次违规可学习 + 测验后恢复；信用分正向激励</td><td>F6 / F7</td></tr>
+      <tr><td>违规通报、安全日报手写费时，质量参差</td><td>告警/申诉/学习数据自动汇总 → LLM 简报，模板兜底</td><td>F9 简报</td></tr>
+      <tr><td>插座发热、跳闸等隐患报修靠群里喊</td><td>学生拍照上报 + 位置 + 历史告警 → 工单</td><td>F8 报修</td></tr>
+    </table>
+  </div>
+
+  <h3>3.2 优先级总原则</h3>
+  <div class="callout info">
+    <span class="label">原则</span>先保证<strong>“事件入库 → 识别 → 学生端可见 → 申诉/学习 → 恢复 → 简报”主闭环全部可跑（P0）</strong>，再叠加报修、数据凭证（P1），最后做节能建议、排行榜（P2）。任何 P1 / P2 都不能阻塞 P0；时间不够时按 §4.3 的顺序砍。
+  </div>
+
+  <h3>3.3 明确不做（以及替代方案）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">不做</th><th style="width:34%">替代方案</th><th>原因</th></tr>
+      <tr><td>真实硬件采集与强电改造</td><td>公开数据集 + 1 Hz 事件流 + 模拟分闸；可选智能插座半真实数据</td><td>安全、合规、成本；26 天做不完硬件闭环</td></tr>
+      <tr><td>真实继电器断电</td><td>UI 状态机 + “模拟分闸”标识 + 处置留痕</td><td>不碰强电；避免演示现场真实断电</td></tr>
+      <tr><td>摄像头 / 人脸 / 行踪</td><td>只用电参数据</td><td>宿舍隐私敏感；电参足够支撑识别</td></tr>
+      <tr><td>学生个人行为画像</td><td>以“宿舍”为信用单位，不落到个人</td><td>避免把安全产品做成监控工具</td></tr>
+      <tr><td>与奖学金/评优/处分挂钩</td><td>信用分只做文明宿舍评选与正向激励</td><td>伦理边界；学生接受度</td></tr>
+      <tr><td>支付 / 充值 / 欠费扣款</td><td>只展示免费额度、用电量、估算费用</td><td>涉及资金与支付资质</td></tr>
+      <tr><td>全校 / 跨校多租户</td><td>1 栋楼 20 间演示域 + 三阶段试点</td><td>先证明一条闭环，再谈规模化</td></tr>
+      <tr><td>替代消防验收设备</td><td>定位“监测 + 预警 + 辅助值班”</td><td>责任边界必须说清楚</td></tr>
+      <tr><td>原生小程序 / App</td><td>响应式 H5，可嵌入学校公众号/企业微信</td><td>26 天不做审核与多端适配</td></tr>
+    </table>
+  </div>
+
+  <h3>3.4 关键假设与验证方式</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">假设</th><th style="width:34%">如果成立</th><th>如果不成立 / 怎么验证</th></tr>
+      <tr><td>学生愿意看告警并采取行动</td><td>提醒—撤除—恢复闭环成立</td><td>访谈 10 名学生；不成立则把学生端简化为“证据 + 申诉”，不做学习</td></tr>
+      <tr><td>首次违规学习后恢复能被学校接受</td><td>教育替代惩罚有落地空间</td><td>访谈 3 位宿管/辅导员；不成立则保留“学习 + 宿管确认”双保险</td></tr>
+      <tr><td>宿管愿意用申诉工作台</td><td>误判投诉有统一入口，处置效率提升</td><td>访谈 3 位宿管；不成立则只做“证据查看 + 一键通过/驳回”</td></tr>
+      <tr><td>学校愿意为闭环付费</td><td>B2B2C 商业模型成立</td><td>用 1 栋楼试点 + 意向书验证；不成立则先做学院级采购</td></tr>
+      <tr><td>1.5 人 26 天能完成 P0</td><td>按计划交付</td><td>M2 硬闸门；不成立立即砍 P1/P2，保主闭环</td></tr>
+    </table>
+  </div>
+
+  <h3>3.5 需求冻结规则</h3>
+  <div class="callout warn">
+    <span class="label">冻结线</span><strong>M2（第 2 周结束，11-23）之后不再接新需求</strong>，只修 bug、补测试、补文档。想加的功能一律进 backlog，并在答辩时说明“这是下一步”。26 天项目最常见的死法不是做不出来，而是最后一周还在加功能——尤其是 B2B2C 两端同时加。
+  </div>
+</section>
+
+<section id="c4">
+  <h2><span class="no">4</span>功能清单与依赖</h2>
+
+  <h3>4.1 功能总表（P0 / P1 / P2）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:7%">编号</th><th style="width:18%">功能</th><th style="width:46%">描述</th><th style="width:12%">用户价值</th><th>优先级</th></tr>
+      <tr><td>F1</td><td>管理端安全大屏</td><td>楼栋/寝室两级总览、负荷曲线、限电参考线、剩余电流/温度/PF 指标卡、告警流、闭环率；三区布局；状态灯同时配文字</td><td>一屏读安全</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F2</td><td>双通道识别与处置</td><td><strong>阻性通道</strong>：PF ≥ 0.95 + 功率阶跃 ≥ 300W + 持续 3s + 非白名单 → 疑似；<strong>总功率通道</strong>：非洗漱 1500W / 洗漱 2000W / 夜间 400W。处置：3s 识别 → 5s 提醒 → 模拟分闸；撤除 30s 恢复；24h 累计 3 次锁 3h</td><td>精准不误伤</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F3</td><td>学生端宿舍卡</td><td>本宿舍当前功率、今日用电、安全状态、信用分、未读告警、进行中的申诉/学习任务；一屏看懂“我现在怎么样”</td><td>学生有入口</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F4</td><td>告警解释与通知</td><td>学生端告警详情：时间线、证据曲线、触发规则、阈值出处、三段式解释（发生了什么/为什么/怎么做）；站内通知 + 轮询</td><td>学生看得懂</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F5</td><td>申诉闭环</td><td>学生提交申诉（误判/设备故障/特殊情况）+ 自动证据包；宿管工作台复核（通过/驳回 + 理由）；状态时间线；24h SLA；通过后恢复并撤销扣分</td><td>误判有渠道</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F6</td><td>安全学习与测验</td><td>按违规类型推荐 3 分钟微课；5 题测验，80 分通过；首次违规通过后提前恢复；学习记录与证书</td><td>教育替代惩罚</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F7</td><td>宿舍信用分</td><td>以宿舍为单位：基础 100；违规 -8/-12/-20；学习 +3（月上限 +6）；30 天无违规 +2；成功申诉撤销扣分；0–120；只做文明宿舍评选，不挂钩个人评优；排行榜放 P2</td><td>正向激励</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F8</td><td>报修 / 隐患上报</td><td>学生拍照 + 类别 + 位置 + 描述；自动附带最近告警；工单状态（待接/处理中/完成）；维修工端简版</td><td>隐患有出口</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F9</td><td>AI 值班简报</td><td>日报/周报/违规通报：态势、违规明细、申诉与学习、处置留痕、节能建议；LLM 生成 + 模板兜底；数字必须来自 payload</td><td>宿管少写材料</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F10</td><td>NL 用电问答</td><td>规则版兜底 + LLM 增强；覆盖安全查询/能耗/告警/规则/申诉进度五类意图；学生只答本宿舍</td><td>查询零门槛</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F11</td><td>数据凭证面板</td><td>数据源覆盖量、source 占比、real/mock 标识、阈值出处与版本、LLM 模式；评委可当场查证</td><td>信任加分</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td>F12</td><td>演示剧本控制器</td><td>正常日/违规注入/申诉/夜间四场景一键切换；固定 seed；幂等重置；大屏、学生端、简报读同一个 <code>demo_run_id</code></td><td>演示可控</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td>F13</td><td>节能建议</td><td>基于负荷曲线给出“错峰洗漱/待机功耗/空调温度”建议，不做自动控制</td><td>加分项</td><td><span class="tag p2">P2</span></td></tr>
+      <tr><td>F14</td><td>文明宿舍榜 / 活动</td><td>按信用分与节能表现展示文明宿舍；不做个人排名、不做物质奖励</td><td>正向氛围</td><td><span class="tag p2">P2</span></td></tr>
+    </table>
+  </div>
+
+  <h3>4.2 功能依赖</h3>
+  <div class="flow">
+    <div class="fbox"><b>F0 数据底座</b>UCI 基线 + 事件流 + 清洗</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F1 大屏</b>曲线 / 指标 / 状态灯</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F2 识别</b>双通道 + 状态机</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F4 告警</b>证据 + 解释</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F5 申诉</b>提交 / 复核 / 恢复</div>
+  </div>
+  <div class="flow">
+    <div class="fbox"><b>F2 识别</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F6 学习</b>课程 / 测验</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F7 信用分</b>学习 / 违规 / 申诉</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F9 简报</b>汇总 / 成文</div>
+  </div>
+  <div class="flow">
+    <div class="fbox"><b>F3 学生端</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F8 报修</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F11 数据凭证</b></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>F12 演示控制</b>驱动全部场景</div>
+  </div>
+
+  <h3>4.3 取舍逻辑与裁剪顺序</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:14%">优先级</th><th style="width:38%">判断标准</th><th>包含</th></tr>
+      <tr><td><span class="tag p0">P0</span></td><td>缺了它，主闭环断；答辩无法演示“违规 → 学生 → 申诉/学习 → 恢复 → 简报”</td><td>F1–F7 + F9 + F10 + F12 + F0 数据底座</td></tr>
+      <tr><td><span class="tag p1">P1</span></td><td>不影响主闭环，但能显著加 C 端价值或信任分</td><td>F8 / F11</td></tr>
+      <tr><td><span class="tag p2">P2</span></td><td>彩蛋，时间富余才做</td><td>F13 / F14（含信用排行榜）</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">裁剪顺序</span>时间不够时按 <strong>F14 → F13 → F8 → F11 → F10</strong> 依次砍；<strong>F1–F7、F9、F12 一个都不能砍</strong>。如果连 F6 都保不住，说明“教育闭环”讲不圆，回到 §3.5 重新冻结。
+  </div>
+</section>
+
+<section id="c5">
+  <h2><span class="no">5</span>产品设计与关键闭环</h2>
+
+  <h3>5.1 信息架构</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">端 / 页面</th><th style="width:44%">内容</th><th>优先级</th></tr>
+      <tr><td><strong>管理端 · 安全大屏</strong></td><td>左：楼栋/寝室列表 + 状态灯；中：负荷曲线 + 指标卡；右：告警流 + 闭环率 + AI 简报</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>管理端 · 告警工作台</strong></td><td>告警筛选、证据详情、学生响应、申诉复核、一键生成通报</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>管理端 · 申诉工作台</strong></td><td>待办列表、SLA 倒计时、证据包、通过/驳回、理由模板</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>管理端 · 简报中心</strong></td><td>日报/周报/通报列表；生成、预览、导出 Markdown</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>学生端 · 首页</strong></td><td>宿舍卡：当前功率、今日用电、安全状态、信用分、待办（告警/申诉/学习）</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>学生端 · 告警详情</strong></td><td>时间线、证据曲线、触发规则、三段式解释、行动按钮（已撤除/申诉/学习）</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>学生端 · 申诉</strong></td><td>原因选择、陈述、补充照片、证据包预览、状态时间线</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>学生端 · 学习</strong></td><td>3 分钟微课、5 题测验、通过证书、恢复按钮</td><td><span class="tag p0">P0</span></td></tr>
+      <tr><td><strong>学生端 · 信用明细 / 报修 / 问答</strong></td><td>信用分与流水明细、文明宿舍说明；报修表单与进度；自然语言问答</td><td><span class="tag p1">P1</span></td></tr>
+      <tr><td><strong>数据凭证页</strong></td><td>source 占比、real/mock、阈值出处、LLM 模式、版本号</td><td><span class="tag p1">P1</span></td></tr>
+    </table>
+  </div>
+
+  <h3>5.2 管理端大屏线框</h3>
+  <div class="wire">
+    <div class="wtitle">▲ 管理端大屏（1920 × 1080 优先）</div>
+    <div class="wrow">
+      <div class="wbox wside"><b>楼栋 / 寝室</b>两级导航 + 状态灯<br><small>正常 · 提醒 · 分闸 · 锁定</small></div>
+      <div class="wbox wmain"><b>负荷曲线（ECharts）</b>实际负荷 × 限电参考线 × 阻性标记<br><small>指标卡：剩余电流 ｜ 回路温度 ｜ 功率因数</small></div>
+      <div class="wbox wright"><b>告警流 + 闭环率</b>最新告警 / 待复核申诉<br>AI 简报卡片</div>
+    </div>
+    <div class="wbox wfull"><b>底部工具条</b>：场景切换（正常 / 违规 / 申诉 / 夜间）｜ 问答 ｜ 生成简报 ｜ 数据凭证</div>
+  </div>
+
+  <h3>5.3 学生端线框</h3>
+  <div class="grid2">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="phead">安宿 · 我的宿舍 314</div>
+        <div class="pcard good"><b>当前状态：正常</b>实时功率 126W · 今日 2.4 度<br>宿舍信用分 106 · 文明宿舍候选</div>
+        <div class="pcard alert"><b>有一条待处理告警</b>23:10 疑似阻性负载 812W<br>已模拟分闸 · 5 秒提醒已发送<div class="pmeta">证据：PF 0.998 / 阶跃 780W / 持续 3.2s</div><span class="pbtn">查看证据</span><span class="pbtn ghost">我要申诉</span></div>
+        <div class="pcard"><b>待办</b>完成安全学习可恢复用电（首次违规）<div class="pmeta">3 分钟课程 · 5 题测验 · 80 分通过</div><span class="pbtn green">去学习</span></div>
+        <div class="pcard"><b>快捷入口</b><span class="pbtn gray">用电查询</span><span class="pbtn gray">报修</span><span class="pbtn gray">信用明细</span></div>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="phead">告警详情 · 23:10</div>
+        <div class="pcard alert"><b>发生了什么</b>23:10:03 检测到功率从 32W 阶跃到 812W，持续 3.2 秒，PF 0.998，符合阻性负载特征。</div>
+        <div class="pcard"><b>为什么判定</b>PF ≥ 0.95；阶跃 ≥ 300W；持续 ≥ 3s；当前不在白名单。依据《宿舍安全用电规范》第 4.2 条。</div>
+        <div class="pcard good"><b>现在可以做什么</b>① 拔掉违规电器，30 秒后自动恢复；② 如果是误判，提交申诉；③ 首次违规可完成安全学习提前恢复。</div>
+        <div class="pcard"><b>处置时间线</b>23:10:03 识别 → 23:10:05 提醒 → 23:10:10 模拟分闸 → 等待你的动作<div class="pmeta">证据包已自动附带，宿管可复核</div></div>
+        <span class="pbtn">已撤除，申请恢复</span><span class="pbtn ghost">提交申诉</span><span class="pbtn green">去学习</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>5.4 六步闭环</h3>
+  <div class="loop">
+    <div class="step"><span class="n">01</span><b>识别</b><span>双通道规则引擎 3 秒内判断负载类型与等级，给出证据。</span></div>
+    <div class="step"><span class="n">02</span><b>提醒</b><span>学生端弹窗 + 5 秒倒计时；管理端大屏同步变色。</span></div>
+    <div class="step"><span class="n">03</span><b>解释</b><span>三段式人话：发生了什么 / 为什么判定 / 现在怎么做。</span></div>
+    <div class="step"><span class="n">04</span><b>处置</b><span>撤除即恢复；未撤除模拟分闸；误判可申诉；首次可学习恢复。</span></div>
+    <div class="step"><span class="n">05</span><b>学习</b><span>按违规类型推荐微课 + 测验；通过后恢复并加信用分。</span></div>
+    <div class="step"><span class="n">06</span><b>复盘</b><span>日报/周报自动生成；处置、申诉、学习全程留痕。</span></div>
+  </div>
+
+  <h3>5.5 关键流程</h3>
+  <ol>
+    <li><strong>违规处置：</strong>事件入库 → 双通道识别 → 分级判定 → 大屏变色 + 学生端通知 → 5 秒提醒 → 未撤除则模拟分闸 → 生成证据包 → 学生选择“已撤除/申诉/学习” → 状态机推进 → 留痕。</li>
+    <li><strong>申诉：</strong>学生选择原因（误判/设备故障/特殊情况）→ 填写陈述（可选照片）→ 系统自动附带证据包 → 宿管工作台待办 → 通过/驳回 + 理由 → 学生收到结果 → 通过则恢复并撤销扣分；驳回则进入学习/锁定。</li>
+    <li><strong>学习恢复：</strong>首次违规 → 推荐对应微课 → 3 分钟视频/图文 → 5 题测验 → ≥80 分 → 恢复用电 + 信用 +3；未通过可重试一次，仍不过则转宿管确认。</li>
+    <li><strong>简报：</strong>当日告警 + 申诉 + 学习 + 能耗 → 聚合 → LLM/模板 → Markdown 日报 → 预览 → 导出/推送。LLM 失败时模板版始终可用。</li>
+    <li><strong>演示切换：</strong>选择场景 → 重置旧 run → 生成新 <code>demo_run_id</code> → 注入设备 → 大屏、学生端、简报读同一个 run → 保证数字一致。</li>
+  </ol>
+
+  <h3>5.6 三层状态机（重点）</h3>
+  <p>不要把“寝室状态、告警状态、申诉状态”揉成一个字段。三层分开，才能既表达“电现在怎么样”，又表达“这件事处理到哪一步”。</p>
+
+  <h4>① 寝室用电状态（dorm.status）</h4>
+  <div class="stateflow">
+    <div class="staterow">
+      <div class="state normal"><b>normal</b>正常</div>
+      <div class="sarrow">→<span>阻性 ≥ 500W 持续 3s（夜间 ≥ 400W）</span></div>
+      <div class="state warn"><b>warned</b>提醒中</div>
+      <div class="sarrow">→<span>5s 未撤除</span></div>
+      <div class="state cut"><b>cut_off</b>已分闸（模拟）</div>
+      <div class="sarrow">→<span>24h 内累计 3 次</span></div>
+      <div class="state lock"><b>locked</b>锁定 3h</div>
+    </div>
+    <div class="staterow">
+      <div class="state normal"><b>normal</b></div>
+      <div class="sarrow">←<span>30s 功率回落 / 自动恢复</span></div>
+      <div class="state normal"><b>recovered</b>已恢复</div>
+      <div class="sarrow">←<span>管理员确认 / 3h 超时</span></div>
+      <div class="state lock"><b>locked</b></div>
+    </div>
+  </div>
+
+  <h4>② 告警状态（alert.status）</h4>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">状态</th><th style="width:30%">含义</th><th>下一步</th></tr>
+      <tr><td><code>open</code></td><td>已识别，尚未通知到学生</td><td>推送学生端；推送失败则标记并重试</td></tr>
+      <tr><td><code>notified</code></td><td>学生端已可见</td><td>等待学生撤除 / 申诉 / 学习</td></tr>
+      <tr><td><code>student_responded</code></td><td>学生已选择动作</td><td>按动作进入恢复、申诉或学习</td></tr>
+      <tr><td><code>reviewing</code></td><td>申诉复核中</td><td>宿管在 SLA 内给出结论</td></tr>
+      <tr><td><code>resolved</code></td><td>已恢复或已接受处理</td><td>写 <code>action_log</code>，进入复盘</td></tr>
+      <tr><td><code>closed</code></td><td>归档</td><td>只读，不可再改</td></tr>
+    </table>
+  </div>
+
+  <h4>③ 申诉状态（appeal.status）</h4>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">状态</th><th style="width:30%">含义</th><th>动作</th></tr>
+      <tr><td><code>submitted</code></td><td>学生已提交</td><td>生成待办，开始 SLA 计时</td></tr>
+      <tr><td><code>reviewing</code></td><td>宿管已接单</td><td>查看证据、学生陈述、规则出处</td></tr>
+      <tr><td><code>approved</code></td><td>申诉通过</td><td>恢复用电、撤销扣分、通知学生</td></tr>
+      <tr><td><code>rejected</code></td><td>申诉驳回</td><td>写明理由；进入学习或锁定</td></tr>
+      <tr><td><code>withdrawn</code></td><td>学生撤回</td><td>关闭，不再计时</td></tr>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="label">注意</span>P0 的 <strong>cut_off 是“模拟分闸”</strong>，不控制真实继电器。UI 必须明确标注“模拟”，答辩也要主动说清楚——这既是安全边界，也是诚实加分项。
+  </div>
+
+  <h3>5.7 申诉与恢复规则（产品口径）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">情形</th><th style="width:32%">处理</th><th>信用分</th><th>备注</th></tr>
+      <tr><td>第 1 次违规（24h 内）</td><td>可学习 + 测验 ≥80 分后提前恢复；也可等宿管复核</td><td>-8，学习 +3</td><td>教育优先；学习不是“免罚”，是恢复路径</td></tr>
+      <tr><td>第 2 次违规</td><td>学习 + 宿管复核；复核通过才恢复</td><td>-12，学习 +3</td><td>防止“刷课恢复”</td></tr>
+      <tr><td>第 3 次违规</td><td>锁定 3 小时；仅“证据错误”可申诉</td><td>-20</td><td>与原有 24h 累计 3 次规则一致</td></tr>
+      <tr><td>申诉通过</td><td>恢复用电，撤销本次扣分</td><td>回滚</td><td>不额外加分，避免申诉套利</td></tr>
+      <tr><td>申诉驳回</td><td>维持处理；进入学习/锁定</td><td>不变</td><td>必须写理由，学生可看到</td></tr>
+      <tr><td>设备故障 / 电表异常</td><td>宿管核实后恢复，转维修工单</td><td>回滚</td><td>需要维修记录作为证据</td></tr>
+    </table>
+  </div>
+  <div class="callout purple">
+    <span class="label">伦理边界</span>信用分以<strong>宿舍</strong>为单位，不落到个人；不公开个人排名；不与奖学金、评优、处分挂钩。产品只做“安全行为激励”，不做“学生画像”。这条要写进答辩 PPT，主动讲。
+  </div>
+
+  <h3>5.8 空态、异常态与降级态</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">状态</th><th style="width:26%">触发</th><th style="width:30%">界面表现</th><th>用户动作</th></tr>
+      <tr><td><strong>空数据</strong></td><td>新楼栋 / 当日无告警</td><td>“暂无告警，最近一次巡检 10:32” + 查看历史</td><td>切换楼栋 / 查看日报</td></tr>
+      <tr><td><strong>数据延迟</strong></td><td>最新数据 &gt; 30s</td><td>黄色角标“数据延迟 32s” + 最后更新时间</td><td>刷新 / 查看事件流状态</td></tr>
+      <tr><td><strong>规则模式</strong></td><td>LLM 超时 / 断网</td><td>“AI 解释暂不可用，已切模板”</td><td>解释/简报仍可用</td></tr>
+      <tr><td><strong>通知失败</strong></td><td>学生端未读 / 推送失败</td><td>管理端标记“未触达” + 一键重发</td><td>重发 / 电话通知（人工）</td></tr>
+      <tr><td><strong>申诉超时</strong></td><td>超过 24h 未复核</td><td>红色 SLA 角标 + 升级给管理员</td><td>管理员介入</td></tr>
+      <tr><td><strong>误分闸</strong></td><td>白名单未命中 / 误判</td><td>“一键恢复” + 原因 + 审计入口</td><td>恢复 + 加入白名单</td></tr>
+      <tr><td><strong>无权限</strong></td><td>学生访问他人宿舍</td><td>“只能查看本宿舍” + 返回首页</td><td>返回</td></tr>
+    </table>
+  </div>
+
+  <h3>5.9 交互与文案细节</h3>
+  <ul>
+    <li><strong>不羞辱：</strong>学生端不用“违规分子”“偷电”等词；用“疑似违规电器”“需要确认”。管理端才用“违规”做统计口径。</li>
+    <li><strong>不公开：</strong>不在大屏展示学生姓名、学号；只展示寝室号与电参。学生端只展示本宿舍。</li>
+    <li><strong>颜色不是唯一信息：</strong>状态灯同时配文字/图标（正常/提醒/分闸/锁定），避免色弱与投影偏色。</li>
+    <li><strong>危险操作二次确认：</strong>场景重置、解除锁定、驳回申诉都要二次确认，并写审计日志。</li>
+    <li><strong>刷新策略：</strong>大屏 2–3 秒轮询；学生端 3 秒轮询；断线自动重连；超过 3 次失败切 10 秒并提示。</li>
+    <li><strong>大屏优先：</strong>1920×1080 基准，3 米外可读；学生端 375px 宽优先，单手可操作。</li>
+  </ul>
+</section>
+
+<section id="c6">
+  <h2><span class="no">6</span>数据、口径与隐私</h2>
+
+  <h3>6.1 数据源与用途</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">数据源</th><th style="width:20%">粒度 / 规模</th><th style="width:28%">在本产品中的用途</th><th>身份</th></tr>
+      <tr><td><strong>UCI Individual Household Electric Power Consumption</strong></td><td>分钟级；2,075,259 条；47 个月；2006–2010；法国单户</td><td>P0 真实负荷基线：日/周曲线、峰谷特征、指标卡底数</td><td>真实公开数据（DOI 10.24432/C58K54）</td></tr>
+      <tr><td><strong>UCI ElectricityLoadDiagrams20112014</strong></td><td>15 分钟级；370 客户；2011–2014</td><td>多宿舍并发形态：楼栋总览、排名、横向对比</td><td>真实公开数据</td></tr>
+      <tr><td><strong>百度飞桨 140138</strong></td><td>自带天气列；CC0</td><td>“负荷–温度”关联演示；P1 节能建议素材</td><td>真实公开数据</td></tr>
+      <tr><td><strong>AMPds2</strong></td><td>1 分钟级；21 支路</td><td>P1 真实波形回放：支路级阻性大功率演示</td><td>真实公开数据（Harvard Dataverse）</td></tr>
+      <tr><td><strong>事件流生成器</strong></td><td>1 Hz / 5 s；按场景合成</td><td>P0 3 秒识别、处置、申诉、学习演示</td><td><strong>合成数据</strong>，标 <code>mock_event</code></td></tr>
+    </table>
+  </div>
+  <p class="small">原则：<strong>真数据做基线，合成事件做演示</strong>；两者在数据库、界面、答辩话术里都必须分得清。不要把 UCI 说成“宿舍真实数据”，也不要把合成事件说成“真实采集”。</p>
+
+  <h3>6.2 事故数据口径卡（答辩只引高置信度项）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">数字</th><th style="width:20%">来源 / 口径</th><th>答辩用法</th></tr>
+      <tr><td>2024 全国火灾 90.8 万起，电气 29.3 万起、占 32.3%</td><td>国家消防救援局年度通报</td><td>电气火灾连续多年居首，选题不是自造需求</td></tr>
+      <tr><td>2026 年前 10 月电气火灾 22.8 万起、占 32.7%</td><td>国家消防救援局 2026 年通报</td><td>最新数据，说明问题仍在</td></tr>
+      <tr><td>0–6 时火灾起数占 10.3%，亡人占 31.3%</td><td>消防统计口径</td><td>夜间是“小概率、高后果”，需要自动值守</td></tr>
+      <tr><td>2024 高校火灾 449 起，宿舍占 46.9%，电气占 54.8%</td><td>高校消防/教育主管部门公开统计</td><td>场景聚焦：宿舍是最大交集</td></tr>
+      <tr><td>宿舍火灾中违规用电引发占 82%</td><td>公开事故分析</td><td>只引 82% 主口径；65%/23% 标注交叉，不相加</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">答辩纪律</span>数字必须能报出来源；不能把不同年份、不同统计口径的数字混在一页相加。评委追问“这个 82% 哪来的”时，要能说出“公开事故分析的主口径”，而不是“网上看的”。
+  </div>
+
+  <h3>6.3 工程参数口径卡（开发 / 答辩共用）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">参数</th><th style="width:24%">取值</th><th>说明</th></tr>
+      <tr><td>夜间窗口</td><td>23:00–06:00</td><td>夜间识别线收紧至 400W</td></tr>
+      <tr><td>白天政策线</td><td>非洗漱 1500W；洗漱 19:00–23:00 2000W</td><td>总功率政策线，超线只提醒，不直接分闸</td></tr>
+      <tr><td>阻性识别</td><td>PF ≥ 0.95；阶跃 ≥ 300W；持续 ≥ 3s；识别线 300W</td><td>四个条件同时满足才进入“疑似阻性”</td></tr>
+      <tr><td>处置线</td><td>白天 500W；夜间 400W</td><td>达到处置线才进入 5 秒提醒</td></tr>
+      <tr><td>处置节奏</td><td>3s 识别 → 5s 提醒 → 模拟分闸；撤除 30s 恢复；24h 累计 3 次锁 3h</td><td>与原有系统一致，不推翻</td></tr>
+      <tr><td>回路额定</td><td>2200W（10A）</td><td>物理容量，用于过载提示</td></tr>
+      <tr><td>白名单</td><td>饮水机 2000W；吹风机 1800W（洗漱时段）；电脑 1200W</td><td>白名单不是永久放行，仍受总功率与回路容量约束</td></tr>
+      <tr><td>剩余电流</td><td>背景 10–50mA；info 200；warn 300；urgent 500</td><td>30mA 人身保护与 300–500mA 防火监测分开讲</td></tr>
+      <tr><td>温度</td><td>60 / 70 / 90℃</td><td>info / warn / urgent</td></tr>
+    </table>
+  </div>
+
+  <h3>6.4 信用分口径（产品规则，非算法黑箱）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">事件</th><th style="width:18%">分值</th><th>限制</th></tr>
+      <tr><td>基础分</td><td>100</td><td>每间宿舍初始 100</td></tr>
+      <tr><td>第 1 / 2 / 3 次违规</td><td>-8 / -12 / -20</td><td>按 24h 窗口累计</td></tr>
+      <tr><td>完成安全学习</td><td>+3 / 次</td><td>每月最多 +6；同一课程不重复加分</td></tr>
+      <tr><td>30 天无违规</td><td>+2 / 月</td><td>自动结算</td></tr>
+      <tr><td>申诉通过</td><td>撤销本次扣分</td><td>不额外加分，避免套利</td></tr>
+      <tr><td>有效报修</td><td>+1 / 次</td><td>每月最多 +2；需维修完成</td></tr>
+      <tr><td>区间</td><td>0–120</td><td>只用于文明宿舍评选与正向激励</td></tr>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">为什么不用 LLM 算分</span>信用分必须是<strong>确定性规则</strong>：可解释、可复核、可回滚。LLM 只负责把分值变化解释给学生听，不参与计算。答辩被问“AI 怎么算分”时，回答“AI 不算分，规则算分；AI 负责解释”。
+  </div>
+
+  <h3>6.5 数据身份与边界</h3>
+  <ul>
+    <li><strong>真实基线：</strong>UCI / 飞叶 / AMPds2，用于曲线形态与统计特征；不冒充宿舍真实采集。</li>
+    <li><strong>合成事件：</strong>1 Hz 事件流，参数按设备铭牌校准；数据库标 <code>source=mock_event</code>，界面标“演示数据”。</li>
+    <li><strong>学生数据：</strong>只存宿舍号、角色、显示名（可匿名）、操作记录；不存身份证、学号明文、手机号、位置。</li>
+    <li><strong>保留期：</strong>演示数据保留 90 天；申诉/处置日志保留 1 学年；答辩后导出快照，原始数据不进 Git。</li>
+    <li><strong>访问控制：</strong>学生只能看本宿舍；宿管看本楼栋；管理员看全校；所有写操作留痕。</li>
+  </ul>
+
+  <h3>6.6 隐私与伦理边界（答辩必讲）</h3>
+  <div class="grid3">
+    <div class="panel blue"><b>只用电参</b><p>功率、PF、剩余电流、温度；不采集摄像头、人脸、声音、行踪。宿舍场景下，这是最低必要数据。</p></div>
+    <div class="panel purple"><b>信用到宿舍</b><p>信用分以宿舍为单位，不落到个人；不公开个人排名；不与奖学金、评优、处分挂钩。</p></div>
+    <div class="panel amber"><b>可申诉可纠错</b><p>误判有渠道；申诉证据自动附带；宿管必须写理由；学生可看到完整时间线。</p></div>
+  </div>
+
+  <h3>6.7 数据凭证面板（F11）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">展示项</th><th style="width:30%">内容</th><th>作用</th></tr>
+      <tr><td>数据源覆盖</td><td>UCI 行数、时间范围、source 占比</td><td>证明“真数据做基线”</td></tr>
+      <tr><td>real / mock</td><td>每条记录带 source；界面可筛</td><td>证明“合成数据不冒充真实”</td></tr>
+      <tr><td>阈值出处</td><td>参数、取值、标准/校规、版本号</td><td>证明“阈值不是拍脑袋”</td></tr>
+      <tr><td>AI 模式</td><td>LLM / 模板 / 规则；耗时；模型名</td><td>证明“AI 可降级、不静默失败”</td></tr>
+      <tr><td>版本</td><td>threshold_version / app_version / data_import</td><td>证明“可追溯、可复现”</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="c7">
+  <h2><span class="no">7</span>验收标准与指标</h2>
+
+  <h3>7.1 P0 验收清单（全部通过才算闭环）</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:8%">编号</th><th style="width:36%">验收项</th><th>通过标准</th></tr>
+      <tr><td>A01</td><td>大屏能显示 1 栋楼 20 间宿舍的实时状态</td><td>状态灯、功率、曲线、告警流均可读；3 米外可辨认</td></tr>
+      <tr><td>A02</td><td>注入 800W 阻性负载</td><td>3 秒内识别，5 秒内学生端可见，10 秒内模拟分闸</td></tr>
+      <tr><td>A03</td><td>合规吹风机 / 饮水机 / 电脑</td><td>关键用例 0 误断；白名单生效</td></tr>
+      <tr><td>A04</td><td>学生端告警详情</td><td>时间线、证据曲线、规则、三段式解释齐全</td></tr>
+      <tr><td>A05</td><td>学生提交申诉</td><td>自动附带证据包；状态时间线可见；宿管待办出现</td></tr>
+      <tr><td>A06</td><td>宿管复核申诉</td><td>通过/驳回 + 理由；学生收到结果；通过后恢复并撤销扣分</td></tr>
+      <tr><td>A07</td><td>首次违规学习恢复</td><td>3 分钟课程 + 5 题测验；≥80 分后恢复；信用 +3</td></tr>
+      <tr><td>A08</td><td>24h 累计 3 次</td><td>第 3 次进入 locked 3h；解锁需管理员确认或超时</td></tr>
+      <tr><td>A09</td><td>日报生成</td><td>态势 / 违规明细 / 申诉学习 / 建议齐全；≤15 秒</td></tr>
+      <tr><td>A10</td><td>问答</td><td>20 条预设问题命中 ≥90%；学生只能问本宿舍</td></tr>
+      <tr><td>A11</td><td>断网 + 停 Python / LLM</td><td>识别、告警、学生端、申诉、学习、模板简报全部可跑</td></tr>
+      <tr><td>A12</td><td>演示剧本</td><td>90 秒完整跑完，数字前后一致；彩排 ≥2 遍</td></tr>
+    </table>
+  </div>
+
+  <h3>7.2 P1 / P2 验收</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:16%">优先级</th><th style="width:36%">功能</th><th>验收</th></tr>
+      <tr><td><span class="tag p1">P1</span></td><td>报修</td><td>学生提交 → 工单 → 维修完成 → 学生看到状态</td></tr>
+      <tr><td><span class="tag p1">P1</span></td><td>数据凭证</td><td>source 占比、阈值出处、AI 模式可查</td></tr>
+      <tr><td><span class="tag p2">P2</span></td><td>文明宿舍榜 / 节能建议</td><td>按信用分展示，不做个人排名、不做物质奖励；有则加分，不阻塞答辩</td></tr>
+    </table>
+  </div>
+
+  <h3>7.3 量化指标</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:26%">指标</th><th style="width:18%">目标</th><th>说明</th></tr>
+      <tr><td>识别召回</td><td>≥90%</td><td>构造测试集；恶性负载正确识别</td></tr>
+      <tr><td>误断率</td><td>≤5%，关键用例 0</td><td>吹风机/饮水机/电脑</td></tr>
+      <tr><td>识别时延</td><td>≤3s</td><td>事件入库 → 学生端可见</td></tr>
+      <tr><td>申诉闭环</td><td>≤24h</td><td>夜间次日 10:00 前</td></tr>
+      <tr><td>学习恢复</td><td>≤10min</td><td>首次违规，含课程与测验</td></tr>
+      <tr><td>简报生成</td><td>≤15s</td><td>LLM 或模板</td></tr>
+      <tr><td>离线可用</td><td>100%</td><td>断网 + 停 Python / LLM 主链路</td></tr>
+      <tr><td>演示时长</td><td>90–100s</td><td>完整闭环</td></tr>
+    </table>
+  </div>
+
+  <h3>7.4 非功能要求</h3>
+  <div class="grid3">
+    <div class="panel"><b>性能</b><p>大屏首屏 ≤2s；曲线查询 ≤500ms；学生端首屏 ≤1.5s；20 间宿舍并发轮询不卡。</p></div>
+    <div class="panel"><b>可靠</b><p>LLM 8s 超时 + 熔断；模板兜底；断网可演示；重置幂等。</p></div>
+    <div class="panel"><b>安全</b><p>演示级鉴权；写接口令牌；学生只能看本宿舍；日志脱敏；不存敏感个人信息。</p></div>
+    <div class="panel"><b>可访问</b><p>状态灯配文字；对比度 ≥4.5:1；学生端 375px 可用；键盘可操作关键按钮。</p></div>
+    <div class="panel"><b>可维护</b><p>阈值 YAML 单一来源；状态机唯一出口；Java/Python 契约固定；文档与代码对账。</p></div>
+    <div class="panel"><b>技术栈</b><p>Java 21 + Spring Boot 3 管业务与事务；Python 3.11 + FastAPI 管 AI/数据；MySQL 8；Vue3 + ECharts。</p></div>
+    <div class="panel"><b>可演示</b><p>一条脚本启动两个服务；一条命令重置；离线静态资源；录屏兜底。</p></div>
+  </div>
+
+  <h3>7.5 需求 → 功能 → 验收追溯矩阵</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">需求</th><th style="width:18%">功能</th><th style="width:22%">验收</th><th>证据</th></tr>
+      <tr><td>夜间无人盯守</td><td>F2 / F4</td><td>A02 / A11</td><td>识别日志、学生端通知、演示录屏</td></tr>
+      <tr><td>误伤合规电器</td><td>F2</td><td>A03</td><td>白名单用例、误断统计</td></tr>
+      <tr><td>学生不认告警</td><td>F3 / F4</td><td>A04</td><td>证据包、三段式解释</td></tr>
+      <tr><td>误判无渠道</td><td>F5</td><td>A05 / A06</td><td>申诉时间线、复核记录</td></tr>
+      <tr><td>只罚不教</td><td>F6 / F7</td><td>A07</td><td>学习记录、测验分数、恢复日志</td></tr>
+      <tr><td>通报靠手写</td><td>F9</td><td>A09</td><td>日报 Markdown、生成耗时</td></tr>
+      <tr><td>数据不可信</td><td>F11</td><td>A11 / 数据凭证</td><td>source 占比、阈值版本</td></tr>
+      <tr><td>演示不可控</td><td>F12</td><td>A12</td><td>固定 seed、重置日志、彩排记录</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="c8">
+  <h2><span class="no">8</span>商业模式、落地与交付</h2>
+
+  <h3>8.1 商业模式：学校付费，学生免费</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:18%">对象</th><th style="width:30%">付费 / 价值</th><th>说明</th></tr>
+      <tr><td><strong>高校后勤 / 学工</strong></td><td>按宿舍/年 SaaS 订阅 + 实施服务</td><td>核心付费方；买的是安全台账、误判投诉下降、处置效率</td></tr>
+      <tr><td><strong>学生</strong></td><td>免费</td><td>学生端是治理入口，不向学生收费</td></tr>
+      <tr><td><strong>硬件厂商</strong></td><td>合作分成 / 接口对接</td><td>不生产硬件；对接既有智能电表/电气火灾监控</td></tr>
+      <tr><td><strong>其他场景</strong></td><td>后期拓展</td><td>职校、公寓、园区宿舍；仍以“宿舍用电安全”为边界</td></tr>
+    </table>
+  </div>
+  <div class="grid3">
+    <div class="panel blue"><b>定价示例</b><p>30–60 元 / 间 / 年；5,000 间宿舍约 15–30 万元 / 年；实施服务 5–10 万元 / 校。首年可免费试点 1 栋楼。</p></div>
+    <div class="panel sky"><b>成本结构</b><p>服务器 + LLM 调用 + 运维；单间每月成本目标 &lt;1 元；毛利率 &gt;80%。不含硬件。</p></div>
+    <div class="panel purple"><b>价值锚点</b><p>一次宿舍火灾的损失远超全年订阅；误判投诉处理从 2 天降到 24h；宿管巡检从 60 分钟降到 10 分钟。</p></div>
+  </div>
+
+  <h3>8.2 校内试点路径（答辩“落地性”加分）</h3>
+  <div class="flow">
+    <div class="fbox"><b>第 1 步 · 只读试点</b>1 栋楼 20 间，接既有电表/事件流；不改电控，不碰强电</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>第 2 步 · 学生端灰度</b>1 层楼先开申诉/学习；收集 2 周反馈</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>第 3 步 · 学院推广</b>3 栋楼；日报进例会；形成安全台账</div>
+    <div class="farrow">→</div>
+    <div class="fbox"><b>第 4 步 · 全校采购</b>按宿舍/年订阅；与学工/后勤签服务</div>
+  </div>
+  <p class="small">试点不强推“真断电”：先做监测、提醒、申诉、学习、简报；等学校认可闭环，再谈与电控联动。这样既降低决策门槛，也符合比赛“不碰强电”的边界。</p>
+
+  <h3>8.3 交付物清单</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:24%">交付物</th><th style="width:36%">内容</th><th>验收</th></tr>
+      <tr><td>产品设计文档</td><td>本文件（V1.1）</td><td>定位、用户、功能、闭环、数据、验收、商业、答辩齐全</td></tr>
+      <tr><td>项目开发文档</td><td>06 开发文档</td><td>架构、表结构、API、状态机、测试、排期、运行手册</td></tr>
+      <tr><td>可运行系统</td><td>Java 业务服务 + Python AI 服务 + 管理端 + 学生 H5</td><td>一条脚本启动；演示脚本可跑；Python 挂了可降级</td></tr>
+      <tr><td>演示数据</td><td>20 间宿舍 + 4 场景 + 固定 seed</td><td>重置幂等；数字一致</td></tr>
+      <tr><td>答辩材料</td><td>90 秒剧本、PPT、追问预案</td><td>彩排 ≥2 遍；断网兜底</td></tr>
+      <tr><td>试点材料</td><td>1 页方案、意向书模板、指标表</td><td>可交给后勤/学工</td></tr>
+    </table>
+  </div>
+
+  <h3>8.4 26 天倒排</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:14%">阶段</th><th style="width:16%">日期</th><th style="width:38%">目标</th><th>闸门</th></tr>
+      <tr><td><strong>M0 定稿</strong></td><td>11-10 → 11-11</td><td>产品/开发文档定稿；Java/Python 边界冻结；演示脚本定稿</td><td>两份文档可评审</td></tr>
+      <tr><td><strong>M1 底座</strong></td><td>11-12 → 11-16</td><td>Java 骨架 + Flyway 16 表；Python AI 服务骨架；数据导入、事件流、识别内核、管理端大屏、学生端 H5 骨架</td><td>800W 注入能识别，大屏能变色</td></tr>
+      <tr><td><strong>M2 主闭环</strong></td><td>11-17 → 11-23</td><td>Java 业务闭环：学生端告警详情、申诉提交、宿管复核、学习测验、恢复</td><td>90 秒闭环能跑通；<strong>需求冻结</strong></td></tr>
+      <tr><td><strong>M3 AI 与打磨</strong></td><td>11-24 → 11-30</td><td>Python AI 联调：解释、简报、问答；信用分、报修、数据凭证；修 bug</td><td>停 Python 可跑；数字一致</td></tr>
+      <tr><td><strong>M4 交付</strong></td><td>12-01 → 12-06</td><td>彩排、录屏、PPT、文档对账、提交</td><td>90 秒 ≤100s；两遍无故障</td></tr>
+    </table>
+  </div>
+  <div class="callout danger">
+    <span class="label">倒排红线</span>11-23 之前必须跑通“违规 → 学生端 → 申诉/学习 → 恢复 → 简报”。跑不通就砍 P1/P2，不要用“再给我两天”换范围。26 天项目的胜负手是<strong>在正确的时间停止加功能</strong>。
+  </div>
+
+  <h3>8.5 每周复盘四问</h3>
+  <ol>
+    <li><strong>主闭环是否还能 90 秒跑完？</strong>不能，就先修主闭环，不加新功能。</li>
+    <li><strong>有没有“只有演示能用”的假实现？</strong>有，就补真实数据/真实状态迁移，或者明确标“仅设计”。</li>
+    <li><strong>学生端是否真的解决了“为什么/怎么办/怎么恢复”？</strong>没有，就删花哨功能，补这三句话。</li>
+    <li><strong>答辩最可能被问的三个问题，今天能不能答？</strong>不能，就把答案写进文档和 PPT。</li>
+  </ol>
+</section>
+
+<section id="c9">
+  <h2><span class="no">9</span>答辩剧本与话术</h2>
+
+  <h3>9.1 90 秒杀手锏演示剧本</h3>
+  <div class="script">
+    <div class="step"><div class="idx"></div><div class="body"><b>0–10s 开场：不是监控，是共治。</b>“宿舍用电安全最大的问题不是看不见，而是看见了学生不认、宿管说不清、学校留不下痕。我们做的是 B2B2C 共治平台。”</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>10–25s 违规发生：</b>管理端大屏点 314 宿舍，注入 800W 阻性负载；3 秒内曲线出现阶跃，状态灯变橙，告警流弹出“疑似阻性负载 812W”。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>25–40s 学生端：</b>手机 H5 同步弹出提醒；点开告警详情，看到证据曲线、PF 0.998、阶跃 780W、持续 3.2s，以及“发生了什么/为什么/怎么做”三段式解释。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>40–55s 申诉：</b>学生点“我要申诉”，选择“设备误判”，陈述“这是电脑电源”；证据包自动附带；宿管端待办出现，SLA 倒计时开始。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>55–70s 学习恢复：</b>切回首次违规场景，学生选择“安全学习”，3 分钟微课 + 5 题测验，80 分通过，点击恢复；大屏状态从“分闸”变“正常”，信用分 +3。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>70–85s AI 简报：</b>点“生成日报”，15 秒内出现态势、违规明细、申诉与学习、处置留痕、建议；数字与前面一致，标注 <code>gen_by=llm</code>。</div></div>
+    <div class="step"><div class="idx"></div><div class="body"><b>85–90s 收尾：</b>“我们不是抓违规，而是让每一次提醒都有回应、有学习、有闭环。学校少出事，学生少对抗，宿管少写材料。”</div></div>
+  </div>
+
+  <h3>9.2 评委追问预案</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:30%">追问</th><th>回答要点</th></tr>
+      <tr><td>“这不就是用电监控加个学生端？”</td><td>监控只解决“看见”；我们解决“认不认、怎么改、怎么留痕”。学生端不是查询页，是证据、申诉、学习、恢复的闭环；B 端买的是治理，不是大屏。</td></tr>
+      <tr><td>“学生真的会用吗？”</td><td>三个钩子：① 被断电能马上看到证据；② 误判能申诉；③ 首次违规能学习恢复。都不是“学校要求”，而是“学生自己要解决问题”。我们访谈 10 名学生验证。</td></tr>
+      <tr><td>“学校为什么付费？”</td><td>误判投诉从 2 天降到 24h；宿管巡检 60 分钟降到 10 分钟；日报自动生成；安全台账可交差。一次事故的损失远高于全年订阅。</td></tr>
+      <tr><td>“模拟分闸有什么意义？”</td><td>这是软件层作品，不碰强电；我们验证的是识别、通知、申诉、学习、恢复的状态闭环。真实部署时可对接学校既有电控，接口不变。</td></tr>
+      <tr><td>“数据是真实的吗？”</td><td>真实公开数据做基线，1 Hz 事件流做识别演示，数据库标 <code>mock_event</code>，界面标“演示数据”；不冒充宿舍真实采集。数据凭证页可当场查。</td></tr>
+      <tr><td>“AI 在哪里？是不是套壳？”</td><td>判定是规则引擎，可单测、可解释；LLM 只做三件事：把规则翻译成人话、回答查询、生成简报。断网自动降级模板，不静默失败。</td></tr>
+      <tr><td>“为什么用 Java + Python 两套？”</td><td>Java 管业务事实：16 张表、状态机、申诉/学习/信用分、权限、事务，全部在一个 JVM 里；Python 管 AI 表达：解释、问答、简报、数据导入。不是两套后端各做一半，而是“业务归 Java，AI 归 Python”。</td></tr>
+      <tr><td>“两套语言怎么保证一致？”</td><td>对外只有 Java API；前端不直连 Python；Python 只接收 Java 传来的结构化数据，不直接写业务表；契约固定为 5 个内部端点，8 秒超时 + 熔断 + 模板兜底；两边共用同一份 JSON 示例和测试用例。</td></tr>
+      <tr><td>“误判怎么办？”</td><td>申诉自动附带证据包；宿管 24h 内复核；通过则恢复并撤销扣分；驳回必须写理由。误判数据进入周报，反向校准阈值。</td></tr>
+      <tr><td>“信用分会不会变成扣分工具？”</td><td>信用分以宿舍为单位，不落到个人；只做文明宿舍正向激励，不挂钩奖学金/评优/处分；规则公开、可复核、可回滚。</td></tr>
+      <tr><td>“26 天做两端，做得完吗？”</td><td>P0 只做 1 栋楼、20 间宿舍、3 个角色、6 个核心页面；学生端用 H5，不做原生小程序；管理端复用原有大屏；11-23 需求冻结。</td></tr>
+      <tr><td>“如果学生不申诉、不学习呢？”</td><td>保持原有处置：30 秒撤除恢复；不撤除则分闸；累计 3 次锁 3 小时。学生端是“多一条路”，不是“唯一路”。</td></tr>
+    </table>
+  </div>
+
+  <h3>9.3 一句话话术库</h3>
+  <ul>
+    <li><strong>定位：</strong>“不是抓违规，是让每一次用电提醒都有回应、有学习、有闭环。”</li>
+    <li><strong>差异：</strong>“别人卖监控，我们卖治理；别人断完就完，我们让学生知道为什么、怎么改、怎么恢复。”</li>
+    <li><strong>技术：</strong>“Java 管业务事实，Python 管 AI 表达；规则负责判定，AI 负责解释；判定可单测，解释可追溯，Python 挂了用模板继续跑。”</li>
+    <li><strong>商业：</strong>“学校付费，学生免费；学校买的是少出事、少扯皮、能交差。”</li>
+    <li><strong>边界：</strong>“不碰强电、不装摄像头、不做个人画像；信用分到宿舍，不到个人。”</li>
+    <li><strong>落地：</strong>“先 1 栋楼只读试点，再 1 层楼灰度学生端，最后学院推广；不拿全校当赌注。”</li>
+  </ul>
+
+  <h3>9.4 演示故障兜底</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">故障</th><th style="width:38%">现场动作</th><th>话术</th></tr>
+      <tr><td>LLM 超时</td><td>自动切模板；界面显示“模板模式”</td><td>“AI 不可用时，规则和模板仍然保证闭环，这正是我们设计的降级。”</td></tr>
+      <tr><td>网络断开</td><td>切本地静态资源 + 本地数据</td><td>“答辩现场网络不可控，所以我们做了离线兜底。”</td></tr>
+      <tr><td>事件流中断</td><td>点“重置演示”，重新注入</td><td>“演示控制器支持幂等重置，不会留下脏数据。”</td></tr>
+      <tr><td>学生端打不开</td><td>切预置录屏 / 第二台手机</td><td>“这是同一套 H5，换设备即可；我们准备了录屏兜底。”</td></tr>
+      <tr><td>数字对不上</td><td>停止演示，重置 run，重新走一遍</td><td>“四个模块读同一个 <code>demo_run_id</code>，重置后数字一致。”</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="ca">
+  <h2><span class="no">A</span>附录：变更 / 来源 / 术语</h2>
+
+  <h3>A.1 从“用电安全哨兵”到 A# 的变更记录</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:22%">维度</th><th style="width:30%">V3 用电安全哨兵</th><th>A# 安宿</th></tr>
+      <tr><td>定位</td><td>B 端宿舍用电安全监控</td><td>B2B2C 宿舍用电安全共治</td></tr>
+      <tr><td>核心用户</td><td>宿管 / 后勤</td><td>宿管 / 后勤 + 学生</td></tr>
+      <tr><td>处置</td><td>识别 → 提醒 → 模拟分闸 → 恢复/锁定</td><td>识别 → 提醒 → 解释 → 申诉/学习 → 恢复/锁定 → 复盘</td></tr>
+      <tr><td>学生端</td><td>仅问答查询（P1）</td><td>宿舍卡 + 证据 + 申诉 + 学习 + 信用 + 报修（P0/P1）</td></tr>
+      <tr><td>AI</td><td>问答 + 简报</td><td>问答 + 简报 + 三段式告警解释 + 申诉摘要</td></tr>
+      <tr><td>技术栈</td><td>Python 单体 FastAPI</td><td>Java 21 + Spring Boot 3 业务服务；Python 3.11 + FastAPI AI 服务；Vue3 + H5</td></tr>
+      <tr><td>商业</td><td>B 端项目制</td><td>学校按宿舍/年订阅，学生免费</td></tr>
+      <tr><td>演示</td><td>大屏识别 + 简报</td><td>大屏 + 学生 H5 + 申诉/学习闭环</td></tr>
+    </table>
+  </div>
+
+  <h3>A.2 主要来源</h3>
+  <ul>
+    <li>国家消防救援局年度火灾统计通报（2024 / 2026 年公开数据）。</li>
+    <li>高校消防与教育主管部门公开统计（高校火灾、宿舍占比、电气原因占比）。</li>
+    <li>GB 14287.1/2/3-2014 电气火灾监控系统系列标准；GB 50116-2013 火灾自动报警系统设计规范。</li>
+    <li>UCI Individual Household Electric Power Consumption（DOI 10.24432/C58K54）；UCI ElectricityLoadDiagrams20112014；百度飞桨 140138；AMPds2（Harvard Dataverse）。</li>
+    <li>往届“思诚杯”公开通知、决赛报道与评分口径；具体 2026 年第十二届规则以学校通知为准。</li>
+  </ul>
+
+  <h3>A.3 术语表</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th style="width:20%">术语</th><th>解释</th></tr>
+      <tr><td>B2B2C</td><td>学校（B）付费采购，学生（C）使用；产品同时服务管理与被管理两端。</td></tr>
+      <tr><td>模拟分闸</td><td>只改变系统状态与日志，不控制真实继电器；答辩必须明确标注。</td></tr>
+      <tr><td>阻性负载</td><td>功率因数高、功率阶跃明显的负载，如热得快、电炉；与吹风机、电脑等区分。</td></tr>
+      <tr><td>三段式解释</td><td>“发生了什么 / 为什么判定 / 现在可以做什么”，学生端告警详情固定结构。</td></tr>
+      <tr><td>信用分</td><td>以宿舍为单位的确定性评分，用于文明宿舍正向激励，不落到个人。</td></tr>
+      <tr><td>证据包</td><td>告警前后曲线、阈值、规则、时间戳、设备特征；申诉时自动附带。</td></tr>
+      <tr><td>SLA</td><td>申诉复核时限：24 小时；夜间提交次日 10:00 前。</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <b>A# 安宿 · 产品设计文档 V1.1</b><br>
+  配套《06-A# 安宿 · 项目开发文档》使用；所有参数与口径以两份文档一致为准。<br>
+  2026-11-10 · 第十二届“思诚杯”参赛方案 · 江西水利电力大学
+</footer>
+
+</div>
+</body>
+</html>
