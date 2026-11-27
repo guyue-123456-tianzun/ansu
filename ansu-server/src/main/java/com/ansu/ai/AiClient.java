@@ -68,6 +68,53 @@ public class AiClient {
     public record AiEmbedding(String model, int dim, List<double[]> vectors) {
     }
 
+    public record RerankDoc(String id, String text) {
+    }
+
+    public record RerankHit(String id, double score) {
+    }
+
+    /** 精排；失败返回 empty，检索保留混合打分顺序。 */
+    public Optional<List<RerankHit>> rerank(String query, List<RerankDoc> documents) {
+        if (documents == null || documents.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("query", query);
+            List<Map<String, Object>> docs = new ArrayList<>();
+            for (RerankDoc doc : documents) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", doc.id());
+                item.put("text", doc.text());
+                docs.add(item);
+            }
+            body.put("documents", docs);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/rerank"))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 重排失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode results = json.readTree(response.body()).path("data").path("results");
+            List<RerankHit> hits = new ArrayList<>();
+            for (JsonNode node : results) {
+                hits.add(new RerankHit(node.path("id").asText(), node.path("score").asDouble()));
+            }
+            return hits.isEmpty() ? Optional.empty() : Optional.of(hits);
+        } catch (Exception e) {
+            log.warn("ansu-ai 重排不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /** 文本向量；失败返回 empty，检索自动退回关键词。 */
     public Optional<AiEmbedding> embed(List<String> texts) {
         if (texts == null || texts.isEmpty()) {

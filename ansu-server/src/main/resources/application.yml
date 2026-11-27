@@ -58,6 +58,8 @@ ansu:
     llm-mode: ${RAG_LLM_MODE:api}
     llm-model: ${RAG_LLM_MODEL:glm-4-plus}
     max-snippets: ${RAG_LLM_MAX_SNIPPETS:6}
+    # 本地 cross-encoder 精排；不可用时自动跳过
+    rerank-enabled: ${RAG_RERANK_ENABLED:false}
     redact: ${RAG_LLM_REDACT:true}
   regulation:
     storage-dir: ${REGULATION_DIR:./data/regulations}

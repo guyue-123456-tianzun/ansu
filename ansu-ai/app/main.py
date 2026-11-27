@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import briefing, embed, explain, health, qa, quiz
+from app.routers import briefing, embed, explain, health, qa, quiz, rerank
 
 app = FastAPI(title="ansu-ai", version="0.1.0")
 app.include_router(health.router, prefix="/ai")
@@ -9,6 +9,7 @@ app.include_router(explain.router, prefix="/ai")
 app.include_router(briefing.router, prefix="/ai")
 app.include_router(qa.router, prefix="/ai")
 app.include_router(embed.router, prefix="/ai")
+app.include_router(rerank.router, prefix="/ai")
 
 
 @app.get("/")

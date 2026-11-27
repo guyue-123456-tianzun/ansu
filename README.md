@@ -284,6 +284,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 查询改写与重排
+
+- 查询改写已启用：跳闸→分闸/断电/恢复，被发现→违规/处置/扣分；关键词与 embedding 同时受益
+- 「被发现了会怎么处理」从泛答变为「5 秒撤除→分闸→扣分」；「跳闸」稳定命中第十一条 30 秒恢复
+- cross-encoder 重排（bge-reranker-v2-m3-int8）代码就绪，模型下载过慢，`RAG_RERANK_ENABLED` 默认关
+- 详见 [docs/retrieval-rewrite-rerank.md](docs/retrieval-rewrite-rerank.md)
+
 ## 定时简报与出题质量
 
 - 简报每天 07:30 生成前一日日报、周一 07:35 生成周报；已确认不覆盖，失败只记日志

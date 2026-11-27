@@ -11,8 +11,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -37,19 +39,30 @@ public class RegulationService {
     private static final List<String> ALLOWED = List.of("pdf", "docx", "txt", "md");
     private static final long MAX_BYTES = 30L * 1024 * 1024;
     private static final int EMBED_BATCH = 16;
+    /** 领域同义词：把学生的口语说法映射到规定用词，弥补关键词/向量的召回盲区。 */
+    private static final Map<String, List<String>> SYNONYMS = Map.of(
+            "跳闸", List.of("分闸", "断电", "恢复供电"),
+            "断电", List.of("分闸", "恢复供电"),
+            "停电", List.of("分闸", "恢复供电"),
+            "被发现", List.of("违规", "处置", "扣分"),
+            "罚款", List.of("扣分", "信用分"),
+            "复电", List.of("恢复供电"));
 
     private final JdbcTemplate jdbc;
     private final Path storageRoot;
     private final AiClient aiClient;
     private final ObjectMapper json;
+    private final boolean rerankEnabled;
 
     public RegulationService(JdbcTemplate jdbc,
                              @Value("${ansu.regulation.storage-dir:./data/regulations}") String storageDir,
-                             AiClient aiClient, ObjectMapper json) {
+                             AiClient aiClient, ObjectMapper json,
+                             @Value("${ansu.rag.rerank-enabled:true}") boolean rerankEnabled) {
         this.jdbc = jdbc;
         this.storageRoot = Paths.get(storageDir).toAbsolutePath().normalize();
         this.aiClient = aiClient;
         this.json = json;
+        this.rerankEnabled = rerankEnabled;
     }
 
     public Map<String, Object> upload(MultipartFile file, String title, String category, String version,
@@ -250,10 +263,14 @@ public class RegulationService {
 
     /** withContent=true 时把整块正文一起返回，供问答拼上下文。 */
     public Map<String, Object> search(String query, int limit, Long documentId, boolean withContent) {
-        List<String> terms = TextTokenizer.terms(query);
+        String expanded = expandQuery(query);
+        List<String> terms = TextTokenizer.terms(expanded);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("query", query == null ? "" : query);
         data.put("terms", terms);
+        if (!expanded.equals(query == null ? "" : query)) {
+            data.put("expanded_query", expanded);
+        }
         if (terms.isEmpty()) {
             data.put("total", 0);
             data.put("items", List.of());
@@ -303,7 +320,7 @@ public class RegulationService {
         int[] termCoverage = new int[total];
         double maxKw = 0;
         double[] queryVector = null;
-        var queryEmbedding = aiClient.embed(List.of(query));
+        var queryEmbedding = aiClient.embed(List.of(expanded));
         if (queryEmbedding.isPresent() && !queryEmbedding.get().vectors().isEmpty()) {
             queryVector = queryEmbedding.get().vectors().get(0);
         }
@@ -378,10 +395,44 @@ public class RegulationService {
             hits.add(hit);
         }
         hits.sort((a, b) -> Double.compare((double) b.get("score"), (double) a.get("score")));
+
+        // 精排：对前 2×limit 的候选做 cross-encoder 重排，模型不可用时保持混合顺序
+        boolean reranked = false;
+        if (rerankEnabled && hits.size() > 1) {
+            int poolSize = Math.min(hits.size(), Math.max(limit * 2, 6));
+            List<AiClient.RerankDoc> docs = new ArrayList<>();
+            for (int i = 0; i < poolSize; i++) {
+                Map<String, Object> hit = hits.get(i);
+                docs.add(new AiClient.RerankDoc(String.valueOf(hit.get("chunk_id")),
+                        String.valueOf(hit.get("snippet"))));
+            }
+            var reorder = aiClient.rerank(query, docs);
+            if (reorder.isPresent()) {
+                Map<String, Double> scoreById = new LinkedHashMap<>();
+                for (AiClient.RerankHit item : reorder.get()) {
+                    scoreById.put(item.id(), item.score());
+                }
+                List<Map<String, Object>> pool = new ArrayList<>(hits.subList(0, poolSize));
+                for (Map<String, Object> hit : pool) {
+                    hit.put("rerank_score", scoreById.getOrDefault(String.valueOf(hit.get("chunk_id")), 0.0));
+                }
+                pool.sort((a, b) -> Double.compare(
+                        ((Number) b.getOrDefault("rerank_score", 0.0)).doubleValue(),
+                        ((Number) a.getOrDefault("rerank_score", 0.0)).doubleValue()));
+                List<Map<String, Object>> merged = new ArrayList<>(pool);
+                merged.addAll(hits.subList(poolSize, hits.size()));
+                hits = merged;
+                reranked = true;
+            }
+        }
         int max = Math.max(1, Math.min(limit <= 0 ? 10 : limit, 30));
         List<Map<String, Object>> top = hits.size() > max ? new ArrayList<>(hits.subList(0, max)) : hits;
         data.put("total", hits.size());
-        data.put("retrieval", hybrid ? "hybrid" : "keyword");
+        String retrieval = hybrid ? "hybrid" : "keyword";
+        if (reranked) {
+            retrieval = retrieval + "+rerank";
+        }
+        data.put("retrieval", retrieval);
         data.put("items", top);
         return data;
     }
@@ -545,6 +596,23 @@ public class RegulationService {
         int end = Math.min(content.length(), index + 90);
         String piece = content.substring(start, end).replace('\n', ' ');
         return (start > 0 ? "…" : "") + piece + (end < content.length() ? "…" : "");
+    }
+
+    /** 原问题不动，只把命中同义词的扩展词拼到末尾；embedding 与关键词都用扩展后的文本。 */
+    private static String expandQuery(String query) {
+        if (query == null || query.isBlank()) {
+            return "";
+        }
+        Set<String> additions = new LinkedHashSet<>();
+        for (Map.Entry<String, List<String>> entry : SYNONYMS.entrySet()) {
+            if (query.contains(entry.getKey())) {
+                additions.addAll(entry.getValue());
+            }
+        }
+        if (additions.isEmpty()) {
+            return query;
+        }
+        return query + " " + String.join(" ", additions);
     }
 
     private String writeVector(double[] vector) {
