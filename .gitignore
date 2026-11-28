@@ -26,3 +26,6 @@ data/
 .idea/
 .vscode/
 *.iml
+
+# 作品提交包（本地打包，不入库）
+submission/
