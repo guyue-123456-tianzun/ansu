@@ -52,7 +52,10 @@
           <span class="room num">{{ t.room_no }}</span>
           <span class="stu">{{ studentLabel(t) }}</span>
           <span class="cat">{{ categoryText(t.category) }}</span>
-          <span class="desc" :title="t.description">{{ t.description }}</span>
+          <span class="desc-cell">
+            <img v-if="t.photo_url" class="thumb" :src="t.photo_url" alt="报修照片" @click.stop="viewPhoto(t.photo_url)" />
+            <span class="desc" :title="t.description">{{ t.description }}</span>
+          </span>
           <span><span class="status" :class="t.status">{{ statusText(t.status) }}</span></span>
           <span class="assignee">{{ t.assignee || '—' }}</span>
           <span class="right actions">
@@ -100,6 +103,10 @@ function studentLabel(t: any) {
   const name = String(t.student_name || '学生')
   return t.room_no && name.includes(t.room_no) ? '学生' : name
 }
+function viewPhoto(url: string) {
+  window.open(url, '_blank', 'noopener')
+}
+
 function categoryText(c: string) {
   return ({ socket: '插座', trip: '跳闸', heat: '发热', other: '其他' } as Record<string, string>)[c] || '其他'
 }
@@ -281,6 +288,8 @@ onMounted(load)
   padding: 1px 6px;
   justify-self: start;
 }
+.desc-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.thumb { width: 28px; height: 28px; flex: none; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-soft); cursor: zoom-in; }
 .desc {
   color: var(--muted);
   overflow: hidden;
@@ -322,7 +331,9 @@ onMounted(load)
   .room { grid-area: room; }
   .stu { grid-area: stu; }
   .cat { grid-area: cat; }
-  .desc { grid-area: desc; white-space: normal; }
+  .desc-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.thumb { width: 28px; height: 28px; flex: none; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-soft); cursor: zoom-in; }
+.desc { grid-area: desc; white-space: normal; }
   .status { grid-area: status; justify-self: end; }
   .assignee { grid-area: assignee; }
   .actions { grid-area: actions; }

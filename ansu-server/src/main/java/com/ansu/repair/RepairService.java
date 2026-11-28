@@ -10,11 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 import com.ansu.notify.NotificationOutbox;
+import com.ansu.storage.StorageService;
 
 /**
  * 报修工单：学生提交 → 宿管/维修接单 → 处理中 → 完成 → 学生评价关闭。
@@ -25,12 +27,17 @@ public class RepairService {
 
     private static final List<String> CATEGORIES = List.of("socket", "trip", "heat", "other");
 
+    private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
+    private static final List<String> PHOTO_TYPES = List.of("image/jpeg", "image/png", "image/webp");
+
     private final JdbcTemplate jdbc;
     private final NotificationOutbox outbox;
+    private final StorageService storage;
 
-    public RepairService(JdbcTemplate jdbc, NotificationOutbox outbox) {
+    public RepairService(JdbcTemplate jdbc, NotificationOutbox outbox, StorageService storage) {
         this.jdbc = jdbc;
         this.outbox = outbox;
+        this.storage = storage;
     }
 
     public record CreateRequest(String category, String description, String photoUrl) {
@@ -55,6 +62,10 @@ public class RepairService {
         if (description.length() > 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "描述最多 500 字");
         }
+        String photoUrl = request.photoUrl();
+        if (photoUrl != null && !photoUrl.isBlank() && !photoUrl.startsWith("/uploads/")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片地址不合法");
+        }
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         jdbc.update("""
                 INSERT INTO repair_ticket (dorm_id, user_id, category, description, photo_url, status, created_at, updated_at)
@@ -74,6 +85,47 @@ public class RepairService {
         return detail(ticketId);
     }
 
+    /** 补图：仅本宿舍、且工单还在 open/accepted 阶段可传，重传会删掉旧图。 */
+    @Transactional
+    public Map<String, Object> attachPhoto(long ticketId, UserPrincipal student, MultipartFile file) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT photo_url, status FROM repair_ticket WHERE id = ? AND dorm_id = ?
+                """, ticketId, student.dormId());
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "工单不存在");
+        }
+        String status = String.valueOf(rows.get(0).get("status"));
+        if (!List.of("open", "accepted").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "工单已开始处理，不能再补图");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择图片");
+        }
+        if (file.getSize() > MAX_PHOTO_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片不能超过 5MB");
+        }
+        String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
+        if (!PHOTO_TYPES.contains(contentType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "只支持 jpg / png / webp");
+        }
+        String stored;
+        try {
+            stored = storage.store(file.getInputStream(), file.getOriginalFilename(), contentType, "repairs");
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "图片保存失败");
+        }
+        Object old = rows.get(0).get("photo_url");
+        if (old != null) {
+            storage.delete(String.valueOf(old));
+        }
+        jdbc.update("""
+                UPDATE repair_ticket SET photo_url = ?, updated_at = ? WHERE id = ?
+                """, stored, LocalDateTime.now(TimeUtil.ZONE), ticketId);
+        return detail(ticketId);
+    }
+
     public List<Map<String, Object>> listMine(long dormId) {
         return jdbc.queryForList("""
                 SELECT t.id, t.dorm_id, t.category, t.description, t.photo_url, t.status,
@@ -88,7 +140,7 @@ public class RepairService {
     public List<Map<String, Object>> listManager(String status) {
         String where = status == null || status.isBlank() ? "" : " WHERE t.status = ?";
         String sql = """
-                SELECT t.id, t.dorm_id, d.room_no, t.category, t.description, t.status,
+                SELECT t.id, t.dorm_id, d.room_no, t.category, t.description, t.photo_url, t.status,
                        t.accepted_at, t.resolved_at, t.rating, t.created_at,
                        s.display_name AS student_name, u.display_name AS assignee
                 FROM repair_ticket t

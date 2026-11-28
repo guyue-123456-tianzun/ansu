@@ -7,7 +7,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,6 +40,14 @@ public class RepairController {
     public Result<List<Map<String, Object>>> mine(@AuthenticationPrincipal UserPrincipal principal) {
         requireStudent(principal);
         return Result.ok(repairService.listMine(principal.dormId()));
+    }
+
+    @PostMapping(value = "/api/student/repairs/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<Map<String, Object>> uploadPhoto(@PathVariable long id,
+                                                   @RequestPart("file") MultipartFile file,
+                                                   @AuthenticationPrincipal UserPrincipal principal) {
+        requireStudent(principal);
+        return Result.ok(repairService.attachPhoto(id, principal, file));
     }
 
     @PostMapping("/api/student/repairs/{id}/rate")

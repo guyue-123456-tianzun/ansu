@@ -10,6 +10,10 @@ export default defineConfig({
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
+      '/uploads': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
     },
   },
   // 预览生产包时同样需要把 /api 代理到后端，否则本地无法验证构建产物
@@ -17,6 +21,10 @@ export default defineConfig({
     port: 4173,
     proxy: {
       '/api': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/uploads': {
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },

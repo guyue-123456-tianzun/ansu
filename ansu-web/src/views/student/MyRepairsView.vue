@@ -18,6 +18,17 @@
           </button>
         </div>
         <textarea v-model="form.description" rows="3" maxlength="500" placeholder="描述一下问题，例如：书桌旁插座发烫、有焦味" />
+        <div class="photo-row">
+          <label class="photo-pick">
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onPick" />
+            <span>{{ photoFile ? '重新选择照片' : '＋ 添加照片（可选）' }}</span>
+          </label>
+          <span class="photo-hint">jpg/png/webp，≤5MB</span>
+          <div v-if="photoPreview" class="photo-preview">
+            <img :src="photoPreview" alt="报修照片预览" />
+            <button class="photo-remove" aria-label="移除照片" @click="clearPhoto">×</button>
+          </div>
+        </div>
         <button class="submit" :disabled="submitting" @click="submit">
           {{ submitting ? '提交中…' : '提交报修' }}
         </button>
@@ -42,6 +53,7 @@
             <span class="when">{{ formatTime(t.created_at) }}</span>
           </div>
           <p class="desc">{{ t.description }}</p>
+          <img v-if="t.photo_url" class="t-photo" :src="t.photo_url" alt="报修照片" @click="viewPhoto(t.photo_url)" />
           <div class="t-foot">
             <span>{{ t.assignee ? `处理人：${t.assignee}` : '等待接单' }}</span>
             <span v-if="t.status === 'done'" class="rate-hint">维修已完成，请评价</span>
@@ -73,6 +85,8 @@ const categories = [
   { value: 'other', label: '其他' },
 ]
 const form = reactive({ category: 'socket', description: '' })
+const photoFile = ref<File | null>(null)
+const photoPreview = ref('')
 const tickets = ref<any[]>([])
 const loading = ref(true)
 const submitting = ref(false)
@@ -109,6 +123,36 @@ async function load() {
   }
 }
 
+function onPick(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ElMessage.warning('只支持 jpg / png / webp')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('图片不能超过 5MB')
+    return
+  }
+  clearPhoto()
+  photoFile.value = file
+  photoPreview.value = URL.createObjectURL(file)
+}
+
+function clearPhoto() {
+  if (photoPreview.value) {
+    URL.revokeObjectURL(photoPreview.value)
+  }
+  photoPreview.value = ''
+  photoFile.value = null
+}
+
+function viewPhoto(url: string) {
+  window.open(url, '_blank', 'noopener')
+}
+
 async function submit() {
   const text = form.description.trim()
   if (text.length < 5) {
@@ -117,9 +161,20 @@ async function submit() {
   }
   submitting.value = true
   try {
-    await http.post('/student/repairs', { category: form.category, description: text })
+    const res: any = await http.post('/student/repairs', { category: form.category, description: text })
+    const ticketId = res?.data?.id
+    if (photoFile.value && ticketId) {
+      const fd = new FormData()
+      fd.append('file', photoFile.value)
+      try {
+        await http.post(`/student/repairs/${ticketId}/photo`, fd)
+      } catch (uploadError: any) {
+        ElMessage.warning(uploadError?.response?.data?.message || '工单已提交，但照片上传失败')
+      }
+    }
     ElMessage.success('已提交，宿管会尽快接单')
     form.description = ''
+    clearPhoto()
     await load()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '提交失败')
@@ -187,6 +242,21 @@ onMounted(load)
   box-shadow: 0 6px 18px rgba(11, 37, 69, 0.045);
 }
 .form-card { padding: 16px; }
+.photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.photo-pick {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 9px;
+  border: 1px dashed #c6d3e2; background: #fbfdff; color: var(--accent); font-size: 12px; cursor: pointer;
+}
+.photo-pick:active { background: var(--accent-soft); }
+.photo-hint { font-size: 10px; color: var(--faint); }
+.photo-preview { position: relative; width: 56px; height: 56px; }
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.photo-remove {
+  position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%;
+  border: 0; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 12px; line-height: 1; cursor: pointer;
+}
+.t-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; margin-top: 8px; border: 1px solid var(--line-soft); cursor: zoom-in; }
+
 .form-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
 .sub { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 .cats { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }

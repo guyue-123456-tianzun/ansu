@@ -284,6 +284,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 报修图片
+
+- `StorageService` 抽象 + `LocalStorageService`：`data/uploads/repairs/yyyyMM/uuid.png`，对外 `/uploads/**`
+- 学生端可拍照/选图、预览、移除；管理端列表显示缩略图；单张 ≤5MB、仅 jpg/png/webp
+- 重传替换旧文件；非本宿舍、已开始处理的工单拒绝补图
+- 详见 [docs/repair-photo.md](docs/repair-photo.md)
+
 ## 查询改写与重排
 
 - 查询改写已启用：跳闸→分闸/断电/恢复，被发现→违规/处置/扣分；关键词与 embedding 同时受益
