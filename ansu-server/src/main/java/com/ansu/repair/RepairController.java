@@ -71,6 +71,13 @@ public class RepairController {
         return Result.ok(repairService.stats());
     }
 
+    @PostMapping("/api/manager/repairs/{id}/dispatch")
+    public Result<Map<String, Object>> dispatch(@PathVariable long id,
+                                                @AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
+        return Result.ok(repairService.dispatch(id));
+    }
+
     @PostMapping("/api/manager/repairs/{id}/accept")
     public Result<Map<String, Object>> accept(@PathVariable long id,
                                               @AuthenticationPrincipal UserPrincipal principal) {

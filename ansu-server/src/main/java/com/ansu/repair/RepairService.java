@@ -33,11 +33,14 @@ public class RepairService {
     private final JdbcTemplate jdbc;
     private final NotificationOutbox outbox;
     private final StorageService storage;
+    private final DispatchService dispatchService;
 
-    public RepairService(JdbcTemplate jdbc, NotificationOutbox outbox, StorageService storage) {
+    public RepairService(JdbcTemplate jdbc, NotificationOutbox outbox, StorageService storage,
+                         DispatchService dispatchService) {
         this.jdbc = jdbc;
         this.outbox = outbox;
         this.storage = storage;
+        this.dispatchService = dispatchService;
     }
 
     public record CreateRequest(String category, String description, String photoUrl) {
@@ -74,13 +77,16 @@ public class RepairService {
                 request.photoUrl(), now, now);
         Long ticketId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
-        List<Long> managers = jdbc.query("""
-                SELECT id FROM user_account WHERE role IN ('manager', 'admin') AND status = 'active' ORDER BY id
-                """, (rs, rowNum) -> rs.getLong(1));
-        for (Long managerId : managers) {
-            outbox.enqueue(managerId, "repair", "新的报修工单",
-                    student.dormId() + " 宿舍提交了报修：" + shorten(description),
-                    "repair", ticketId, "notify:" + managerId + ":repair:" + ticketId + ":open");
+        // 优先自动派单；没有可派的人时退回广播给宿管/管理员手动接单
+        if (dispatchService.dispatch(ticketId).isEmpty()) {
+            List<Long> managers = jdbc.query("""
+                    SELECT id FROM user_account WHERE role IN ('manager', 'admin') AND status = 'active' ORDER BY id
+                    """, (rs, rowNum) -> rs.getLong(1));
+            for (Long managerId : managers) {
+                outbox.enqueue(managerId, "repair", "新的报修工单",
+                        student.dormId() + " 宿舍提交了报修：" + shorten(description),
+                        "repair", ticketId, "notify:" + managerId + ":repair:" + ticketId + ":open");
+            }
         }
         return detail(ticketId);
     }
@@ -151,6 +157,15 @@ public class RepairService {
         return status == null || status.isBlank()
                 ? jdbc.queryForList(sql)
                 : jdbc.queryForList(sql, status);
+    }
+
+    /** 手动触发自动派单（管理端对 open 工单）。 */
+    @Transactional
+    public Map<String, Object> dispatch(long ticketId) {
+        return dispatchService.dispatch(ticketId)
+                .map(result -> detail(ticketId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "没有可派单的维修人员，或工单已不在待接单状态"));
     }
 
     @Transactional

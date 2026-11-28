@@ -284,6 +284,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 自动派单
+
+- 创建工单即派：按类别匹配维修工技能，再按在手单量/最久未接单排序
+- 技能无人匹配 → 任意维修工 → 宿管；都没有才退回广播人工接单
+- 实测 6 单后三人各 2 单；手动派单幂等（重复调用 409）
+- 详见 [docs/auto-dispatch.md](docs/auto-dispatch.md)
+
 ## 报修图片
 
 - `StorageService` 抽象 + `LocalStorageService`：`data/uploads/repairs/yyyyMM/uuid.png`，对外 `/uploads/**`

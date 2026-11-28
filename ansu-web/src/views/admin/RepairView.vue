@@ -60,6 +60,7 @@
           <span class="assignee">{{ t.assignee || '—' }}</span>
           <span class="right actions">
             <span class="when">{{ formatTime(t.created_at) }}</span>
+            <button v-if="t.status === 'open'" class="btn xs" :disabled="busy === t.id" @click="act(t, 'dispatch')">自动派单</button>
             <button v-if="t.status === 'open'" class="btn xs primary" :disabled="busy === t.id" @click="act(t, 'accept')">接单</button>
             <button v-else-if="t.status === 'accepted'" class="btn xs" :disabled="busy === t.id" @click="act(t, 'start')">开始处理</button>
             <button v-else-if="t.status === 'processing'" class="btn xs ok" :disabled="busy === t.id" @click="act(t, 'done')">完成</button>
@@ -140,12 +141,16 @@ async function load() {
   }
 }
 
-async function act(t: any, action: 'accept' | 'start' | 'done') {
+async function act(t: any, action: 'dispatch' | 'accept' | 'start' | 'done') {
   busy.value = t.id
   try {
     const body = action === 'done' ? { note: '现场已处理完毕，请学生确认。' } : undefined
     await http.post(`/manager/repairs/${t.id}/${action}`, body)
-    ElMessage.success(action === 'accept' ? '已接单' : action === 'start' ? '已开始处理' : '已完成，等待学生评价')
+    ElMessage.success(
+      action === 'dispatch' ? '已自动派单'
+        : action === 'accept' ? '已接单'
+          : action === 'start' ? '已开始处理' : '已完成，等待学生评价',
+    )
     await load()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '操作失败')
