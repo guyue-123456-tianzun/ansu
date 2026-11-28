@@ -56,9 +56,52 @@
 - 选项 `<button role="radio">` 自带键盘可达性，方向键由页面统一处理；
 - 结果筛选只过滤渲染列表，不改 `result.review` 原始数据。
 
+## 6. 知识点统计（结果页）
+
+### 6.1 数据
+
+`POST /api/student/learning/complete` 新增（兼容性追加，不改旧字段）：
+
+```json
+"topics": [
+  { "topic": "判定依据", "total": 2, "correct": 0, "rate": 0.0, "level": "weak" },
+  { "topic": "处置与激励", "total": 2, "correct": 1, "rate": 50.0, "level": "weak" },
+  { "topic": "识别特征", "total": 1, "correct": 1, "rate": 100.0, "level": "mastered" }
+]
+```
+
+- 每题 `review[].topic` 同时返回，用于题卡标签；
+- 知识点按题组聚合（1–2 题/组），`total` 之和等于 5；
+- `level`：≥80 `mastered`、≥60 `improving`、其余 `weak`；按 `rate` 升序，薄弱在前。
+
+映射表在 `LearningService.TOPICS`，按 `课程:卷` 维护 5 道题的知识点，共 6 套。
+
+### 6.2 展示
+
+结果页在分数卡下方新增「知识点掌握」：
+
+- 三行进度条，绿（已掌握）/ 黄（提升中）/ 红（薄弱）；
+- 右侧显示 `正确/总数 · 百分比`，薄弱项附「薄弱」标签；
+- 顶部 `n/m 已掌握`；底部「建议重点复习：…」列出 `weak` 知识点；
+- 每题回顾卡片增加知识点 chip。
+
+### 6.3 验收（Playwright）
+
+```
+行数            3（total 1/2/2，合计 5）
+薄弱标签        2 个（0% 与 50%）
+掌握计数        1/3 已掌握
+复习提示        建议重点复习：判定依据、处置与激励
+progressbar     aria-valuenow = 0 / 50 / 100
+题目标签        5 个 .rv-topic
+390 / 768       无横向溢出；无 pageerror
+```
+
+截图：`docs/ui/screenshots-p3/learning/04-topics.png`、`05-topics-768.png`。
+
 ## 5. 已知边界
 
 - 草稿只在本机浏览器，换设备不同步；后端没有草稿表。
 - 自动提交以浏览器计时为准，页面被系统冻结时可能延迟。
-- 没有逐题耗时统计与知识点维度分析。
+- 没有逐题耗时统计；知识点维度只有正确率，没有跨次趋势。
 - 未引入新依赖，未改后端接口与数据库结构。

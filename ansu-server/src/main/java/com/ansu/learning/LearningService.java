@@ -32,6 +32,16 @@ public class LearningService {
     private final QuizService quizService;
     private final Map<String, Course> courses = new LinkedHashMap<>();
 
+    /** 题目与知识点：按 课程:卷 顺序对应 5 道题，统计只做展示，不落库。 */
+    private static final Map<String, String[]> TOPICS = Map.of(
+            "L-RES-01:A", new String[]{"识别特征", "判定依据", "判定依据", "处置与激励", "处置与激励"},
+            "L-RES-01:B", new String[]{"识别特征", "识别特征", "判定依据", "处置与申诉", "处置与申诉"},
+            "L-PWR-01:A", new String[]{"超限后果", "功率累加", "功率累加", "夜间与错峰", "夜间与错峰"},
+            "L-PWR-01:B", new String[]{"回路与容量", "回路与容量", "分时限额", "隐患与错峰", "隐患与错峰"},
+            "L-SAFE-01:A", new String[]{"漏保作用", "温度与处置", "温度与处置", "等级与保护", "等级与保护"},
+            "L-SAFE-01:B", new String[]{"紧急阈值", "急救与火灾", "急救与火灾", "温升与检查", "温升与检查"}
+    );
+
     public LearningService(JdbcTemplate jdbc, ObjectMapper json, QueryService queryService,
                            QuizService quizService) {
         this.jdbc = jdbc;
@@ -132,9 +142,11 @@ public class LearningService {
         Selected selected = paperFor(course, attempt);
         Paper paper = selected.paper();
         List<Map<String, Object>> review = new ArrayList<>();
+        Map<String, int[]> topicAgg = new LinkedHashMap<>();
         int score = 0;
         for (int i = 0; i < 5; i++) {
             Question q = paper.questions().get(i);
+            String topic = topicOf(course.id(), paper.variant(), i);
             int chosen = request.answers().get(i) == null ? -1 : request.answers().get(i);
             boolean correct = chosen == q.answerIndex();
             if (correct) {
@@ -150,16 +162,23 @@ public class LearningService {
             item.put("is_correct", correct);
             item.put("explanation", q.explanation());
             item.put("citation", q.citation());
+            item.put("topic", topic);
             review.add(item);
+            int[] agg = topicAgg.computeIfAbsent(topic, key -> new int[2]);
+            agg[0]++;
+            if (correct) {
+                agg[1]++;
+            }
         }
         boolean passed = score >= PASS_SCORE;
+        List<Map<String, Object>> topics = topicSummary(topicAgg);
 
         String idem = "learning:" + request.alertId() + ":" + course.id() + ":" + attempt;
         List<Long> existing = jdbc.query("SELECT id FROM learning_record WHERE idempotency_key = ?",
                 (rs, rowNum) -> rs.getLong(1), idem);
         if (!existing.isEmpty()) {
             return result(score, passed, attempt, paper.variant(), selected.source(), 0,
-                    currentCredit(dormId), passed ? "restored" : "retry", null, true, review,
+                    currentCredit(dormId), passed ? "restored" : "retry", null, true, review, topics,
                     monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
         }
 
@@ -216,7 +235,7 @@ public class LearningService {
 
         String next = passed ? "restored" : (attempt == 1 ? "retry" : "reviewing");
         return result(score, passed, attempt, paper.variant(), selected.source(), creditDelta,
-                currentCredit(dormId), next, certificate, false, review, monthCredit(dormId, now));
+                currentCredit(dormId), next, certificate, false, review, topics, monthCredit(dormId, now));
     }
 
     public List<Map<String, Object>> records(long dormId) {
@@ -275,7 +294,8 @@ public class LearningService {
     private Map<String, Object> result(int score, boolean passed, int attempt, String variant,
                                        String paperSource, int creditDelta, int creditAfter,
                                        String next, String certificate, boolean replayed,
-                                       List<Map<String, Object>> review, Map<String, Object> monthCredit) {
+                                       List<Map<String, Object>> review, List<Map<String, Object>> topics,
+                                       Map<String, Object> monthCredit) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("score", score);
         data.put("passed", passed);
@@ -289,6 +309,7 @@ public class LearningService {
         data.put("certificate_id", certificate);
         data.put("replayed", replayed);
         data.put("review", review);
+        data.put("topics", topics);
         data.put("month_credit", monthCredit);
         return data;
     }
@@ -343,6 +364,33 @@ public class LearningService {
             case "leakage", "temp" -> courses.get("L-SAFE-01");
             default -> courses.get("L-RES-01");
         };
+    }
+
+    private static String topicOf(String courseId, String variant, int index) {
+        String[] labels = TOPICS.get(courseId + ":" + variant);
+        if (labels == null || index < 0 || index >= labels.length) {
+            return "综合";
+        }
+        return labels[index];
+    }
+
+    /** 按题序聚合，输出掌握度；correct/total 与 rate 都给出，前端不重复算。 */
+    private static List<Map<String, Object>> topicSummary(Map<String, int[]> agg) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<String, int[]> entry : agg.entrySet()) {
+            int total = entry.getValue()[0];
+            int correct = entry.getValue()[1];
+            double rate = total == 0 ? 0 : Math.round(correct * 1000.0 / total) / 10.0;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("topic", entry.getKey());
+            item.put("total", total);
+            item.put("correct", correct);
+            item.put("rate", rate);
+            item.put("level", rate >= 80 ? "mastered" : rate >= 60 ? "improving" : "weak");
+            result.add(item);
+        }
+        result.sort((a, b) -> Double.compare((double) a.get("rate"), (double) b.get("rate")));
+        return result;
     }
 
     private void initCourses() {

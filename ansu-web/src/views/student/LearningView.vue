@@ -30,6 +30,33 @@
         <p v-else-if="result.next_action === 'reviewing'">已转宿管复核，请等待处理结果。</p>
         <p v-else>再认真看一遍材料，还可以用 B 卷再试一次。</p>
 
+        <section class="topic-card" aria-label="知识点掌握">
+          <div class="topic-head">
+            <h3>知识点掌握</h3>
+            <span>{{ masteredCount }}/{{ topics.length }} 已掌握</span>
+          </div>
+          <div v-for="t in topics" :key="t.topic" class="topic-row">
+            <div class="topic-line">
+              <span class="topic-name">{{ t.topic }}</span>
+              <span class="topic-val">
+                {{ t.correct }}/{{ t.total }} · {{ t.rate }}%
+                <i v-if="t.level === 'weak'" class="lv">薄弱</i>
+              </span>
+            </div>
+            <div
+              class="topic-track"
+              role="progressbar"
+              :aria-valuenow="t.rate"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-label="`${t.topic} 掌握度 ${t.rate}%`"
+            >
+              <i :class="t.level" :style="{ width: `${t.rate}%` }" />
+            </div>
+          </div>
+          <p v-if="weakTopics.length" class="topic-tip">建议重点复习：{{ weakTopics.join('、') }}</p>
+        </section>
+
         <div class="review-filter" v-if="(result.review || []).length > 1">
           <button class="rf" :class="{ on: !onlyWrong }" @click="onlyWrong = false">全部 {{ result.review.length }}</button>
           <button class="rf" :class="{ on: onlyWrong }" :disabled="wrongCount === 0" @click="onlyWrong = true">
@@ -41,6 +68,7 @@
           <div v-for="item in visibleReview" :key="item.no" class="review-item" :class="{ wrong: !item.is_correct }">
             <div class="rv-top">
               <span class="rv-no">Q{{ item.no }}</span>
+              <span class="rv-topic">{{ item.topic }}</span>
               <span class="rv-stem">{{ item.stem }}</span>
               <span class="rv-flag">{{ item.is_correct ? '✓' : '✗' }}</span>
             </div>
@@ -188,6 +216,11 @@ let timer: number | undefined
 
 const answeredCount = computed(() => answers.value.filter((a) => a >= 0).length)
 const wrongCount = computed(() => (result.value?.review || []).filter((i: any) => !i.is_correct).length)
+const topics = computed(() => result.value?.topics || [])
+const masteredCount = computed(() => topics.value.filter((t: any) => t.level === 'mastered').length)
+const weakTopics = computed(() =>
+  topics.value.filter((t: any) => t.level === 'weak').map((t: any) => t.topic),
+)
 const visibleReview = computed(() => {
   const list = result.value?.review || []
   return onlyWrong.value ? list.filter((i: any) => !i.is_correct) : list
@@ -931,6 +964,180 @@ onUnmounted(() => {
   display: flex;
   gap: 10px;
 }
+.topic-card {
+  margin-top: 16px;
+  text-align: left;
+  background: #fbfdff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topic-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topic-head span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.topic-row {
+  margin-top: 10px;
+}
+.topic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.topic-name {
+  color: var(--ink-2);
+}
+.topic-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.lv {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.topic-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e8eef6;
+  overflow: hidden;
+}
+.topic-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.24s ease;
+}
+.topic-track i.mastered {
+  background: var(--success);
+}
+.topic-track i.improving {
+  background: var(--warning);
+}
+.topic-track i.weak {
+  background: var(--danger);
+}
+.topic-tip {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+.rv-topic {
+  flex: none;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.topic-card {
+  margin-top: 16px;
+  text-align: left;
+  background: #fbfdff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topic-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topic-head span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.topic-row {
+  margin-top: 10px;
+}
+.topic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.topic-name {
+  color: var(--ink-2);
+}
+.topic-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.lv {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.topic-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e8eef6;
+  overflow: hidden;
+}
+.topic-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.24s ease;
+}
+.topic-track i.mastered {
+  background: var(--success);
+}
+.topic-track i.improving {
+  background: var(--warning);
+}
+.topic-track i.weak {
+  background: var(--danger);
+}
+.topic-tip {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+.rv-topic {
+  flex: none;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
 .review-filter {
   margin-top: 16px;
   display: flex;
@@ -955,6 +1162,180 @@ onUnmounted(() => {
 .rf:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+.topic-card {
+  margin-top: 16px;
+  text-align: left;
+  background: #fbfdff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topic-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topic-head span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.topic-row {
+  margin-top: 10px;
+}
+.topic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.topic-name {
+  color: var(--ink-2);
+}
+.topic-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.lv {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.topic-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e8eef6;
+  overflow: hidden;
+}
+.topic-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.24s ease;
+}
+.topic-track i.mastered {
+  background: var(--success);
+}
+.topic-track i.improving {
+  background: var(--warning);
+}
+.topic-track i.weak {
+  background: var(--danger);
+}
+.topic-tip {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+.rv-topic {
+  flex: none;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.topic-card {
+  margin-top: 16px;
+  text-align: left;
+  background: #fbfdff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topic-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topic-head span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.topic-row {
+  margin-top: 10px;
+}
+.topic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.topic-name {
+  color: var(--ink-2);
+}
+.topic-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.lv {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.topic-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e8eef6;
+  overflow: hidden;
+}
+.topic-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.24s ease;
+}
+.topic-track i.mastered {
+  background: var(--success);
+}
+.topic-track i.improving {
+  background: var(--warning);
+}
+.topic-track i.weak {
+  background: var(--danger);
+}
+.topic-tip {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  color: var(--danger);
+}
+.rv-topic {
+  flex: none;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 5px;
 }
 .review-filter {
   margin-top: 16px;
@@ -1082,7 +1463,7 @@ onUnmounted(() => {
   50% { opacity: 0.72; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg, .opt, .timer.danger, .result-card {
+  .seg, .opt, .timer.danger, .result-card, .topic-track i {
     animation: none !important;
     transition: none !important;
   }
@@ -1097,7 +1478,7 @@ onUnmounted(() => {
   50% { opacity: 0.72; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg, .opt, .timer.danger, .result-card {
+  .seg, .opt, .timer.danger, .result-card, .topic-track i {
     animation: none !important;
     transition: none !important;
   }
