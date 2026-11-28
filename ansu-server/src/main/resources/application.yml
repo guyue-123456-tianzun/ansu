@@ -67,6 +67,11 @@ ansu:
   notify:
     # outbox 派发间隔：演示环境 5s，生产建议 30s
     dispatch-ms: ${NOTIFY_DISPATCH_MS:5000}
+  repair:
+    # 派单兜底扫描：建单没派出去的工单每 10s 重试，维修工空出手后自动接
+    dispatch-scan-enabled: ${REPAIR_DISPATCH_SCAN_ENABLED:true}
+    dispatch-scan-ms: ${REPAIR_DISPATCH_SCAN_MS:10000}
+    dispatch-initial-delay-ms: ${REPAIR_DISPATCH_INITIAL_DELAY_MS:5000}
   storage:
     # 本地上传目录；换成对象存储时替换 StorageService 实现即可
     root: ${STORAGE_ROOT:./data/uploads}

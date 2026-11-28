@@ -60,7 +60,7 @@
           <span class="assignee">{{ t.assignee || '—' }}</span>
           <span class="right actions">
             <span class="when">{{ formatTime(t.created_at) }}</span>
-            <button v-if="t.status === 'open'" class="btn xs" :disabled="busy === t.id" @click="act(t, 'dispatch')">自动派单</button>
+            <button v-if="t.status === 'open'" class="btn xs" :disabled="busy === t.id" @click="act(t, 'dispatch')">立即派单</button>
             <button v-if="t.status === 'open'" class="btn xs primary" :disabled="busy === t.id" @click="act(t, 'accept')">接单</button>
             <button v-else-if="t.status === 'accepted'" class="btn xs" :disabled="busy === t.id" @click="act(t, 'start')">开始处理</button>
             <button v-else-if="t.status === 'processing'" class="btn xs ok" :disabled="busy === t.id" @click="act(t, 'done')">完成</button>
