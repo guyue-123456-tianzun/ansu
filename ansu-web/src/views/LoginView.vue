@@ -172,7 +172,11 @@ async function submit(target?: string) {
     )
     ElMessage.success(`已进入：${user.display_name}`)
     const path = target
-      || (user.role === 'student' ? '/m/home' : user.role === 'manager' ? '/admin/appeals' : '/admin/dashboard')
+      || (user.role === 'student' ? '/m/home'
+        : user.role === 'manager' ? '/admin/appeals'
+          : user.role === 'repair' ? '/repair/workbench'
+            : user.role === 'counselor' ? '/counselor/overview'
+              : '/admin/dashboard')
     await router.push(path)
   } catch (error: any) {
     ElMessage.error(error?.response?.data?.message || '演示身份切换失败')

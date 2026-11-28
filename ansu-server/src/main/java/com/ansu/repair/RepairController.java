@@ -1,6 +1,7 @@
 package com.ansu.repair;
 
 import java.util.List;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,27 @@ public class RepairController {
                                             @AuthenticationPrincipal UserPrincipal principal) {
         requireStudent(principal);
         return Result.ok(repairService.rate(id, principal, request));
+    }
+
+    @GetMapping("/api/repair/tickets")
+    public Result<List<Map<String, Object>>> myTickets(@AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
+        return Result.ok(repairService.listForWorker(principal.id()));
+    }
+
+    @PostMapping("/api/repair/{id}/start")
+    public Result<Map<String, Object>> workerStart(@PathVariable long id,
+                                                   @AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
+        return Result.ok(repairService.start(id, principal));
+    }
+
+    @PostMapping("/api/repair/{id}/done")
+    public Result<Map<String, Object>> workerDone(@PathVariable long id,
+                                                  @RequestBody(required = false) RepairService.DoneRequest request,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
+        return Result.ok(repairService.done(id, request, principal));
     }
 
     @GetMapping("/api/manager/repairs")

@@ -159,6 +159,32 @@ public class RepairService {
                 : jdbc.queryForList(sql, status);
     }
 
+    /** 维修工工作台：只看派给自己的工单，处理中优先。 */
+    public List<Map<String, Object>> listForWorker(long assigneeId) {
+        return jdbc.queryForList("""
+                SELECT t.id, t.category, t.description, t.photo_url, t.status,
+                       d.room_no, s.display_name AS student_name,
+                       t.accepted_at, t.resolved_at, t.created_at
+                FROM repair_ticket t
+                JOIN dorm d ON d.id = t.dorm_id
+                JOIN user_account s ON s.id = t.user_id
+                WHERE t.assignee_id = ? AND t.status IN ('accepted', 'processing', 'done')
+                ORDER BY FIELD(t.status, 'processing', 'accepted', 'done'), t.created_at DESC
+                LIMIT 50
+                """, assigneeId);
+    }
+
+    /** 维修工只能操作派给自己的工单；宿管/管理员不受限。 */
+    private void requireAssignee(Map<String, Object> ticket, UserPrincipal operator) {
+        if (!"repair".equals(operator.role())) {
+            return;
+        }
+        Object assignee = ticket.get("assignee_id");
+        if (assignee == null || ((Number) assignee).longValue() != operator.id()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "这不是你的工单");
+        }
+    }
+
     /** 手动触发自动派单（管理端对 open 工单）。 */
     @Transactional
     public Map<String, Object> dispatch(long ticketId) {
@@ -187,6 +213,7 @@ public class RepairService {
     @Transactional
     public Map<String, Object> start(long ticketId, UserPrincipal operator) {
         Map<String, Object> ticket = requireTicket(ticketId);
+        requireAssignee(ticket, operator);
         if (!"accepted".equals(ticket.get("status"))) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "只有已接单的工单可以开始处理");
         }
@@ -199,6 +226,7 @@ public class RepairService {
     @Transactional
     public Map<String, Object> done(long ticketId, DoneRequest request, UserPrincipal operator) {
         Map<String, Object> ticket = requireTicket(ticketId);
+        requireAssignee(ticket, operator);
         if (!"processing".equals(ticket.get("status"))) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "只有处理中的工单可以完成");
         }
@@ -290,7 +318,7 @@ public class RepairService {
 
     private Map<String, Object> requireTicket(long ticketId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, dorm_id, user_id, status FROM repair_ticket WHERE id = ?
+                SELECT id, dorm_id, user_id, status, assignee_id FROM repair_ticket WHERE id = ?
                 """, ticketId);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "工单不存在");

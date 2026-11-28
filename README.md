@@ -284,6 +284,14 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 角色端与数据凭证
+
+- 维修工工作台 `/repair/workbench`：只看自己的工单，开始/完成带归属校验（别人的工单 403）
+- 辅导员工作台 `/counselor/overview`：重点宿舍、未闭环告警、待复核申诉、学习通过，只读
+- 数据凭证 `/admin/provenance`：数量、规则版本、模型、分块向量化、迁移记录，回答「数字从哪来」
+- CAS/企业微信登录未接：需要真实 IdP 凭证，演示仍用角色切换
+- 详见 [docs/role-workbenches.md](docs/role-workbenches.md)、[docs/provenance.md](docs/provenance.md)
+
 ## 自动派单
 
 - 创建工单即派：按类别匹配维修工技能，再按在手单量/最久未接单排序

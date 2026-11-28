@@ -25,6 +25,8 @@
 - [repair-brief.md](repair-brief.md)：报修工单状态机与值班简报生成/确认/导出
 - [repair-photo.md](repair-photo.md)：报修图片上传（StorageService + 本地存储）
 - [auto-dispatch.md](auto-dispatch.md)：报修自动派单（类别技能 + 在手单量负载）
+- [role-workbenches.md](role-workbenches.md)：维修工工作台、辅导员工作台
+- [provenance.md](provenance.md)：数据凭证面板（规则版本、模型、分块、迁移）
 - [ai-quiz.md](ai-quiz.md)：ansu-ai 出题接入（LLM 优先、规则回退）
 - [ai-explain.md](ai-explain.md)：/ai/explain 三段式解释（护栏 + 缓存 + 模板兜底）
 - [ai-briefing.md](ai-briefing.md)：/ai/briefing 简报成文（护栏 + 模板兜底）

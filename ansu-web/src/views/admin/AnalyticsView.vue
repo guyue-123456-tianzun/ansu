@@ -5,7 +5,10 @@
         <h1>数据分析</h1>
         <p class="page-sub">近 {{ windowDays }} 天的问答质量与运营指标；命中率 = 有条款引用的回答 / 全部提问。</p>
       </div>
-      <button class="btn" :disabled="loading" @click="load">刷新</button>
+      <div class="head-actions">
+        <RouterLink class="btn" to="/admin/provenance">数据凭证</RouterLink>
+        <button class="btn" :disabled="loading" @click="load">刷新</button>
+      </div>
     </div>
 
     <div class="kpis">
@@ -247,9 +250,11 @@ onBeforeUnmount(() => {
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; }
 .page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.head-actions { display: flex; gap: 8px; }
 .btn {
-  height: 36px; padding: 0 14px; border-radius: var(--radius-md); background: #fff; color: var(--ink);
+  display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--radius-md); background: #fff; color: var(--ink);
   border: 1px solid var(--line); font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-1);
+  text-decoration: none;
 }
 .btn:hover { border-color: #c6d3e2; }
 .btn.sm { height: 30px; padding: 0 12px; font-size: 12px; border-radius: 8px; }

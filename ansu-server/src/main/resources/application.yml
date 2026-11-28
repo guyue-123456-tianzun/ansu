@@ -50,6 +50,10 @@ ansu:
     read-timeout-ms: 8000
     # LLM 出题较慢，单独给 60s
     quiz-timeout-ms: ${AI_QUIZ_TIMEOUT_MS:60000}
+    # 仅用于数据凭证面板展示；实际模型由 ansu-ai 的 .env 决定
+    chat-model: ${AI_CHAT_MODEL:glm-4-plus}
+    embedding-model: bge-small-zh-v1.5
+    rerank-model: bge-reranker-v2-m3-int8
   demo:
     enabled: ${DEMO_MODE:true}
     seed: 20261110
