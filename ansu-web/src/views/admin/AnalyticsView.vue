@@ -6,6 +6,10 @@
         <p class="page-sub">近 {{ windowDays }} 天的问答质量与运营指标；命中率 = 有条款引用的回答 / 全部提问。</p>
       </div>
       <div class="head-actions">
+        <div class="seg">
+          <button :class="{ on: days === 7 }" @click="setDays(7)">近 7 天</button>
+          <button :class="{ on: days === 30 }" @click="setDays(30)">近 30 天</button>
+        </div>
         <RouterLink class="btn" to="/admin/provenance">数据凭证</RouterLink>
         <button class="btn" :disabled="loading" @click="load">刷新</button>
       </div>
@@ -135,6 +139,7 @@ const ops = ref<any>({})
 const loading = ref(true)
 const error = ref('')
 const windowDays = ref(7)
+const days = ref(7)
 const chartRef = ref<HTMLElement | null>(null)
 let chart: EChartsType | null = null
 
@@ -167,10 +172,16 @@ function sourceText(s: string) {
   return ({ rag: '依据条款', fallback: '兜底', rule: '未找到' } as Record<string, string>)[s] || s
 }
 
+async function setDays(value: 7 | 30) {
+  if (days.value === value) return
+  days.value = value
+  await load()
+}
+
 async function load() {
   loading.value = true
   try {
-    const res: any = await http.get('/admin/analytics/overview')
+    const res: any = await http.get(`/admin/analytics/overview?days=${days.value}`)
     qa.value = res.data.qa || {}
     ops.value = res.data.ops || {}
     windowDays.value = res.data.window_days || 7
@@ -250,7 +261,13 @@ onBeforeUnmount(() => {
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; }
 .page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
-.head-actions { display: flex; gap: 8px; }
+.head-actions { display: flex; gap: 8px; align-items: center; }
+.seg { display: inline-flex; padding: 2px; background: #eef2f7; border-radius: 9px; }
+.seg button {
+  height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--muted); font-size: 11.5px; cursor: pointer;
+}
+.seg button.on { background: #fff; color: var(--ink); box-shadow: var(--shadow-1); }
 .btn {
   display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--radius-md); background: #fff; color: var(--ink);
   border: 1px solid var(--line); font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-1);

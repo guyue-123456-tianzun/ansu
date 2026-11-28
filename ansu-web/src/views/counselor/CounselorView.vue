@@ -5,7 +5,11 @@
         <h1>辅导员工作台</h1>
         <p>重点宿舍与教育数据，只读；处置动作仍由宿管/管理员执行。</p>
       </div>
-      <button class="btn" :disabled="loading" @click="load">刷新</button>
+      <div class="c-actions">
+        <span class="who">{{ userName }}</span>
+        <button class="btn" :disabled="loading" @click="load">刷新</button>
+        <button class="link" @click="switchRole">切换角色</button>
+      </div>
     </header>
 
     <div v-if="error" class="banner"><span>{{ error }}</span><button class="btn sm" @click="load">重试</button></div>
@@ -43,7 +47,23 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import http from '../../api/http'
+
+const router = useRouter()
+const userName = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('ansu_user') || '{}').display_name || '辅导员'
+  } catch {
+    return '辅导员'
+  }
+})()
+
+function switchRole() {
+  localStorage.removeItem('ansu_token')
+  localStorage.removeItem('ansu_user')
+  router.push('/login')
+}
 
 const stats = ref<any>({})
 const rows = ref<any[]>([])
@@ -69,7 +89,10 @@ onMounted(load)
 
 <style scoped>
 .c-page { max-width: 1080px; margin: 0 auto; padding: 24px 22px 60px; }
-.c-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.c-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.c-actions { display: flex; align-items: center; gap: 8px; }
+.who { font-size: 11px; color: var(--muted); }
+.link { border: 0; background: none; color: var(--accent); font-size: 11.5px; cursor: pointer; padding: 0; }
 .c-head h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
 .c-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .btn {

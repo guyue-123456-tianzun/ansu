@@ -56,6 +56,8 @@
           <img v-if="t.photo_url" class="t-photo" :src="t.photo_url" alt="报修照片" @click="viewPhoto(t.photo_url)" />
           <div class="t-foot">
             <span>{{ t.assignee ? `处理人：${t.assignee}` : '等待接单' }}</span>
+            <button v-if="canAttach(t)" class="photo-add" @click="pickPhoto(t.id)">{{ t.photo_url ? '更换照片' : '补充照片' }}</button>
+            <button v-if="canAttach(t)" class="photo-add" @click="pickPhoto(t.id)">{{ t.photo_url ? '更换照片' : '补充照片' }}</button>
             <span v-if="t.status === 'done'" class="rate-hint">维修已完成，请评价</span>
             <span v-else-if="t.status === 'closed' && t.rating" class="stars">{{ '★'.repeat(t.rating) }}</span>
           </div>
@@ -68,6 +70,7 @@
       </section>
       <div class="tail" />
     </div>
+    <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="uploadPhoto" />
   </div>
 </template>
 
@@ -87,6 +90,8 @@ const categories = [
 const form = reactive({ category: 'socket', description: '' })
 const photoFile = ref<File | null>(null)
 const photoPreview = ref('')
+const photoInput = ref<HTMLInputElement | null>(null)
+const pendingTicket = ref<number | null>(null)
 const tickets = ref<any[]>([])
 const loading = ref(true)
 const submitting = ref(false)
@@ -147,6 +152,42 @@ function clearPhoto() {
   }
   photoPreview.value = ''
   photoFile.value = null
+}
+
+function canAttach(t: any) {
+  return ['open', 'accepted'].includes(t.status)
+}
+
+function pickPhoto(ticketId: number) {
+  pendingTicket.value = ticketId
+  photoInput.value?.click()
+}
+
+async function uploadPhoto(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const ticketId = pendingTicket.value
+  if (!file || !ticketId) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ElMessage.warning('只支持 jpg / png / webp')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('图片不能超过 5MB')
+    return
+  }
+  const fd = new FormData()
+  fd.append('file', file)
+  try {
+    await http.post(`/student/repairs/${ticketId}/photo`, fd)
+    ElMessage.success('照片已上传')
+    await load()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '上传失败')
+  } finally {
+    pendingTicket.value = null
+  }
 }
 
 function viewPhoto(url: string) {
@@ -254,6 +295,14 @@ onMounted(load)
 .photo-remove {
   position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%;
   border: 0; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 12px; line-height: 1; cursor: pointer;
+}
+.photo-add {
+  margin-left: auto; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line);
+  background: #fff; color: var(--accent); font-size: 10.5px; cursor: pointer;
+}
+.photo-add {
+  margin-left: auto; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line);
+  background: #fff; color: var(--accent); font-size: 10.5px; cursor: pointer;
 }
 .t-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; margin-top: 8px; border: 1px solid var(--line-soft); cursor: zoom-in; }
 

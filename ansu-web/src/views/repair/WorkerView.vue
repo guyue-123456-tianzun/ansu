@@ -1,11 +1,15 @@
 <template>
   <div class="w-page">
     <header class="w-head">
-      <div>
+      <div class="w-id">
         <h1>我的工单</h1>
         <p>只显示派给你的工单；开始处理、完成后学生会收到通知。</p>
       </div>
-      <button class="btn" :disabled="loading" @click="load">刷新</button>
+      <div class="w-actions">
+        <span class="who">{{ userName }}</span>
+        <button class="btn" :disabled="loading" @click="load">刷新</button>
+        <button class="link" @click="switchRole">切换角色</button>
+      </div>
     </header>
 
     <div class="stats">
@@ -55,8 +59,24 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { ElMessage } from '../../utils/feedback'
+
+const router = useRouter()
+const userName = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('ansu_user') || '{}').display_name || '维修工'
+  } catch {
+    return '维修工'
+  }
+})()
+
+function switchRole() {
+  localStorage.removeItem('ansu_token')
+  localStorage.removeItem('ansu_user')
+  router.push('/login')
+}
 
 const tickets = ref<any[]>([])
 const loading = ref(true)
@@ -128,9 +148,13 @@ onMounted(load)
 
 <style scoped>
 .w-page { max-width: 820px; margin: 0 auto; padding: 22px 20px 60px; }
-.w-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.w-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.w-id { min-width: 0; }
+.w-actions { display: flex; align-items: center; gap: 8px; }
+.who { font-size: 11px; color: var(--muted); }
+.link { border: 0; background: none; color: var(--accent); font-size: 11.5px; cursor: pointer; padding: 0; }
 .w-head h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
-.w-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.w-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 .btn {
   height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line);
   background: #fff; color: var(--ink); font-size: 12.5px; cursor: pointer;
@@ -182,4 +206,9 @@ onMounted(load)
 .who { font-size: 11px; color: var(--muted); }
 .spacer { flex: 1; }
 .hint { font-size: 11px; color: var(--faint); }
+@media (max-width: 640px) {
+  .w-head { flex-direction: column; align-items: stretch; }
+  .w-actions { justify-content: flex-end; }
+  .w-head h1 { font-size: 20px; }
+}
 </style>

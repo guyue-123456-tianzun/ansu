@@ -42,6 +42,7 @@ Authorization: Bearer <student>
 ## 3. 前端
 
 - 学生端 `/m/repairs`：表单里「＋ 添加照片（可选）」，本地预览、可移除；提交时先建单再上传，上传失败只提示、不影响工单；
+- 工单卡片对 `open/accepted` 状态提供「补充照片 / 更换照片」，同样走补图接口；
 - 工单列表显示照片，点击新窗口看原图；
 - 管理端 `/admin/repairs`：描述前显示 28px 缩略图，点击查看；
 - Vite 的 `server.proxy` 与 `preview.proxy` 都补了 `/uploads`，否则预览环境图片 404。

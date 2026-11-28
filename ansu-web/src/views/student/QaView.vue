@@ -14,16 +14,26 @@
         <p>只回答规定里写了的；条款里没有的会直接说“没找到依据”，不猜。</p>
       </section>
 
-      <div class="chips">
+      <section v-if="messages.length === 0" class="starters">
+        <p class="starters-hint">从常见问题开始，或者直接输入你的说法</p>
+        <button v-for="s in starters" :key="s.q" class="starter" @click="ask(s.q)">
+          <b>{{ s.title }}</b>
+          <span>{{ s.q }}</span>
+        </button>
+      </section>
+
+      <section v-if="messages.length === 0" class="tips">
+        <b>怎么问更准</b>
+        <ul>
+          <li>带上设备名，例如「热得快」「吹风机」</li>
+          <li>问处置，例如「跳闸了怎么办」「被发现了会怎么处理」</li>
+          <li>问后果，例如「会扣信用分吗」「怎么恢复用电」</li>
+        </ul>
+      </section>
+
+      <div v-else class="chips">
         <button v-for="q in suggestions" :key="q" @click="ask(q)">{{ q }}</button>
       </div>
-
-      <section v-if="messages.length === 0" class="empty-state">
-        <div class="empty-icon">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v10H9l-4 4V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M9 9h6M9 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-        </div>
-        <p>可以问「热得快算违规吗」「跳闸了怎么办」「信用分怎么恢复」</p>
-      </section>
 
       <div class="thread">
         <template v-for="(msg, idx) in messages" :key="idx">
@@ -81,6 +91,12 @@ const loading = ref(false)
 const messages = ref<any[]>([])
 const scrollEl = ref<HTMLElement | null>(null)
 const suggestions = ['热得快算违规吗？', '跳闸了怎么办？', '信用分怎么恢复？']
+const starters = [
+  { title: '违规判定', q: '热得快算违规电器吗？' },
+  { title: '断电与恢复', q: '跳闸了怎么办？' },
+  { title: '信用与申诉', q: '被扣分了怎么恢复信用分？' },
+  { title: '报修流程', q: '宿舍插座坏了怎么报修？' },
+]
 
 async function ask(preset?: string) {
   const text = (preset ?? draft.value).trim()
@@ -273,4 +289,30 @@ async function scrollToBottom() {
   .m-scroll { overflow: visible; padding: 24px 20px 12px; }
   .ask-bar { position: sticky; bottom: 0; border-radius: 16px 16px 0 0; }
 }
+.tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }
+.tips b { font-size: 11.5px; color: var(--ink-2); }
+.tips ul { margin: 6px 0 0; padding-left: 16px; }
+.tips li { font-size: 11px; line-height: 1.8; color: var(--muted); }
+.starters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.starters-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11.5px; color: var(--faint); }
+.starter {
+  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft);
+  background: #fff; cursor: pointer; box-shadow: var(--shadow-1);
+}
+.starter:active { background: var(--accent-soft); }
+.starter b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
+.starter span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }
+.tips b { font-size: 11.5px; color: var(--ink-2); }
+.tips ul { margin: 6px 0 0; padding-left: 16px; }
+.tips li { font-size: 11px; line-height: 1.8; color: var(--muted); }
+.starters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.starters-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11.5px; color: var(--faint); }
+.starter {
+  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft);
+  background: #fff; cursor: pointer; box-shadow: var(--shadow-1);
+}
+.starter:active { background: var(--accent-soft); }
+.starter b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
+.starter span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--muted); }
 </style>

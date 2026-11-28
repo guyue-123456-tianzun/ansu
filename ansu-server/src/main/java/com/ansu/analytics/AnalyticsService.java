@@ -16,7 +16,8 @@ import com.ansu.common.TimeUtil;
 @Service
 public class AnalyticsService {
 
-    private static final int WINDOW_DAYS = 7;
+    private static final int DEFAULT_WINDOW_DAYS = 7;
+    private static final int MAX_WINDOW_DAYS = 30;
 
     private final JdbcTemplate jdbc;
 
@@ -24,21 +25,22 @@ public class AnalyticsService {
         this.jdbc = jdbc;
     }
 
-    public Map<String, Object> overview() {
+    public Map<String, Object> overview(int days) {
+        int window = days >= MAX_WINDOW_DAYS ? MAX_WINDOW_DAYS : DEFAULT_WINDOW_DAYS;
         LocalDate today = LocalDate.now(TimeUtil.ZONE);
-        LocalDate from = today.minusDays(WINDOW_DAYS - 1);
+        LocalDate from = today.minusDays(window - 1L);
         LocalDateTime start = from.atStartOfDay();
 
-        Map<String, Object> qa = qaSection(start, from, today);
+        Map<String, Object> qa = qaSection(start, from, today, window);
         Map<String, Object> ops = opsSection(start);
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("window_days", WINDOW_DAYS);
+        data.put("window_days", window);
         data.put("qa", qa);
         data.put("ops", ops);
         return data;
     }
 
-    private Map<String, Object> qaSection(LocalDateTime start, LocalDate from, LocalDate today) {
+    private Map<String, Object> qaSection(LocalDateTime start, LocalDate from, LocalDate today, int window) {
         Map<String, Object> totals = jdbc.queryForMap("""
                 SELECT COUNT(*) AS total,
                        SUM(CASE WHEN hit_source = 'rag' THEN 1 ELSE 0 END) AS rag,
@@ -64,16 +66,16 @@ public class AnalyticsService {
         qa.put("avg_ms", Math.round(((Number) totals.get("avg_ms")).doubleValue()));
         qa.put("p95_ms", percentile(latencies, 0.95));
         qa.put("llm", intOf(totals.get("llm")));
-        qa.put("daily", daily(from, today));
+        qa.put("daily", daily(from, today, window));
         qa.put("buckets", buckets(start));
         qa.put("recent", recent());
         return qa;
     }
 
     /** 近 7 天按天聚合，缺失日期补 0，前端不用再对齐。 */
-    private List<Map<String, Object>> daily(LocalDate from, LocalDate today) {
+    private List<Map<String, Object>> daily(LocalDate from, LocalDate today, int window) {
         Map<String, Map<String, Object>> byDate = new LinkedHashMap<>();
-        for (int i = 0; i < WINDOW_DAYS; i++) {
+        for (int i = 0; i < window; i++) {
             LocalDate day = from.plusDays(i);
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("date", day.toString());

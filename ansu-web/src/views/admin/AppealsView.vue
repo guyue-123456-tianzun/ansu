@@ -77,7 +77,11 @@
             <span class="credit num" :class="{ low: a.credit_score < 90 }">{{ a.credit_score }}<small>/100</small></span>
             <span class="status right" :class="statusClass(a.status)">{{ appealStatusText(a.status) }}</span>
           </button>
-          <div v-if="visibleAppeals.length === 0" class="empty">没有符合条件的申诉</div>
+          <div v-if="visibleAppeals.length === 0" class="empty">
+            <b>没有符合条件的申诉</b>
+            <p>学生提交申诉后会出现在这里。演示时可以先到安全大屏注入一次违规，再用学生端提交。</p>
+            <RouterLink class="empty-link" to="/admin/dashboard">去安全大屏 →</RouterLink>
+          </div>
         </div>
       </section>
 
@@ -830,6 +834,12 @@ textarea:disabled {
   font-size: 12.5px;
   color: var(--faint);
 }
+.empty b { display: block; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.empty p { margin: 6px auto 0; max-width: 300px; font-size: 11px; line-height: 1.6; color: var(--faint); }
+.empty-link { display: inline-block; margin-top: 10px; font-size: 11.5px; color: var(--accent); text-decoration: none; }
+.empty b { display: block; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.empty p { margin: 6px auto 0; max-width: 300px; font-size: 11px; line-height: 1.6; color: var(--faint); }
+.empty-link { display: inline-block; margin-top: 10px; font-size: 11.5px; color: var(--accent); text-decoration: none; }
 .empty {
   padding: 28px 8px;
   text-align: center;
