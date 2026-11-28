@@ -417,10 +417,13 @@ public class QueryService {
                 SELECT COUNT(*) FROM notification WHERE user_id = ? AND read_at IS NULL
                 """, Long.class, userId);
 
-        List<Map<String, Object>> activeRows = jdbc.queryForList("""
+        // 以宿舍的 active_alert_id 为准：恢复后该字段会被清空，不能用“最新一条告警”
+        Long activeAlertId = l(dormRow.get("active_alert_id"));
+        List<Map<String, Object>> activeRows = activeAlertId == null ? List.of()
+                : jdbc.queryForList("""
                 SELECT id, level, alert_type, status, created_at, trigger_value, threshold
-                FROM alert_log WHERE dorm_id = ? ORDER BY id DESC LIMIT 1
-                """, dormId);
+                FROM alert_log WHERE id = ?
+                """, activeAlertId);
 
         Map<String, Object> activeAlert = null;
         if (!activeRows.isEmpty()) {
