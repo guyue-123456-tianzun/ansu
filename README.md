@@ -284,6 +284,14 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 学习页交互
+
+- 题号导航（44px，已答/当前/未答）、上一题、结果页「只看错题」
+- 答案草稿本地保存，刷新恢复（2 小时过期，按 A/B 卷隔离）
+- 倒计时归零自动交卷；提交失败保留答案
+- 键盘 1–4 选项、←/→ 切题、Enter 继续；radiogroup + 2px 焦点环
+- 详见 [docs/learning-ux.md](docs/learning-ux.md)
+
 ## 角色端与数据凭证
 
 - 维修工工作台 `/repair/workbench`：只看自己的工单，开始/完成带归属校验（别人的工单 403）

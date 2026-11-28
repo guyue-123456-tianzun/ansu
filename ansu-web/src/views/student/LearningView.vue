@@ -1,11 +1,11 @@
 <template>
   <div class="m-page">
     <header class="m-appbar">
-      <button class="icon" aria-label="关闭" @click="router.back()">
+      <button class="icon" aria-label="关闭" @click="requestClose">
         <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
       </button>
       <div class="m-title">安全学习</div>
-      <span class="timer">
+      <span class="timer" :class="{ warn: leftS <= 120, danger: leftS <= 60 }" role="timer" aria-live="off" :aria-label="`剩余 ${timerText}`">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <span class="num">{{ timerText }}</span>
       </span>
@@ -30,8 +30,15 @@
         <p v-else-if="result.next_action === 'reviewing'">已转宿管复核，请等待处理结果。</p>
         <p v-else>再认真看一遍材料，还可以用 B 卷再试一次。</p>
 
+        <div class="review-filter" v-if="(result.review || []).length > 1">
+          <button class="rf" :class="{ on: !onlyWrong }" @click="onlyWrong = false">全部 {{ result.review.length }}</button>
+          <button class="rf" :class="{ on: onlyWrong }" :disabled="wrongCount === 0" @click="onlyWrong = true">
+            只看错题 {{ wrongCount }}
+          </button>
+        </div>
+
         <div class="review-list">
-          <div v-for="item in result.review" :key="item.no" class="review-item" :class="{ wrong: !item.is_correct }">
+          <div v-for="item in visibleReview" :key="item.no" class="review-item" :class="{ wrong: !item.is_correct }">
             <div class="rv-top">
               <span class="rv-no">Q{{ item.no }}</span>
               <span class="rv-stem">{{ item.stem }}</span>
@@ -56,12 +63,16 @@
           <span class="t">第 <b>{{ current + 1 }}</b> 题 / 共 {{ task.questions.length }} 题</span>
           <span class="s">已完成 {{ answeredCount }} 题</span>
         </div>
-        <div class="segs">
-          <span
+        <div class="segs" role="tablist" aria-label="题目导航">
+          <button
             v-for="(q, i) in task.questions"
             :key="q.no"
+            class="seg"
             :class="{ done: answers[i] >= 0 && i !== current, now: i === current }"
-          />
+            :aria-label="`第 ${i + 1} 题，${answers[i] >= 0 ? '已答' : '未答'}${i === current ? '，当前题' : ''}`"
+            :aria-current="i === current ? 'step' : undefined"
+            @click="goTo(i)"
+          >{{ i + 1 }}</button>
         </div>
 
         <!-- 题卡 -->
@@ -78,13 +89,16 @@
           <h2 class="q-text">{{ task.questions[current].stem }}</h2>
           <p class="q-sub">第 {{ task.attempt_no }} 次测验 · 80 分通过</p>
 
-          <div class="options">
+          <div class="options" role="radiogroup" :aria-label="`第 ${current + 1} 题选项`">
             <button
               v-for="(option, index) in task.questions[current].options"
               :key="index"
               class="opt"
               :class="{ on: answers[current] === index }"
-              @click="answers[current] = index"
+              role="radio"
+              :aria-checked="answers[current] === index"
+              :disabled="submitting"
+              @click="choose(index)"
             >
               <span class="l">{{ String.fromCharCode(65 + index) }}</span>
               <span class="tx">{{ option }}</span>
@@ -122,16 +136,27 @@
         <span>已答 {{ answeredCount }} / {{ task.questions.length }} · 还剩 {{ timerText }}</span>
         <b>{{ answers[current] >= 0 ? '已选择' : '请选择答案' }}</b>
       </div>
-      <button class="btn primary" :disabled="submitting" @click="primaryAction">
-        {{ primaryLabel }}
-      </button>
+      <div class="nav-row">
+        <button class="btn ghost" :disabled="current === 0 || submitting" @click="goTo(current - 1)">上一题</button>
+        <button class="btn primary" :disabled="submitting" @click="primaryAction">
+          {{ primaryLabel }}
+        </button>
+      </div>
     </div>
+
+    <el-dialog v-model="leaveOpen" title="退出学习？" width="86%">
+      <p class="confirm-text">本次作答已自动保存为草稿，下次进入同一告警的学习会恢复；退出不会提交。</p>
+      <template #footer>
+        <el-button @click="leaveOpen = false">继续作答</el-button>
+        <el-button type="primary" @click="leave">退出</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="confirmOpen" title="确认提交" width="86%">
       <p class="confirm-text">还有 {{ task ? task.questions.length - answeredCount : 0 }} 题未作答，未答题目按错误计分。确定提交吗？</p>
       <template #footer>
         <el-button @click="confirmOpen = false">继续作答</el-button>
-        <el-button type="primary" :loading="submitting" @click="submit">确认提交</el-button>
+        <el-button type="primary" :loading="submitting" @click="submit()">确认提交</el-button>
       </template>
     </el-dialog>
   </div>
@@ -154,12 +179,20 @@ const result = ref<any>(null)
 const current = ref(0)
 const materialOpen = ref(false)
 const confirmOpen = ref(false)
+const leaveOpen = ref(false)
+const onlyWrong = ref(false)
 
 const limitS = ref(600)
 const leftS = ref(600)
 let timer: number | undefined
 
 const answeredCount = computed(() => answers.value.filter((a) => a >= 0).length)
+const wrongCount = computed(() => (result.value?.review || []).filter((i: any) => !i.is_correct).length)
+const visibleReview = computed(() => {
+  const list = result.value?.review || []
+  return onlyWrong.value ? list.filter((i: any) => !i.is_correct) : list
+})
+const draftKey = computed(() => `ansu_learning_draft_${route.params.id}`)
 const timerText = computed(() => {
   const s = Math.max(0, leftS.value)
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
@@ -183,9 +216,22 @@ function startTimer() {
   stopTimer()
   leftS.value = limitS.value
   timer = window.setInterval(() => {
-    if (leftS.value > 0) leftS.value -= 1
-    else stopTimer()
+    if (leftS.value > 0) {
+      leftS.value -= 1
+      if (leftS.value === 0) {
+        stopTimer()
+        autoSubmit()
+      }
+    } else {
+      stopTimer()
+    }
   }, 1000)
+}
+
+function autoSubmit() {
+  if (result.value || submitting.value) return
+  ElMessage.warning('时间到，已自动提交')
+  submit(true)
 }
 function stopTimer() {
   if (timer) window.clearInterval(timer)
@@ -203,10 +249,24 @@ async function load() {
     task.value = res.data
     limitS.value = res.data.time_limit_s || 600
     error.value = ''
+    restoreDraft()
     startTimer()
   } catch (e: any) {
     error.value = e?.response?.data?.message || '网络异常，请检查后端是否启动'
   }
+}
+
+function goTo(index: number) {
+  const total = task.value?.questions.length || 0
+  if (index < 0 || index >= total || submitting.value) return
+  current.value = index
+  saveDraft()
+}
+
+function choose(index: number) {
+  if (submitting.value) return
+  answers.value[current.value] = index
+  saveDraft()
 }
 
 function primaryAction() {
@@ -225,9 +285,9 @@ function primaryAction() {
   submit()
 }
 
-async function submit() {
+async function submit(force = false) {
   confirmOpen.value = false
-  if (answeredCount.value === 0) {
+  if (!force && answeredCount.value === 0) {
     ElMessage.warning('至少回答一题')
     return
   }
@@ -241,9 +301,11 @@ async function submit() {
     })
     result.value = res.data
     stopTimer()
+    clearDraft()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '提交失败')
+    saveDraft()
+    ElMessage.error(e?.response?.data?.message || '提交失败，答案已保留')
   } finally {
     submitting.value = false
   }
@@ -253,8 +315,112 @@ async function retry() {
   await load()
 }
 
-onMounted(load)
-onUnmounted(stopTimer)
+function saveDraft() {
+  if (!task.value || result.value) return
+  try {
+    localStorage.setItem(draftKey.value, JSON.stringify({
+      answers: answers.value.slice(),
+      current: current.value,
+      variant: task.value.paper_variant,
+      attempt: task.value.attempt_no,
+      savedAt: Date.now(),
+    }))
+  } catch {
+    // 隐私模式禁用 localStorage 时静默
+  }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(draftKey.value)
+  } catch {
+    // ignore
+  }
+}
+
+function restoreDraft() {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(draftKey.value)
+  } catch {
+    return
+  }
+  if (!raw) return
+  try {
+    const draft = JSON.parse(raw)
+    if (!Array.isArray(draft.answers) || draft.answers.length !== 5) return
+    if (draft.variant !== task.value.paper_variant || draft.attempt !== task.value.attempt_no) return
+    if (Date.now() - Number(draft.savedAt || 0) > 2 * 60 * 60 * 1000) {
+      clearDraft()
+      return
+    }
+    const restored = draft.answers.map((a: number) => (a >= 0 && a < 4 ? a : -1))
+    if (!restored.some((a: number) => a >= 0) && !Number(draft.current)) return
+    answers.value = restored
+    current.value = Math.min(Math.max(0, Number(draft.current) || 0), (task.value.questions.length || 5) - 1)
+    ElMessage.success('已恢复上次作答')
+  } catch {
+    clearDraft()
+  }
+}
+
+function requestClose() {
+  if (result.value || answeredCount.value === 0) {
+    router.back()
+    return
+  }
+  saveDraft()
+  leaveOpen.value = true
+}
+
+function leave() {
+  leaveOpen.value = false
+  router.back()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (result.value || confirmOpen.value || leaveOpen.value) return
+  const target = event.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+  if (event.key >= '1' && event.key <= '4') {
+    event.preventDefault()
+    choose(Number(event.key) - 1)
+    return
+  }
+  if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    goTo(current.value + 1)
+    return
+  }
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    goTo(current.value - 1)
+    return
+  }
+  if (event.key === 'Enter') {
+    if (target?.closest && target.closest('.opt')) return
+    event.preventDefault()
+    primaryAction()
+  }
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!result.value && answeredCount.value > 0) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('beforeunload', onBeforeUnload)
+})
+onUnmounted(() => {
+  stopTimer()
+  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
 </script>
 
 <style scoped>
@@ -308,6 +474,24 @@ onUnmounted(stopTimer)
   color: var(--ink-2);
   font-size: 11px;
   font-weight: 500;
+}
+.timer.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.timer.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  animation: timer-pulse 1.6s ease-in-out infinite;
+}
+.timer.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.timer.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  animation: timer-pulse 1.6s ease-in-out infinite;
 }
 .timer svg {
   width: 13px;
@@ -368,20 +552,40 @@ onUnmounted(stopTimer)
 .segs {
   margin-top: 8px;
   display: flex;
-  gap: 5px;
+  gap: 8px;
 }
-.segs span {
-  flex: 1;
-  height: 5px;
-  border-radius: 99px;
-  background: #e3eaf3;
-  transition: background 0.2s ease;
+.seg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
 }
-.segs span.done {
-  background: #7fa6f2;
+.seg:hover {
+  border-color: #c6d6ee;
 }
-.segs span.now {
+.seg:active {
+  transform: scale(0.97);
+}
+.seg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.seg.done {
+  background: var(--accent-soft);
+  border-color: #c7d7fb;
+  color: var(--accent);
+}
+.seg.now {
   background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.22);
 }
 
 .q-card {
@@ -479,6 +683,7 @@ onUnmounted(stopTimer)
   display: flex;
   align-items: center;
   gap: 11px;
+  min-height: 52px;
   padding: 12px 13px;
   border-radius: 13px;
   background: #fff;
@@ -487,6 +692,22 @@ onUnmounted(stopTimer)
   cursor: pointer;
   text-align: left;
   width: 100%;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+.opt:hover {
+  border-color: #c6d6ee;
+  background: #fcfdff;
+}
+.opt:active {
+  transform: scale(0.995);
+}
+.opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.opt:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .opt .l {
   width: 26px;
@@ -631,6 +852,14 @@ onUnmounted(stopTimer)
   color: var(--success);
   font-weight: 600;
 }
+.nav-row {
+  display: flex;
+  gap: 10px;
+}
+.nav-row {
+  display: flex;
+  gap: 10px;
+}
 .btn {
   width: 100%;
   height: 48px;
@@ -642,7 +871,14 @@ onUnmounted(stopTimer)
   font-weight: 600;
   cursor: pointer;
 }
+.btn.ghost {
+  flex: 0 0 96px;
+  width: 96px;
+  background: #fff;
+  color: var(--ink-2);
+}
 .btn.primary {
+  flex: 1;
   background: var(--accent);
   border-color: transparent;
   color: #fff;
@@ -653,6 +889,7 @@ onUnmounted(stopTimer)
 }
 
 .result-card {
+  animation: result-rise 0.24s ease-out;
   margin-top: 18px;
   border-radius: 18px;
   background: #fff;
@@ -693,6 +930,56 @@ onUnmounted(stopTimer)
   margin-top: 18px;
   display: flex;
   gap: 10px;
+}
+.review-filter {
+  margin-top: 16px;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.rf {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.rf.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.review-filter {
+  margin-top: 16px;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.rf {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.rf.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .review-list {
   margin-top: 18px;
@@ -786,6 +1073,36 @@ onUnmounted(stopTimer)
   color: var(--ink-2);
 }
 
+@keyframes result-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes timer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg, .opt, .timer.danger, .result-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes result-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes timer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg, .opt, .timer.danger, .result-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @media (min-width: 900px) {
   .m-page {
     height: auto;
@@ -819,10 +1136,13 @@ onUnmounted(stopTimer)
     max-width: 780px;
     margin: 0 auto 9px;
   }
-  .bottom .btn {
+  .nav-row {
     max-width: 780px;
     margin: 0 auto;
-    display: block;
+  }
+  .btn.ghost {
+    flex: 0 0 120px;
+    width: 120px;
   }
   .result-actions {
     max-width: 420px;
