@@ -291,6 +291,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 倒计时归零自动交卷；提交失败保留答案
 - 键盘 1–4 选项、←/→ 切题、Enter 继续；radiogroup + 2px 焦点环
 - 结果页知识点统计：按题组聚合正确率，薄弱项标红并给出复习建议
+- 第 2 次测验显示「和上次相比」：分数差 + 各知识点 pp 变化（红降绿升）
 - 详见 [docs/learning-ux.md](docs/learning-ux.md)
 
 ## 角色端与数据凭证

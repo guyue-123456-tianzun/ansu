@@ -57,6 +57,24 @@
           <p v-if="weakTopics.length" class="topic-tip">建议重点复习：{{ weakTopics.join('、') }}</p>
         </section>
 
+        <section v-if="result.previous" class="compare-card" aria-label="两次测验对比">
+          <div class="compare-head">
+            <h3>和上次相比</h3>
+            <span class="score-delta" :class="deltaClass(result.previous.delta_score)">
+              {{ signed(result.previous.delta_score) }} 分
+            </span>
+          </div>
+          <p class="compare-sub">第 {{ result.previous.attempt_no }} 次 {{ result.previous.score }} 分 → 本次 {{ result.score }} 分</p>
+          <div v-for="c in result.previous.comparison || []" :key="c.topic" class="compare-row">
+            <span class="c-name">{{ c.topic }}</span>
+            <span class="c-path">{{ c.before }}% → {{ c.now }}%</span>
+            <span class="c-delta" :class="deltaClass(c.delta)">{{ signed(c.delta) }}pp</span>
+          </div>
+          <p v-if="!(result.previous.comparison || []).length" class="compare-empty">
+            上次测验没有保存知识点快照，只能对比总分。
+          </p>
+        </section>
+
         <div class="review-filter" v-if="(result.review || []).length > 1">
           <button class="rf" :class="{ on: !onlyWrong }" @click="onlyWrong = false">全部 {{ result.review.length }}</button>
           <button class="rf" :class="{ on: onlyWrong }" :disabled="wrongCount === 0" @click="onlyWrong = true">
@@ -240,6 +258,14 @@ const primaryLabel = computed(() => {
   return submitting.value ? '提交中…' : '提交答案'
 })
 const resultVariant = computed(() => result.value?.paper_variant || task.value?.paper_variant || 'A')
+
+function deltaClass(value: number) {
+  return value > 0 ? 'up' : value < 0 ? 'down' : 'flat'
+}
+
+function signed(value: number) {
+  return `${value > 0 ? '+' : ''}${value}`
+}
 
 function letter(index: number) {
   return index >= 0 ? String.fromCharCode(65 + index) : '—'
@@ -1138,6 +1164,79 @@ onUnmounted(() => {
   border-radius: 4px;
   padding: 1px 5px;
 }
+.compare-card {
+  margin-top: 12px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.compare-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.score-delta {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.compare-sub {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.compare-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 11.5px;
+}
+.c-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.c-path {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.c-delta {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.score-delta.up,
+.c-delta.up {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.score-delta.down,
+.c-delta.down {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.score-delta.flat,
+.c-delta.flat {
+  color: var(--muted);
+  background: #f1f5f9;
+}
+.compare-empty {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  color: var(--faint);
+}
 .review-filter {
   margin-top: 16px;
   display: flex;
@@ -1336,6 +1435,79 @@ onUnmounted(() => {
   background: var(--accent-soft);
   border-radius: 4px;
   padding: 1px 5px;
+}
+.compare-card {
+  margin-top: 12px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.compare-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.score-delta {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.compare-sub {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.compare-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 11.5px;
+}
+.c-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.c-path {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.c-delta {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.score-delta.up,
+.c-delta.up {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.score-delta.down,
+.c-delta.down {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.score-delta.flat,
+.c-delta.flat {
+  color: var(--muted);
+  background: #f1f5f9;
+}
+.compare-empty {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  color: var(--faint);
 }
 .review-filter {
   margin-top: 16px;
@@ -1463,7 +1635,7 @@ onUnmounted(() => {
   50% { opacity: 0.72; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg, .opt, .timer.danger, .result-card, .topic-track i {
+  .seg, .opt, .timer.danger, .result-card, .topic-track i, .score-delta, .c-delta {
     animation: none !important;
     transition: none !important;
   }
@@ -1478,7 +1650,7 @@ onUnmounted(() => {
   50% { opacity: 0.72; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg, .opt, .timer.danger, .result-card, .topic-track i {
+  .seg, .opt, .timer.danger, .result-card, .topic-track i, .score-delta, .c-delta {
     animation: none !important;
     transition: none !important;
   }

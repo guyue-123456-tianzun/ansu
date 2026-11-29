@@ -17,6 +17,7 @@ import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 import com.ansu.dashboard.QueryService;
 import com.ansu.quiz.QuizService;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
@@ -34,12 +35,12 @@ public class LearningService {
 
     /** 题目与知识点：按 课程:卷 顺序对应 5 道题，统计只做展示，不落库。 */
     private static final Map<String, String[]> TOPICS = Map.of(
-            "L-RES-01:A", new String[]{"识别特征", "判定依据", "判定依据", "处置与激励", "处置与激励"},
+            "L-RES-01:A", new String[]{"识别特征", "判定依据", "判定依据", "处置与申诉", "处置与申诉"},
             "L-RES-01:B", new String[]{"识别特征", "识别特征", "判定依据", "处置与申诉", "处置与申诉"},
-            "L-PWR-01:A", new String[]{"超限后果", "功率累加", "功率累加", "夜间与错峰", "夜间与错峰"},
-            "L-PWR-01:B", new String[]{"回路与容量", "回路与容量", "分时限额", "隐患与错峰", "隐患与错峰"},
-            "L-SAFE-01:A", new String[]{"漏保作用", "温度与处置", "温度与处置", "等级与保护", "等级与保护"},
-            "L-SAFE-01:B", new String[]{"紧急阈值", "急救与火灾", "急救与火灾", "温升与检查", "温升与检查"}
+            "L-PWR-01:A", new String[]{"超限与回路", "功率与分时", "功率与分时", "夜间与错峰", "夜间与错峰"},
+            "L-PWR-01:B", new String[]{"超限与回路", "超限与回路", "功率与分时", "夜间与错峰", "夜间与错峰"},
+            "L-SAFE-01:A", new String[]{"漏保与阈值", "急救与处置", "急救与处置", "等级与检查", "等级与检查"},
+            "L-SAFE-01:B", new String[]{"漏保与阈值", "急救与处置", "急救与处置", "等级与检查", "等级与检查"}
     );
 
     public LearningService(JdbcTemplate jdbc, ObjectMapper json, QueryService queryService,
@@ -146,7 +147,7 @@ public class LearningService {
         int score = 0;
         for (int i = 0; i < 5; i++) {
             Question q = paper.questions().get(i);
-            String topic = topicOf(course.id(), paper.variant(), i);
+            String topic = topicFrom(selected, i);
             int chosen = request.answers().get(i) == null ? -1 : request.answers().get(i);
             boolean correct = chosen == q.answerIndex();
             if (correct) {
@@ -172,6 +173,8 @@ public class LearningService {
         }
         boolean passed = score >= PASS_SCORE;
         List<Map<String, Object>> topics = topicSummary(topicAgg);
+        Map<String, Object> previous = previousAttempt(student.id(), request.alertId(), course.id(),
+                attempt, score, topics);
 
         String idem = "learning:" + request.alertId() + ":" + course.id() + ":" + attempt;
         List<Long> existing = jdbc.query("SELECT id FROM learning_record WHERE idempotency_key = ?",
@@ -179,12 +182,14 @@ public class LearningService {
         if (!existing.isEmpty()) {
             return result(score, passed, attempt, paper.variant(), selected.source(), 0,
                     currentCredit(dormId), passed ? "restored" : "retry", null, true, review, topics,
-                    monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
+                    previous, monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
         }
 
         String answersJson;
+        String topicsJson;
         try {
             answersJson = json.writeValueAsString(request.answers());
+            topicsJson = json.writeValueAsString(topics);
         } catch (Exception e) {
             throw new IllegalStateException("答案序列化失败", e);
         }
@@ -196,10 +201,10 @@ public class LearningService {
         jdbc.update("""
                 INSERT INTO learning_record
                 (user_id, dorm_id, alert_id, course_id, course_type, paper_variant, score, answers_json,
-                 passed, attempt_no, certificate_id, material_viewed, idempotency_key)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                 topics_json, passed, attempt_no, certificate_id, material_viewed, idempotency_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 """, student.id(), dormId, request.alertId(), course.id(), course.type(),
-                paper.variant(), score, answersJson, passed ? 1 : 0, attempt, certificate, idem);
+                paper.variant(), score, answersJson, topicsJson, passed ? 1 : 0, attempt, certificate, idem);
 
         Long recordId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
@@ -235,7 +240,8 @@ public class LearningService {
 
         String next = passed ? "restored" : (attempt == 1 ? "retry" : "reviewing");
         return result(score, passed, attempt, paper.variant(), selected.source(), creditDelta,
-                currentCredit(dormId), next, certificate, false, review, topics, monthCredit(dormId, now));
+                currentCredit(dormId), next, certificate, false, review, topics, previous,
+                monthCredit(dormId, now));
     }
 
     public List<Map<String, Object>> records(long dormId) {
@@ -295,7 +301,7 @@ public class LearningService {
                                        String paperSource, int creditDelta, int creditAfter,
                                        String next, String certificate, boolean replayed,
                                        List<Map<String, Object>> review, List<Map<String, Object>> topics,
-                                       Map<String, Object> monthCredit) {
+                                       Map<String, Object> previous, Map<String, Object> monthCredit) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("score", score);
         data.put("passed", passed);
@@ -310,11 +316,12 @@ public class LearningService {
         data.put("replayed", replayed);
         data.put("review", review);
         data.put("topics", topics);
+        data.put("previous", previous);
         data.put("month_credit", monthCredit);
         return data;
     }
 
-    private record Selected(Paper paper, String source) {
+    private record Selected(Paper paper, String source, List<String> topics) {
     }
 
     /** 优先用规定库发布卷（rag），没有则回退内置题库（builtin）。 */
@@ -323,13 +330,18 @@ public class LearningService {
         List<QuizService.PaperQuestion> db = quizService.publishedQuestions(course.type(), variant);
         if (db != null && db.size() == 5) {
             List<Question> questions = new ArrayList<>();
+            List<String> topics = new ArrayList<>();
+            int index = 0;
             for (QuizService.PaperQuestion q : db) {
                 questions.add(new Question(q.stem(), q.options(), q.answerIndex(),
                         q.explanation(), q.citation()));
+                // 知识点按课程固定维度取，保证 A/B 卷与内置/发布卷之间可对比
+                topics.add(topicOf(course.id(), variant, index));
+                index++;
             }
-            return new Selected(new Paper(variant, questions), "rag");
+            return new Selected(new Paper(variant, questions), "rag", topics);
         }
-        return new Selected(course.paper(attempt), "builtin");
+        return new Selected(course.paper(attempt), "builtin", builtinTopics(course.id(), variant));
     }
 
     private Map<String, Object> alert(UserPrincipal student, long alertId) {
@@ -364,6 +376,73 @@ public class LearningService {
             case "leakage", "temp" -> courses.get("L-SAFE-01");
             default -> courses.get("L-RES-01");
         };
+    }
+
+    private static List<String> builtinTopics(String courseId, String variant) {
+        String[] labels = TOPICS.get(courseId + ":" + variant);
+        return labels == null ? List.of() : List.of(labels);
+    }
+
+    private static String topicFrom(Selected selected, int index) {
+        List<String> topics = selected.topics();
+        if (index >= 0 && index < topics.size() && !topics.get(index).isBlank()) {
+            return topics.get(index);
+        }
+        return "综合";
+    }
+
+    /** 上一次测验的知识点快照；只在第 2 次出现，旧记录没有快照时只给分数对比。 */
+    private Map<String, Object> previousAttempt(long userId, long alertId, String courseId,
+                                                int attempt, int score, List<Map<String, Object>> topics) {
+        if (attempt <= 1) {
+            return null;
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT score, topics_json FROM learning_record
+                WHERE user_id = ? AND alert_id = ? AND course_id = ? AND attempt_no = 1
+                ORDER BY id DESC LIMIT 1
+                """, userId, alertId, courseId);
+        if (rows.isEmpty()) {
+            return null;
+        }
+        int previousScore = ((Number) rows.get(0).get("score")).intValue();
+        List<Map<String, Object>> previousTopics = new ArrayList<>();
+        Object raw = rows.get(0).get("topics_json");
+        if (raw != null) {
+            try {
+                previousTopics = json.readValue(String.valueOf(raw),
+                        new TypeReference<List<Map<String, Object>>>() {});
+            } catch (Exception ignored) {
+                previousTopics = List.of();
+            }
+        }
+        Map<String, Double> previousRates = new LinkedHashMap<>();
+        for (Map<String, Object> item : previousTopics) {
+            previousRates.put(String.valueOf(item.get("topic")),
+                    ((Number) item.get("rate")).doubleValue());
+        }
+        List<Map<String, Object>> comparison = new ArrayList<>();
+        for (Map<String, Object> item : topics) {
+            String name = String.valueOf(item.get("topic"));
+            Double before = previousRates.get(name);
+            if (before == null) {
+                continue;
+            }
+            double now = ((Number) item.get("rate")).doubleValue();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("topic", name);
+            row.put("before", before);
+            row.put("now", now);
+            row.put("delta", Math.round((now - before) * 10) / 10.0);
+            comparison.add(row);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("attempt_no", 1);
+        data.put("score", previousScore);
+        data.put("delta_score", score - previousScore);
+        data.put("topics", previousTopics);
+        data.put("comparison", comparison);
+        return data;
     }
 
     private static String topicOf(String courseId, String variant, int index) {
