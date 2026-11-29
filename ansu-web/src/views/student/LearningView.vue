@@ -15,11 +15,11 @@
       <span>学习任务加载失败：{{ error }}</span>
       <button class="retry" @click="load">重试</button>
     </div>
-    <div v-else-if="!task" class="loading">加载中…</div>
+    <div v-else-if="!task" class="loading" role="status" aria-live="polite">加载中…</div>
 
     <div v-else class="m-scroll">
       <!-- 结果 -->
-      <section v-if="result" class="result-card" :class="{ pass: result.passed }">
+      <section v-if="result" ref="resultEl" class="result-card" :class="{ pass: result.passed }" tabindex="-1">
         <div class="result-icon">
           <svg v-if="result.passed" viewBox="0 0 24 24" fill="none"><path d="M12 3 4.8 7.2v5.1c0 4.2 2.9 7.2 7.2 8.7 4.3-1.5 7.2-4.5 7.2-8.7V7.2L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <svg v-else viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" /><path d="M12 8v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="16" r="1" fill="currentColor" /></svg>
@@ -76,8 +76,8 @@
         </section>
 
         <div class="review-filter" v-if="(result.review || []).length > 1">
-          <button class="rf" :class="{ on: !onlyWrong }" @click="onlyWrong = false">全部 {{ result.review.length }}</button>
-          <button class="rf" :class="{ on: onlyWrong }" :disabled="wrongCount === 0" @click="onlyWrong = true">
+          <button class="rf" :class="{ on: !onlyWrong }" :aria-pressed="!onlyWrong" @click="onlyWrong = false">全部 {{ result.review.length }}</button>
+          <button class="rf" :class="{ on: onlyWrong }" :aria-pressed="onlyWrong" :disabled="wrongCount === 0" @click="onlyWrong = true">
             只看错题 {{ wrongCount }}
           </button>
         </div>
@@ -109,7 +109,7 @@
           <span class="t">第 <b>{{ current + 1 }}</b> 题 / 共 {{ task.questions.length }} 题</span>
           <span class="s">已完成 {{ answeredCount }} 题</span>
         </div>
-        <div class="segs" role="tablist" aria-label="题目导航">
+        <div class="segs" role="group" aria-label="题目导航">
           <button
             v-for="(q, i) in task.questions"
             :key="q.no"
@@ -209,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElDialog } from 'element-plus'
 import { ElMessage } from '../../utils/feedback'
@@ -222,6 +222,7 @@ const error = ref('')
 const answers = ref<number[]>([-1, -1, -1, -1, -1])
 const submitting = ref(false)
 const result = ref<any>(null)
+const resultEl = ref<HTMLElement | null>(null)
 const current = ref(0)
 const materialOpen = ref(false)
 const confirmOpen = ref(false)
@@ -362,6 +363,8 @@ async function submit(force = false) {
     stopTimer()
     clearDraft()
     window.scrollTo({ top: 0, behavior: 'smooth' })
+    await nextTick()
+    resultEl.value?.focus()
   } catch (e: any) {
     saveDraft()
     ElMessage.error(e?.response?.data?.message || '提交失败，答案已保留')

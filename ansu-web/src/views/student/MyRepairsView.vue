@@ -44,7 +44,7 @@
           <h3>我的工单</h3>
           <span>{{ tickets.length }} 个</span>
         </div>
-        <div v-if="loading && tickets.length === 0" class="empty">正在加载…</div>
+        <div v-if="loading && tickets.length === 0" class="empty" role="status" aria-live="polite">正在加载…</div>
         <div v-else-if="tickets.length === 0" class="empty">还没有报修记录</div>
         <article v-for="t in tickets" :key="t.id" class="ticket">
           <div class="t-top">

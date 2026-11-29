@@ -6,11 +6,11 @@
         <p class="page-sub">按天或按周聚合告警、处置、申诉与学习数据，生成值班简报；数字全部来自数据库。</p>
       </div>
       <div class="gen">
-        <select v-model="gen.type" class="select">
+        <select v-model="gen.type" class="select" aria-label="简报类型">
           <option value="daily">日报</option>
           <option value="weekly">周报</option>
         </select>
-        <input v-model="gen.date" type="date" class="select" />
+        <input v-model="gen.date" type="date" class="select" aria-label="简报日期" />
         <button class="btn primary" :disabled="generating" @click="generate">
           {{ generating ? '生成中…' : '生成简报' }}
         </button>

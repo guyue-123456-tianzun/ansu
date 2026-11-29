@@ -14,7 +14,7 @@
     </div>
     <div v-else-if="!detail" class="loading">加载中…</div>
 
-    <div v-else class="m-scroll">
+    <div v-else class="m-scroll" tabindex="0" aria-label="告警详情内容">
       <!-- 摘要 -->
       <section class="summary" :class="detail.alert.status">
         <div class="top">

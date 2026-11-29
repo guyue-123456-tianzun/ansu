@@ -6,18 +6,18 @@
         <p class="page-sub">按规定条款生成 A/B 两套单选题，逐题审核后发布；发布卷会替换学习模块的内置题库。</p>
       </div>
       <div class="gen">
-        <select v-model="genForm.courseType" class="select">
+        <select v-model="genForm.courseType" class="select" aria-label="课程类型">
           <option value="resistive">阻性负载</option>
           <option value="overload">总功率</option>
           <option value="safety">漏电与温度</option>
           <option value="general">综合</option>
         </select>
-        <select v-model="genForm.mode" class="select">
+        <select v-model="genForm.mode" class="select" aria-label="生成方式">
           <option value="auto">自动（AI 优先）</option>
           <option value="ai">仅 AI</option>
           <option value="rule">仅规则</option>
         </select>
-        <select v-model.number="genForm.count" class="select">
+        <select v-model.number="genForm.count" class="select" aria-label="每卷题目数量">
           <option :value="5">5 题 / 卷</option>
           <option :value="6">6 题 / 卷</option>
           <option :value="8">8 题 / 卷</option>
@@ -59,12 +59,11 @@
           <h3>试卷</h3>
           <span class="count">{{ papers.length }} 份</span>
         </div>
-        <div class="paper-filter" role="tablist" aria-label="试卷筛选">
+        <div class="paper-filter" role="group" aria-label="试卷筛选">
           <button
             v-for="f in filters"
             :key="f.key"
-            role="tab"
-            :aria-selected="filter === f.key"
+            :aria-pressed="filter === f.key"
             :class="{ on: filter === f.key }"
             @click="setFilter(f.key)"
           >{{ f.label }}<i>{{ f.count }}</i></button>
@@ -78,6 +77,7 @@
             :key="p.id"
             class="paper"
             :class="{ active: selectedId === p.id }"
+            :aria-current="selectedId === p.id ? 'true' : undefined"
             @click="selectPaper(p.id)"
           >
             <span class="paper-body">
@@ -608,7 +608,6 @@ onMounted(load)
 .paper-filter i {
   font-style: normal;
   margin-left: 4px;
-  opacity: 0.7;
 }
 .paper-filter button:focus-visible {
   outline: 2px solid var(--accent);

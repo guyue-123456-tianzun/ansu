@@ -90,26 +90,27 @@
 
         <div class="field">
           <label>登录角色</label>
-          <div class="seg" role="radiogroup" aria-label="登录角色">
-            <button role="radio" :aria-checked="role === 'student'" :class="{ on: role === 'student' }" @click="selectRole('student')">
+          <div class="seg" role="radiogroup" aria-label="登录角色" @keydown="onRoleKey">
+            <button role="radio" data-role="student" :aria-checked="role === 'student'" :class="{ on: role === 'student' }" @click="selectRole('student')">
               <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
               学生
             </button>
-            <button role="radio" :aria-checked="role === 'manager'" :class="{ on: role === 'manager' }" @click="selectRole('manager')">
+            <button role="radio" data-role="manager" :aria-checked="role === 'manager'" :class="{ on: role === 'manager' }" @click="selectRole('manager')">
               <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
               宿管
             </button>
-            <button role="radio" :aria-checked="role === 'admin'" :class="{ on: role === 'admin' }" @click="selectRole('admin')">
+            <button role="radio" data-role="admin" :aria-checked="role === 'admin'" :class="{ on: role === 'admin' }" @click="selectRole('admin')">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 20 6v5.3c0 4.9-3.3 8.4-8 9.9-4.7-1.5-8-5-8-9.9V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.4 11.8 11.4 14l3.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
               管理员
             </button>
           </div>
-          <div class="more" role="radiogroup" aria-label="其他演示身份">
+          <div class="more" role="radiogroup" aria-label="其他演示身份" @keydown="onRoleKey">
             <span>其他演示身份</span>
             <button
               v-for="item in moreRoles"
               :key="item.value"
               role="radio"
+              :data-role="item.value"
               :aria-checked="role === item.value"
               :class="{ on: role === item.value }"
               @click="selectRole(item.value)"
@@ -121,10 +122,11 @@
         </div>
 
         <div v-if="role === 'student'" class="field">
-          <label>宿舍号</label>
+          <label for="dorm-input">宿舍号</label>
           <div class="input" :class="{ focus: dormFocused, invalid: dormError }">
             <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
             <input
+              id="dorm-input"
               v-model="dormId"
               class="val num"
               inputmode="numeric"
@@ -206,6 +208,27 @@ function validateDorm() {
 function onDormBlur() {
   dormFocused.value = false
   dormError.value = validateDorm()
+}
+
+const ROLE_ORDER = ['student', 'manager', 'admin', 'counselor', 'repair', 'guest']
+
+async function onRoleKey(event: KeyboardEvent) {
+  const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']
+  if (!keys.includes(event.key)) return
+  const target = event.target as HTMLElement | null
+  const current = target?.dataset?.role
+  if (!current) return
+  event.preventDefault()
+  const index = ROLE_ORDER.indexOf(current)
+  let next = index
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % ROLE_ORDER.length
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + ROLE_ORDER.length) % ROLE_ORDER.length
+  if (event.key === 'Home') next = 0
+  if (event.key === 'End') next = ROLE_ORDER.length - 1
+  selectRole(ROLE_ORDER[next])
+  await nextTick()
+  const btn = document.querySelector(`[data-role="${ROLE_ORDER[next]}"]`) as HTMLElement | null
+  btn?.focus()
 }
 
 function selectRole(next: string) {

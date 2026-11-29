@@ -127,7 +127,7 @@
               </div>
             </div>
             <div v-if="detail.error_message" class="error-line">解析失败：{{ detail.error_message }}</div>
-            <div class="chunks">
+            <div class="chunks" tabindex="0" role="region" aria-label="命中片段">
               <div v-for="chunk in detail.chunks" :key="chunk.chunk_no" class="chunk" :id="`chunk-${chunk.chunk_no}`">
                 <div class="chunk-head">
                   <span class="chunk-no">#{{ chunk.chunk_no }}</span>

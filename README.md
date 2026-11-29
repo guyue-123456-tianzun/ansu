@@ -284,6 +284,12 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 无障碍
+
+- axe-core WCAG A/AA 扫 19 页：0 违规、0 空名称
+- 修复：对比度 token、表单 label、题号语义、滚动区焦点、登录方向键、结果页焦点
+- 详见 [docs/a11y-report.md](docs/a11y-report.md)
+
 ## 全站回归
 
 - 22 条路由 × 6 角色、22 个接口、9 步主链路，全部通过

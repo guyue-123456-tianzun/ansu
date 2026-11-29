@@ -14,9 +14,13 @@
         </div>
       </div>
       <div class="right">
-        <button class="icon-btn" aria-label="通知" @click="router.push('/m/notifications')">
+        <button
+          class="icon-btn"
+          :aria-label="overview?.unread_notifications ? `通知，${overview.unread_notifications} 条未读` : '通知'"
+          @click="router.push('/m/notifications')"
+        >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke-width="1.7" stroke-linecap="round" /></svg>
-          <span v-if="overview?.unread_notifications" class="badge">{{ overview.unread_notifications }}</span>
+          <span v-if="overview?.unread_notifications" class="badge" aria-hidden="true">{{ overview.unread_notifications }}</span>
         </button>
         <button class="avatar" @click="profileOpen = true">{{ avatarLetter }}</button>
       </div>
