@@ -207,6 +207,58 @@ public class QueryService {
         return result;
     }
 
+    /** 学生首页：本月与上月用电、近 7 天日用电。口径与 today_kwh 一致：SUM(kW)/60。 */
+    public Map<String, Object> energySummary(long dormId) {
+        LocalDate today = LocalDate.now(TimeUtil.ZONE);
+        LocalDate monthStart = today.withDayOfMonth(1);
+        LocalDate lastStart = monthStart.minusMonths(1);
+
+        Double month = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(p_active_kw) / 60.0, 0)
+                FROM load_record WHERE dorm_id = ? AND ts >= ?
+                """, Double.class, dormId, monthStart.atStartOfDay());
+        Double last = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(p_active_kw) / 60.0, 0)
+                FROM load_record WHERE dorm_id = ? AND ts >= ? AND ts < ?
+                """, Double.class, dormId, lastStart.atStartOfDay(), monthStart.atStartOfDay());
+
+        double monthKwh = month == null ? 0 : month;
+        double lastKwh = last == null ? 0 : last;
+        Integer delta = lastKwh <= 0 ? null : (int) Math.round((monthKwh - lastKwh) * 100 / lastKwh);
+        int elapsed = today.getDayOfMonth();
+        double avgDaily = elapsed == 0 ? 0 : monthKwh / elapsed;
+
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT DATE(ts) AS d, COALESCE(SUM(p_active_kw) / 60.0, 0) AS kwh
+                FROM load_record WHERE dorm_id = ? AND ts >= ?
+                GROUP BY DATE(ts) ORDER BY d
+                """, dormId, today.minusDays(6).atStartOfDay());
+        Map<String, Double> byDate = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            byDate.put(String.valueOf(row.get("d")), ((Number) row.get("kwh")).doubleValue());
+        }
+        List<Map<String, Object>> daily = new ArrayList<>();
+        for (int i = 6; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            double kwh = byDate.getOrDefault(day.toString(), 0.0);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("date", day.toString());
+            item.put("label", (day.getMonthValue()) + "/" + day.getDayOfMonth());
+            item.put("kwh", Math.round(kwh * 1000) / 1000.0);
+            item.put("today", i == 0);
+            daily.add(item);
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("month_label", today.getMonthValue() + " 月");
+        data.put("month_kwh", Math.round(monthKwh * 1000) / 1000.0);
+        data.put("last_month_kwh", Math.round(lastKwh * 1000) / 1000.0);
+        data.put("delta_pct", delta);
+        data.put("avg_daily_kwh", Math.round(avgDaily * 1000) / 1000.0);
+        data.put("daily", daily);
+        return data;
+    }
+
     /** 学生端：本宿舍最近告警，用于首页时间线。 */
     public List<Map<String, Object>> alertsForDorm(long dormId, int limit) {
         return jdbc.queryForList("""

@@ -92,6 +92,12 @@ public class StudentController {
         return Result.ok(data);
     }
 
+    @GetMapping("/energy/summary")
+    public Result<Map<String, Object>> energySummary(@AuthenticationPrincipal UserPrincipal principal) {
+        requireStudent(principal);
+        return Result.ok(queryService.energySummary(principal.dormId()));
+    }
+
     @GetMapping("/alerts")
     public Result<List<Map<String, Object>>> alerts(
             @RequestParam(defaultValue = "5") int limit,

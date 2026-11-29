@@ -312,7 +312,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 学生首页
 
-- 桌面端补齐：近 30 分钟负荷（网格 + 回路阈值线）、最近告警、快捷入口、最近学习、全宽用电贴士
+- 桌面端补齐：近 30 分钟负荷（网格 + 回路阈值线）、最近告警、本月用电对比（近 7 天柱状）、快捷入口、最近学习、全宽用电贴士
 - 今日用电不足 0.1 kWh 时按 Wh 显示，避免「0.0 kWh」的空感受
 - 告警历史走 `GET /api/student/alerts?limit=4`
 - 详见 [docs/ui/screenshots-p3/home](docs/ui/screenshots-p3/home)

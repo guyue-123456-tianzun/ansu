@@ -186,6 +186,27 @@
             <span class="rstat">{{ alertStatusText(a.status) }}</span>
           </button>
         </section>
+
+        <section class="mcard energy">
+          <div class="card-h">
+            <h3>本月用电对比</h3>
+            <span class="more">{{ energy?.month_label || '' }}</span>
+          </div>
+          <template v-if="energy">
+            <div class="e-grid">
+              <div><span class="e-k">本月累计</span><b>{{ energy.month_kwh }}<small>kWh</small></b></div>
+              <div><span class="e-k">日均</span><b>{{ energy.avg_daily_kwh }}<small>kWh</small></b></div>
+              <div><span class="e-k">较上月</span><b :class="deltaClass">{{ deltaText }}</b></div>
+            </div>
+            <div class="e-bars" role="img" :aria-label="dailyAria">
+              <div v-for="d in energy.daily" :key="d.date" class="e-bar">
+                <i :class="{ today: d.today }" :style="{ height: barHeight(d.kwh) }" />
+                <span>{{ d.label }}</span>
+              </div>
+            </div>
+          </template>
+          <div v-else class="mini-empty">本月还没有用电数据。</div>
+        </section>
       </div>
 
       <div class="col side-col">
@@ -368,6 +389,31 @@ let extrasTimer: number | undefined
 
 const limitKw = computed(() => (Number(overview.value?.dorm?.policy_limit_w) || 1500) / 1000)
 
+const energy = ref<any>(null)
+const energyMax = computed(() => {
+  const values = (energy.value?.daily || []).map((d: any) => Number(d.kwh) || 0)
+  return Math.max(...values, 0.05)
+})
+const deltaText = computed(() => {
+  const delta = energy.value?.delta_pct
+  if (delta === null || delta === undefined) return '上月无数据'
+  if (delta === 0) return '持平'
+  return `${delta > 0 ? '+' : ''}${delta}%`
+})
+const deltaClass = computed(() => {
+  const delta = energy.value?.delta_pct
+  if (delta === null || delta === undefined || delta === 0) return 'flat'
+  return delta > 0 ? 'up' : 'down'
+})
+const dailyAria = computed(() => {
+  const rows = (energy.value?.daily || []).map((d: any) => `${d.label} ${d.kwh} 千瓦时`)
+  return `近 7 天用电：${rows.join('，')}`
+})
+
+function barHeight(kwh: number) {
+  return Math.max(4, Math.round((Number(kwh) || 0) / energyMax.value * 46)) + 'px'
+}
+
 const spark = computed(() => {
   const values = loadSeries.value.map((x) => x.kw)
   if (values.length < 2) return null
@@ -398,6 +444,7 @@ async function fetchExtras() {
     http.get('/load', { params: { dormId, minutes: 30 } }),
     http.get('/student/alerts', { params: { limit: 4 } }),
     http.get('/student/learning/records'),
+    http.get('/student/energy/summary'),
   ])
   if (results[0].status === 'fulfilled') {
     const rows = (results[0].value as any).data || []
@@ -408,6 +455,9 @@ async function fetchExtras() {
   }
   if (results[2].status === 'fulfilled') {
     learnRecords.value = (results[2].value as any).data || []
+  }
+  if (results[3].status === 'fulfilled') {
+    energy.value = (results[3].value as any).data || null
   }
 }
 
@@ -1423,6 +1473,69 @@ onUnmounted(() => {
   gap: 6px;
   margin-top: 6px;
   font-size: 10.5px;
+  color: var(--faint);
+}
+.e-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.e-grid span {
+  display: block;
+  font-size: 10px;
+  color: var(--faint);
+}
+.e-grid b {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.e-grid b small {
+  margin-left: 2px;
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--faint);
+}
+.e-grid b.up {
+  color: var(--danger);
+}
+.e-grid b.down {
+  color: var(--success);
+}
+.e-grid b.flat {
+  color: var(--muted);
+  font-size: 12px;
+}
+.e-bars {
+  margin-top: 12px;
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.e-bar {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.e-bar i {
+  width: 100%;
+  max-width: 22px;
+  border-radius: 4px 4px 2px 2px;
+  background: #c9d9f5;
+}
+.e-bar i.today {
+  background: var(--accent);
+}
+.e-bar span {
+  font-size: 8.5px;
   color: var(--faint);
 }
 .tips-wide .more.link {
