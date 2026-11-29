@@ -288,7 +288,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 - 6 个演示角色各带一句能力说明，切换即时更新
 - 宿舍号 3–4 位校验、行内报错、错误时禁用提交
-- 提交 spinner、失败横幅、2px 焦点环、≤1080 移动品牌
+- 提交 spinner；失败用全站统一错误条（含重试、焦点移到横幅）；2px 焦点环；≤1080 移动品牌
 - 详见 [docs/login-page.md](docs/login-page.md)
 
 ## 出题工作台

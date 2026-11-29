@@ -133,14 +133,17 @@
               aria-describedby="dorm-error"
               @focus="dormFocused = true"
               @blur="onDormBlur"
-              @input="dormError = ''"
+              @input="dormError = ''; loginError = ''"
             />
             <span class="hint">1 号楼</span>
           </div>
           <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
         </div>
 
-        <div v-if="loginError" class="login-error" role="alert">{{ loginError }}</div>
+        <div v-if="loginError" ref="errorBanner" class="state-banner" role="alert" tabindex="-1">
+          <span>登录失败：{{ loginError }}</span>
+          <button class="retry" :disabled="loading" @click="submit()">重试</button>
+        </div>
 
         <button class="submit" :disabled="loading || !canSubmit" @click="submit()">
           <span v-if="loading" class="spinner" aria-hidden="true" />
@@ -165,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
@@ -179,6 +182,7 @@ const loading = ref(false)
 const dormFocused = ref(false)
 const dormError = ref('')
 const loginError = ref('')
+const errorBanner = ref<HTMLElement | null>(null)
 
 const ROLE_HINTS: Record<string, string> = {
   student: '看本宿舍告警、恢复倒计时、安全学习与报修',
@@ -239,6 +243,8 @@ async function submit(target?: string) {
     await router.push(path)
   } catch (error: any) {
     loginError.value = error?.response?.data?.message || '演示身份切换失败，请检查后端是否启动'
+    await nextTick()
+    errorBanner.value?.focus()
   } finally {
     loading.value = false
   }
@@ -588,15 +594,42 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   font-size: 11px;
   color: var(--danger);
 }
-.login-error {
+.state-banner {
   margin-top: 16px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
   background: var(--danger-soft);
   border: 1px solid #f5c2c2;
   color: #8f1111;
-  font-size: 11.5px;
+  font-size: var(--text-sm);
   line-height: 1.5;
+}
+.state-banner:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+.retry {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--danger);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.retry:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.retry:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
 }
 .spinner {
   width: 14px;
