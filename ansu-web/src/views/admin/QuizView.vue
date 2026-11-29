@@ -22,7 +22,7 @@
           <option :value="6">6 题 / 卷</option>
           <option :value="8">8 题 / 卷</option>
         </select>
-        <button class="btn primary" :disabled="generating" @click="generate">
+        <button class="btn primary" :disabled="generating" :title="generating ? '正在生成，请勿离开页面' : 'AI 生成通常需要 20–50 秒'" @click="generate">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
           {{ generating ? '生成中…' : '生成 A/B 卷' }}
         </button>
@@ -59,11 +59,22 @@
           <h3>试卷</h3>
           <span class="count">{{ papers.length }} 份</span>
         </div>
+        <div class="paper-filter" role="tablist" aria-label="试卷筛选">
+          <button
+            v-for="f in filters"
+            :key="f.key"
+            role="tab"
+            :aria-selected="filter === f.key"
+            :class="{ on: filter === f.key }"
+            @click="setFilter(f.key)"
+          >{{ f.label }}<i>{{ f.count }}</i></button>
+        </div>
         <div v-if="loading && papers.length === 0" class="empty">正在加载…</div>
         <div v-else-if="papers.length === 0" class="empty">还没有试卷，先点右上角生成</div>
+        <div v-else-if="visiblePapers.length === 0" class="empty">该分组下没有试卷</div>
         <div class="paper-list">
           <button
-            v-for="p in papers"
+            v-for="p in visiblePapers"
             :key="p.id"
             class="paper"
             :class="{ active: selectedId === p.id }"
@@ -97,9 +108,19 @@
               </div>
             </div>
             <div class="actions">
-              <button v-if="detail.status === 'draft'" class="btn primary sm" :disabled="busy" @click="publish">
-                发布
-              </button>
+              <button
+                v-if="detail.status === 'draft' && approvedCount < detail.questions.length"
+                class="btn sm"
+                :disabled="busy"
+                @click="approveAll"
+              >全部通过（{{ detail.questions.length - approvedCount }}）</button>
+              <button
+                v-if="detail.status === 'draft'"
+                class="btn primary sm"
+                :disabled="busy || approvedCount < detail.questions.length"
+                :title="approvedCount < detail.questions.length ? `还有 ${detail.questions.length - approvedCount} 题未通过` : '发布后学习模块优先使用'"
+                @click="publish"
+              >{{ approvedCount < detail.questions.length ? '发布（未审核完）' : '发布' }}</button>
               <button v-if="detail.status === 'published'" class="btn sm danger-ghost" :disabled="busy" @click="retire">
                 退役
               </button>
@@ -181,6 +202,7 @@ const generating = ref(false)
 const busy = ref(false)
 const error = ref('')
 const genForm = ref({ courseType: 'resistive', count: 5, mode: 'auto' })
+const filter = ref<'all' | 'draft' | 'published'>('all')
 
 const editingId = ref<number | null>(null)
 const editForm = ref({ stem: '', options: ['', '', '', ''], answerIndex: 0, explanation: '' })
@@ -189,6 +211,15 @@ const draftCount = computed(() => papers.value.filter((p) => p.status === 'draft
 const publishedCount = computed(() => papers.value.filter((p) => p.status === 'published').length)
 const pendingQuestions = computed(() =>
   papers.value.filter((p) => p.status === 'draft').reduce((sum, p) => sum + (p.total - p.approved), 0))
+const filters = computed(() => [
+  { key: 'all' as const, label: '全部', count: papers.value.length },
+  { key: 'draft' as const, label: '草稿', count: draftCount.value },
+  { key: 'published' as const, label: '已发布', count: publishedCount.value },
+])
+const visiblePapers = computed(() => {
+  if (filter.value === 'all') return papers.value
+  return papers.value.filter((p) => p.status === filter.value)
+})
 const approvedCount = computed(() =>
   detail.value ? detail.value.questions.filter((q: any) => q.validation_status === 'approved').length : 0)
 
@@ -231,7 +262,28 @@ async function load() {
   }
 }
 
-async function selectPaper(id: number) {
+function setFilter(key: 'all' | 'draft' | 'published') {
+  filter.value = key
+  if (!visiblePapers.value.some((p) => p.id === selectedId.value)) {
+    const first = visiblePapers.value[0]
+    if (first) {
+      selectPaper(first.id, true)
+    }
+  }
+}
+
+async function selectPaper(id: number, force = false) {
+  if (!force && editingId.value !== null && id !== selectedId.value) {
+    try {
+      await ElMessageBox.confirm('当前题目有未保存的修改，切换试卷会丢失。', '未保存的修改', {
+        confirmButtonText: '放弃并切换',
+        cancelButtonText: '继续编辑',
+      })
+    } catch {
+      return
+    }
+    editingId.value = null
+  }
   selectedId.value = id
   editingId.value = null
   try {
@@ -321,7 +373,49 @@ async function review(q: any, action: 'approved' | 'rejected') {
   }
 }
 
+async function approveAll() {
+  const remaining = detail.value.questions.filter((q: any) => q.validation_status !== 'approved')
+  if (!remaining.length) return
+  try {
+    await ElMessageBox.confirm(
+      `将把剩余 ${remaining.length} 道题标记为通过，建议先逐题浏览。确定吗？`,
+      '批量通过',
+      { confirmButtonText: '全部通过', cancelButtonText: '再看看' },
+    )
+  } catch {
+    return
+  }
+  busy.value = true
+  let done = 0
+  try {
+    for (const q of remaining) {
+      await http.post(`/admin/quizzes/questions/${q.id}/review`, { action: 'approved', note: '' })
+      done++
+    }
+    ElMessage.success(`已通过 ${done} 道题`)
+    await selectPaper(selectedId.value as number, true)
+    await load()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || `已通过 ${done} 道，剩余失败`)
+  } finally {
+    busy.value = false
+  }
+}
+
 async function publish() {
+  if (approvedCount.value < detail.value.questions.length) {
+    ElMessage.warning(`还有 ${detail.value.questions.length - approvedCount.value} 题未通过审核`)
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      '发布后学习模块会优先使用这份卷子，内置题库将被替换。确定发布？',
+      '发布试卷',
+      { confirmButtonText: '发布', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
   busy.value = true
   try {
     await http.post(`/admin/quizzes/${selectedId.value}/publish`)
@@ -484,6 +578,42 @@ onMounted(load)
   cursor: pointer;
 }
 .paper:hover { background: #f8fafc; }
+.paper:focus-visible,
+.btn:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.paper-filter {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 8px;
+  flex-wrap: wrap;
+}
+.paper-filter button {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.paper-filter button.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.paper-filter i {
+  font-style: normal;
+  margin-left: 4px;
+  opacity: 0.7;
+}
+.paper-filter button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .paper.active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .paper-title { display: block; font-size: 12.5px; font-weight: 600; }
 .paper-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }

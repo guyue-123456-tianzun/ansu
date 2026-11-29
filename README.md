@@ -284,6 +284,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 出题工作台
+
+- 试卷按 全部/草稿/已发布 筛选并显示数量
+- 未审完时发布按钮禁用；审完弹确认后才发布
+- 「全部通过」批量审核（二次确认）；编辑中切换试卷会拦截
+- 详见 [docs/quiz-workbench.md](docs/quiz-workbench.md)
+
 ## 学习页交互
 
 - 题号导航（44px，已答/当前/未答）、上一题、结果页「只看错题」
