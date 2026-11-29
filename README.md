@@ -290,6 +290,12 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 修复：对比度 token、表单 label、题号语义、滚动区焦点、登录方向键、结果页焦点
 - 详见 [docs/a11y-report.md](docs/a11y-report.md)
 
+## 演示数据
+
+- 切场景/启动时自动补齐 20 间宿舍最近 60 分钟负荷，避免大屏曲线空白
+- 曲线为空时提示最后采样时间，不再只写「暂无数据」
+- 详见 [docs/demo-data.md](docs/demo-data.md)
+
 ## 全站回归
 
 - 22 条路由 × 6 角色、22 个接口、9 步主链路，全部通过

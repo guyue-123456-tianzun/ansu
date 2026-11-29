@@ -8,6 +8,11 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +23,11 @@ import com.ansu.safety.SafetyEngine;
 
 @Service
 public class DemoService {
+
+    private static final Logger log = LoggerFactory.getLogger(DemoService.class);
+
+    @Value("${ansu.demo.enabled:true}")
+    private boolean demoEnabled;
 
     private final JdbcTemplate jdbc;
     private final SafetyEngine safetyEngine;
@@ -193,7 +203,54 @@ public class DemoService {
                     violation_count = 0, credit_score = 100,
                     last_violation_at = NULL, lock_until = NULL, updated_at = ?
                 """, runId, now);
+        seedRecentLoad(runId);
         return runId;
+    }
+
+    /** 切场景/启动时补齐最近 60 分钟采样，避免大屏曲线因数据过期而空白。 */
+    private void seedRecentLoad(String runId) {
+        List<Long> dormIds = jdbc.query("SELECT id FROM dorm ORDER BY id",
+                (rs, rowNum) -> rs.getLong(1));
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
+        List<Object[]> batch = new ArrayList<>();
+        for (Long dormId : dormIds) {
+            double base = 0.03 + ((dormId * 7) % 40) / 1000.0;
+            for (int i = 60; i >= 0; i--) {
+                double wave = Math.sin((i + dormId) / 9.0) * 0.011;
+                double kw = Math.max(0.02, base + wave);
+                batch.add(new Object[]{dormId, now.minusMinutes(i), kw, 0.98, 5, 28.0,
+                        "seed", runId});
+            }
+        }
+        try {
+            int[] rows = jdbc.batchUpdate("""
+                    INSERT IGNORE INTO load_record
+                    (dorm_id, ts, p_active_kw, pf, leakage_ma, temp_c, source, demo_run_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, batch);
+            int inserted = 0;
+            for (int row : rows) {
+                if (row > 0) inserted++;
+            }
+            log.info("demo seed load affected={}/{} run={}", inserted, rows.length, runId);
+        } catch (Exception e) {
+            log.error("demo seed load failed run={}", runId, e);
+        }
+    }
+
+    /** 后端启动时若负荷数据已过期，自动补一段，避免演示页空白。 */
+    @EventListener(ApplicationReadyEvent.class)
+    public void refreshStaleLoad() {
+        log.info("refreshStaleLoad enabled={}", demoEnabled);
+        if (!demoEnabled) {
+            return;
+        }
+        LocalDateTime latest = jdbc.queryForObject(
+                "SELECT MAX(ts) FROM load_record", LocalDateTime.class);
+        if (latest != null && latest.isAfter(LocalDateTime.now(TimeUtil.ZONE).minusMinutes(10))) {
+            return;
+        }
+        seedRecentLoad(activeRunId());
     }
 
     public String activeRunId() {

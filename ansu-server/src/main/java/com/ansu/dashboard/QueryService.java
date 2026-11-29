@@ -65,6 +65,7 @@ public class QueryService {
                        d.lock_until, d.active_alert_id,
                        (SELECT l.p_active_kw FROM load_record l
                         WHERE l.dorm_id = d.id ORDER BY l.ts DESC LIMIT 1) AS p_kw,
+                       (SELECT MAX(l.ts) FROM load_record l WHERE l.dorm_id = d.id) AS last_seen,
                        (SELECT MAX(al.ts) FROM action_log al
                         WHERE al.subject_type = 'alert' AND al.subject_id = d.active_alert_id
                           AND al.action = 'student_removed') AS removed_at
@@ -81,6 +82,7 @@ public class QueryService {
             item.put("violation_count", l(row.get("violation_count")));
             item.put("lock_until", TimeUtil.iso(ldt(row.get("lock_until"))));
             item.put("power_w", Math.round(d(row.get("p_kw")) * 1000));
+            item.put("last_seen", TimeUtil.iso(TimeUtil.toLocal(row.get("last_seen"))));
             boolean cutOff = "cut_off".equals(s(row.get("status")));
             Map<String, Object> recovery = cutOff
                     ? recoveryInfo(l(row.get("active_alert_id")), ldt(row.get("removed_at")), now)

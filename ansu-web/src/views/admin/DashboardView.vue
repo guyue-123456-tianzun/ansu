@@ -304,7 +304,10 @@ const lastEventTime = computed(() => {
 const chartHint = computed(() => {
   if (error.value) return '数据加载失败，图表暂不可用'
   if (loading.value && !summary.value) return '正在加载功率曲线…'
-  if (!loading.value && loadPoints.value.length === 0) return '暂无功率曲线数据'
+  if (!loading.value && loadPoints.value.length === 0) {
+    const last = selectedDormData.value?.last_seen
+    return last ? `最近 60 分钟无采样 · 最后更新 ${stampTime(last)}` : '暂无功率曲线数据'
+  }
   return ''
 })
 
@@ -336,6 +339,17 @@ const flowHeadline = computed(() => {
 function timeOf(ts: number) {
   return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false })
 }
+function stampTime(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mi = String(date.getMinutes()).padStart(2, '0')
+  return `${mm}-${dd} ${hh}:${mi}`
+}
+
 function shortTime(value?: string) {
   if (!value) return ''
   const date = new Date(value)
