@@ -57,11 +57,33 @@
         <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
         <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
       </button>
-      <div class="who">
-        <div class="avatar">{{ avatar }}</div>
-        <div>
-          <div class="n">{{ auth.user?.display_name || '演示用户' }}</div>
-          <div class="r">{{ roleText }} · 1 号楼</div>
+      <div ref="menuWrap" class="who-wrap">
+        <button
+          ref="triggerRef"
+          type="button"
+          class="who"
+          aria-haspopup="menu"
+          :aria-expanded="menuOpen"
+          @click.stop="toggleMenu"
+          @keydown.down.prevent="openMenu(true)"
+          @keydown.esc.prevent="closeMenu(true)"
+        >
+          <span class="avatar" aria-hidden="true">{{ avatar }}</span>
+          <span class="who-text">
+            <span class="n">{{ auth.user?.display_name || '演示用户' }}</span>
+            <span class="r">{{ roleText }} · 1 号楼</span>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div v-if="menuOpen" class="menu" role="menu" aria-label="账号菜单" @click.stop @keydown="onMenuKey">
+          <div class="menu-head" role="presentation">
+            <b>{{ auth.user?.display_name || '演示用户' }}</b>
+            <span>{{ roleText }} · 1 号楼</span>
+          </div>
+          <button class="menu-item" type="button" role="menuitem" @click="goNotifications">通知中心</button>
+          <button class="menu-item" type="button" role="menuitem" @click="switchRole">切换角色</button>
         </div>
       </div>
     </header>
@@ -73,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
@@ -89,6 +111,74 @@ withDefaults(defineProps<{
 
 const router = useRouter()
 const auth = useAuthStore()
+
+const menuOpen = ref(false)
+const menuWrap = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+
+function onDocClick(event: MouseEvent) {
+  if (!menuOpen.value) return
+  const target = event.target as Node | null
+  if (target && menuWrap.value && !menuWrap.value.contains(target)) {
+    menuOpen.value = false
+  }
+}
+
+function openMenu(focusFirst = false) {
+  menuOpen.value = true
+  if (focusFirst) {
+    nextTick(() => {
+      const first = menuWrap.value?.querySelector('.menu-item') as HTMLElement | null
+      first?.focus()
+    })
+  }
+}
+
+function toggleMenu() {
+  if (menuOpen.value) {
+    closeMenu()
+  } else {
+    openMenu()
+  }
+}
+
+function closeMenu(returnFocus = false) {
+  menuOpen.value = false
+  if (returnFocus) {
+    triggerRef.value?.focus()
+  }
+}
+
+function onMenuKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMenu(true)
+    return
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  event.preventDefault()
+  const items = [...(menuWrap.value?.querySelectorAll('.menu-item') || [])] as HTMLElement[]
+  if (!items.length) return
+  const current = items.indexOf(document.activeElement as HTMLElement)
+  const next = event.key === 'ArrowDown'
+    ? (current + 1) % items.length
+    : (current - 1 + items.length) % items.length
+  items[next]?.focus()
+}
+
+function goNotifications() {
+  closeMenu()
+  router.push('/admin/notifications')
+}
+
+function switchRole() {
+  closeMenu()
+  auth.logout()
+  router.push('/login')
+}
+
+onMounted(() => document.addEventListener('click', onDocClick))
+onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 const avatar = computed(() => (auth.user?.display_name || '安').trim().slice(0, 1))
 const roleText = computed(() => {
@@ -264,11 +354,99 @@ const roleText = computed(() => {
   place-items: center;
   border: 2px solid #fff;
 }
+.who-wrap {
+  position: relative;
+}
 .who {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding-left: 8px;
+  padding: 4px 6px 4px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.who:hover {
+  background: #f6f9fd;
+}
+.who:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.who-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+.chev {
+  width: 13px;
+  height: 13px;
+  color: var(--faint);
+  transition: transform 0.18s ease;
+}
+.who[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 190px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-2);
+  z-index: 60;
+}
+.menu-head {
+  padding: 8px 10px 9px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.menu-head b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.menu-head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .who,
+  .chev {
+    transition: none;
+  }
 }
 .avatar {
   width: 34px;

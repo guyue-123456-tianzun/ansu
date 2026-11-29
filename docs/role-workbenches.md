@@ -57,6 +57,8 @@ GET /api/counselor/overview     # counselor / manager / admin
 | repair | `/repair/workbench` |
 | counselor | `/counselor/overview` |
 
+管理端顶栏右侧的用户块可点击，打开账号菜单（通知中心、切换角色）；支持 Enter/↓ 打开、↑/↓ 切换、Esc 关闭并回到触发按钮。
+
 ## 4. 已知边界
 
 - 维修工不能拒单/转单，只能开始与完成；派单完全由系统决定。
