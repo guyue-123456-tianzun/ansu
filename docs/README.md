@@ -30,6 +30,7 @@
 - [learning-ux.md](learning-ux.md)：学习页交互优化（题号导航、草稿、超时、无障碍）
 - [quiz-workbench.md](quiz-workbench.md)：出题工作台（筛选、批量审核、发布守卫）
 - [login-page.md](login-page.md)：登录页（角色说明、校验、状态与移动端）
+- [regression-report.md](regression-report.md)：全站回归（22 路由 / 22 接口 / 9 步主链路）
 - [ai-quiz.md](ai-quiz.md)：ansu-ai 出题接入（LLM 优先、规则回退）
 - [ai-explain.md](ai-explain.md)：/ai/explain 三段式解释（护栏 + 缓存 + 模板兜底）
 - [ai-briefing.md](ai-briefing.md)：/ai/briefing 简报成文（护栏 + 模板兜底）

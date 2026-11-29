@@ -284,6 +284,12 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 全站回归
+
+- 22 条路由 × 6 角色、22 个接口、9 步主链路，全部通过
+- 修复： favicon 404、访客可见管理操作（已只读化）
+- 脚本在 `scripts/regression/`，报告 [docs/regression-report.md](docs/regression-report.md)
+
 ## 登录页
 
 - 6 个演示角色各带一句能力说明，切换即时更新

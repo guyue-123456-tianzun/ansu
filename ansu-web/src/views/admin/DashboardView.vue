@@ -13,7 +13,9 @@
         </span>
       </h1>
       <div class="head-actions">
+        <span v-if="isGuest" class="readonly-tag">只读访客 · 不能操作</span>
         <span class="run-id">run {{ summary?.run_id || '—' }}</span>
+        <template v-if="!isGuest">
         <button class="btn" :disabled="resetting" @click="resetDemo">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           {{ resetting ? '重置中…' : '重置演示' }}
@@ -26,6 +28,7 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
           {{ injecting ? '注入中…' : '注入 800W 阻性负载' }}
         </button>
+        </template>
       </div>
     </div>
 
@@ -267,6 +270,7 @@ let timer: number | undefined
 let clockTimer: number | undefined
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
+const isGuest = computed(() => auth.user?.role === 'guest')
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
 const abnormalCount = computed(() => dorms.value.filter((d) => d.status === 'warned' || d.status === 'cut_off').length)
 const lockedDorm = computed(() => dorms.value.find((d) => d.status === 'locked'))
@@ -584,6 +588,28 @@ function resizeChart() {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.readonly-tag {
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.readonly-tag {
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 10.5px;
+  font-weight: 500;
 }
 .run-id {
   font-size: 11.5px;
