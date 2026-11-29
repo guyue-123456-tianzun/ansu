@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>安宿 · 方案 01 通透蓝白</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0b1f3a;
+    --ink-2: #3e5573;
+    --muted: #647c99;
+    --line: #e2ebf8;
+    --blue: #1769ff;
+    --blue-deep: #0b4fd1;
+    --blue-soft: #f0f6ff;
+    --sky: #3fbdff;
+    --bg: #f5f9ff;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(760px 560px at 10% 4%, rgba(63, 189, 255, .20), transparent 62%),
+      radial-gradient(880px 640px at 92% 96%, rgba(23, 105, 255, .10), transparent 64%);
+    pointer-events: none;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(23, 73, 126, .055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 73, 126, .055) 1px, transparent 1px);
+    background-size: 76px 76px;
+    -webkit-mask-image: radial-gradient(1180px 860px at 48% 46%, #000 0%, transparent 84%);
+    mask-image: radial-gradient(1180px 860px at 48% 46%, #000 0%, transparent 84%);
+    pointer-events: none;
+  }
+  .page {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+    min-height: 100vh;
+  }
+  .hero {
+    display: flex; flex-direction: column;
+    padding: 50px 72px 34px 64px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, #3388ff, #0f5ae6);
+    box-shadow: 0 8px 18px -8px rgba(23, 105, 255, .7);
+  }
+  .logo svg { width: 22px; height: 22px; }
+  .name { font-size: 16px; font-weight: 600; letter-spacing: 2px; }
+  .en {
+    margin-top: 3px;
+    font-size: 8.5px; letter-spacing: 2.4px; font-weight: 500;
+    color: #7b91ad;
+  }
+  .hero-body { margin-top: 74px; max-width: 520px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 12px; font-weight: 600; color: var(--blue);
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 4px rgba(23, 105, 255, .13);
+  }
+  h1 {
+    margin-top: 18px;
+    font-size: 49px; line-height: 1.18; font-weight: 600; letter-spacing: -1.6px;
+    color: var(--ink);
+  }
+  h1 em {
+    font-style: normal; color: var(--blue);
+    background: linear-gradient(transparent 74%, rgba(23, 105, 255, .16) 0);
+  }
+  .lead {
+    margin-top: 18px;
+    font-size: 13.5px; line-height: 1.95; color: #5a7290;
+    max-width: 400px;
+  }
+  .meter {
+    margin-top: 38px;
+    padding: 16px 20px 12px;
+    background: rgba(255, 255, 255, .9);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 22px 44px -34px rgba(11, 37, 69, .45);
+  }
+  .meter-top { display: flex; align-items: center; justify-content: space-between; }
+  .live { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 600; color: var(--blue); }
+  .live i { width: 5px; height: 5px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .14); }
+  .meter-tag { font-size: 10px; color: #7d93ae; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+  .metrics > div { padding-left: 18px; border-left: 1px solid #edf3fc; }
+  .metrics > div:first-child { padding-left: 0; border-left: 0; }
+  .metrics b {
+    display: block;
+    font-family: "Cascadia Mono", Consolas, "Segoe UI", monospace;
+    font-size: 27px; font-weight: 500; letter-spacing: -.8px; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .metrics b i { font-style: normal; font-size: 10px; margin-left: 3px; color: #7d93ae; letter-spacing: 0; }
+  .metrics span { display: block; margin-top: 3px; font-size: 10px; color: #7d93ae; }
+  .chart { display: block; width: 100%; height: 76px; margin-top: 6px; }
+  .chart-cap { display: flex; justify-content: space-between; margin-top: 3px; font-size: 9px; color: #93a7bf; }
+
+  .features { margin-top: 34px; max-width: 520px; }
+  .feature {
+    display: grid; grid-template-columns: 22px 1fr; gap: 13px;
+    padding: 14px 0;
+    border-top: 1px solid rgba(23, 73, 126, .085);
+  }
+  .feature:first-child { border-top: 0; padding-top: 2px; }
+  .feature svg { width: 18px; height: 18px; color: var(--blue); margin-top: 1px; }
+  .feature b { display: block; font-size: 12.5px; font-weight: 600; color: #16304f; }
+  .feature p { margin-top: 4px; font-size: 11.5px; line-height: 1.7; color: #647c99; }
+  .brand-foot {
+    margin-top: auto; padding-top: 28px;
+    font-size: 10px; color: #8298b2; letter-spacing: .3px;
+  }
+
+  .form-side {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 36px 48px;
+    background: radial-gradient(560px 460px at 52% 46%, rgba(23, 105, 255, .075), transparent 72%);
+  }
+  .step { font-size: 9.5px; letter-spacing: .4px; color: #8298b2; }
+  .card {
+    width: 434px;
+    background: #fff;
+    border: 1px solid #dbe7f8;
+    border-radius: 20px;
+    padding: 30px 32px 26px;
+    box-shadow: 0 44px 80px -42px rgba(11, 37, 69, .48), 0 2px 6px rgba(11, 37, 69, .05);
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; }
+  .env {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 9px; border-radius: 999px;
+    background: #eff6ff; color: #2563eb; font-size: 9.5px;
+  }
+  .env i { width: 5px; height: 5px; border-radius: 50%; background: #16a34a; }
+  .card h2 { margin-top: 14px; font-size: 28px; font-weight: 600; letter-spacing: -.9px; color: var(--ink); }
+  .card .sub { margin-top: 7px; font-size: 12px; line-height: 1.65; color: #5a7290; }
+  .field { margin-top: 22px; }
+  .field-label { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+  .field-label label { font-size: 11.5px; font-weight: 600; letter-spacing: .2px; }
+  .field-label span { font-size: 9.5px; color: #8298b2; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .role {
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 12px 12px 11px;
+    border: 1px solid #e4ecf9; border-radius: 12px;
+    background: #fbfdff; text-align: left; cursor: pointer;
+    font-family: inherit; color: inherit;
+  }
+  .role svg { width: 18px; height: 18px; color: #7a93b2; }
+  .role b { margin-top: 9px; font-size: 12.5px; font-weight: 600; color: #16304f; }
+  .role span { margin-top: 2px; font-size: 9.5px; line-height: 1.4; color: #7d93ae; }
+  .role.on { background: #f0f6ff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23, 105, 255, .10); }
+  .role.on svg { color: var(--blue); }
+  .role.on b { color: var(--blue-deep); }
+  .more { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .more > span { font-size: 9.5px; color: #7d93ae; margin-right: 3px; }
+  .more button {
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid #e4ecf9; background: #fff; color: #3e5573;
+    font-size: 10px; font-family: inherit; cursor: pointer;
+  }
+  .more button.on { border-color: var(--blue); color: var(--blue-deep); background: #f0f6ff; }
+  .hint { margin-top: 10px; min-height: 15px; font-size: 10.5px; color: #7d93ae; }
+  .input {
+    display: flex; align-items: center; gap: 10px;
+    height: 46px; padding: 0 14px;
+    border: 1px solid #e1eaf7; border-radius: 10px; background: #f9fbff;
+    color: #7a93b2;
+  }
+  .input svg { width: 16px; height: 16px; }
+  .input input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font-family: "Cascadia Mono", Consolas, "Segoe UI", monospace;
+    font-size: 17px; font-weight: 500; letter-spacing: 2px; color: var(--ink);
+  }
+  .input .unit { font-size: 9.5px; color: #8298b2; }
+  .submit {
+    margin-top: 22px; width: 100%; height: 48px;
+    border: 0; border-radius: 10px;
+    background: linear-gradient(180deg, #2b7bff, #1769ff);
+    color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .5px;
+    font-family: inherit; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 12px 24px -12px rgba(23, 105, 255, .75);
+  }
+  .submit svg { width: 16px; height: 16px; }
+  .note { margin-top: 14px; font-size: 10px; line-height: 1.75; color: #8298b2; }
+  .note b { color: #5a7290; font-weight: 600; }
+  .quick { margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf3fc; }
+  .q-label { font-size: 9.5px; color: #8298b2; }
+  .q-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .q {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 27px; padding: 0 10px; border-radius: 7px;
+    border: 1px solid #edf3fc; background: #fbfdff; color: #3e5573;
+    font-size: 9.5px; font-family: inherit; cursor: pointer;
+  }
+  .q-dot { width: 5px; height: 5px; border-radius: 50%; background: #94a3b8; }
+  .q-dot.danger { background: #e5484d; }
+  .q-dot.info { background: #1769ff; }
+  .q-dot.ok { background: #16a34a; }
+  .foot { margin-top: 16px; font-size: 9.5px; color: #93a7bf; letter-spacing: .3px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="hero">
+    <div class="brand-row">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2.6 19.6 6v5.2c0 4.8-3.2 8.3-7.6 9.8-4.4-1.5-7.6-5-7.6-9.8V6L12 2.6Z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" opacity=".92"/>
+          <path d="M12.7 7.2 9 12.7h2.7l-.8 4.2 3.9-5.7h-2.7l.6-4Z" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="name">安宿</div>
+        <div class="en">ANSU · CAMPUS ENERGY SAFETY</div>
+      </div>
+    </div>
+
+    <div class="hero-body">
+      <div class="eyebrow"><i class="dot"></i>宿舍用电安全共治平台</div>
+      <h1>让每一度电，<br>都<em>有迹可循</em>。</h1>
+      <p class="lead">实时感知、5 秒识别分闸，把一次隐患处置变成可复盘的闭环。</p>
+
+      <div class="meter">
+        <div class="meter-top">
+          <span class="live"><i></i>实时监测中</span>
+          <span class="meter-tag">1 号楼 · 20 间宿舍</span>
+        </div>
+        <div class="metrics">
+          <div><b>20</b><span>间宿舍</span></div>
+          <div><b>5<i>s</i></b><span>识别到分闸</span></div>
+          <div><b>100<i>%</i></b><span>处置闭环</span></div>
+        </div>
+        <svg class="chart" viewBox="0 0 520 76" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fill01" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1769ff" stop-opacity=".22"/>
+              <stop offset="100%" stop-color="#1769ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="32" x2="520" y2="32" stroke="#c3d2e5" stroke-width="1" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
+          <path d="M0 64 L42 63 L74 64 L104 61 L136 63 L172 62 L206 64 L240 63 L268 64 L292 62 L300 18 L308 64 L338 63 L372 64 L406 63 L442 64 L478 62 L520 63 L520 76 L0 76 Z" fill="url(#fill01)"/>
+          <path d="M0 64 L42 63 L74 64 L104 61 L136 63 L172 62 L206 64 L240 63 L268 64 L292 62 L300 18 L308 64 L338 63 L372 64 L406 63 L442 64 L478 62 L520 63" stroke="#1769ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          <line x1="300" y1="18" x2="300" y2="64" stroke="#1769ff" stroke-width="1" stroke-dasharray="3 4" opacity=".35" vector-effect="non-scaling-stroke"/>
+          <circle cx="300" cy="18" r="2.6" fill="#1769ff" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="chart-cap"><span>负载曲线 · 最近 30 分钟</span><span>阈值 3.5 kW</span></div>
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 15.5 8 10l4 4 5-6 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".45"/></svg>
+          <div><b>异常负载自动撤除</b><p>阻性超过阈值 5 秒内分闸，30 秒后安全恢复。</p></div>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.8v5h5M9 13h6M9 16.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div><b>证据与学习形成闭环</b><p>告警可追溯、可申诉，也能转化为一次安全学习。</p></div>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="9" r="2.6" stroke="currentColor" stroke-width="1.7"/><circle cx="16.5" cy="10.5" r="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M3 19c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M13 19c.3-2.2 1.8-3.5 3.7-3.5 2 0 3.5 1.3 3.8 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div><b>三方协同处置</b><p>宿管复核、维修接单、辅导员关注，职责清晰不越位。</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="brand-foot">江西水利电力大学 · 学生社区 · 安宿 v1.0</div>
+  </section>
+
+  <section class="form-side">
+    <div class="card">
+      <div class="card-top"><span class="step">演示入口</span><span class="env"><i></i>演示环境</span></div>
+      <h2>进入安宿</h2>
+      <p class="sub">选择身份，查看与你相关的用电数据。</p>
+
+      <div class="field">
+        <div class="field-label"><label>登录身份</label><span>6 个演示角色</span></div>
+        <div class="roles">
+          <button class="role on">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <b>学生</b><span>告警 · 学习 · 报修</span>
+          </button>
+          <button class="role">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <b>宿管</b><span>申诉 · 工单 · 大屏</span>
+          </button>
+          <button class="role">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 20 6v5.3c0 4.9-3.3 8.4-8 9.9-4.7-1.5-8-5-8-9.9V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 11.8 11.4 14l3.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <b>管理员</b><span>规定 · 出题 · 数据</span>
+          </button>
+        </div>
+        <div class="more">
+          <span>其他身份</span>
+          <button>辅导员</button>
+          <button>维修工</button>
+          <button>访客</button>
+        </div>
+        <p class="hint">看本宿舍告警、恢复倒计时、安全学习与报修</p>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><label>宿舍号</label><span>1 号楼</span></div>
+        <div class="input">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <input value="314" readonly />
+          <span class="unit">间</span>
+        </div>
+      </div>
+
+      <button class="submit">进入演示
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="note">演示身份仅用于展示数据与流程，<b>不校验密码</b>；正式版将接入学校统一身份认证。</p>
+
+      <div class="quick">
+        <div class="q-label">快速进入</div>
+        <div class="q-row">
+          <button class="q"><i class="q-dot danger"></i>314 · 分闸中</button>
+          <button class="q"><i class="q-dot info"></i>宿管 · 申诉复核</button>
+          <button class="q"><i class="q-dot ok"></i>管理员 · 解锁</button>
+        </div>
+      </div>
+    </div>
+    <div class="foot">安宿 v1.0 · 仅用于教学演示</div>
+  </section>
+</div>
+</body>
+</html>

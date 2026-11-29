@@ -4,8 +4,8 @@
       <div class="brand-row">
         <div class="logo">
           <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" />
-            <path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="#7cc9f2" />
+            <path d="M12 2.6 19.6 6v5.2c0 4.8-3.2 8.3-7.6 9.8-4.4-1.5-7.6-5-7.6-9.8V6L12 2.6Z" stroke="#d8efff" stroke-width="1.4" stroke-linejoin="round" opacity=".9" />
+            <path d="M12.7 7.2 9 12.7h2.7l-.8 4.2 3.9-5.7h-2.7l.6-4Z" fill="#8fd2ff" />
           </svg>
         </div>
         <div>
@@ -23,23 +23,27 @@
       <div class="glass">
         <div class="glass-head">
           <span class="live"><i class="pulse cyan" />实时监测中</span>
-          <span class="glass-tag">1 号楼</span>
+          <span class="glass-tag">1 号楼 · 20 间宿舍</span>
         </div>
         <div class="glass-metrics">
           <div><b class="num">20</b><span>间宿舍</span></div>
           <div><b class="num">5<i>s</i></b><span>识别到分闸</span></div>
           <div><b class="num">100<i>%</i></b><span>处置闭环</span></div>
         </div>
-        <svg class="glass-wave" viewBox="0 0 420 56" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="glass-wave" viewBox="0 0 520 80" fill="none" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#62c8ff" stop-opacity=".3" />
-              <stop offset="100%" stop-color="#62c8ff" stop-opacity="0" />
+              <stop offset="0%" stop-color="#6fd0ff" stop-opacity=".32" />
+              <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
             </linearGradient>
           </defs>
-          <path d="M0 46 L120 46 L132 46 L138 30 L144 46 L156 46 L210 46 L222 44 L228 18 L234 44 L246 46 L320 46 L332 46 L338 36 L344 46 L356 46 L420 46 L420 56 L0 56 Z" fill="url(#gw)" />
-          <path d="M0 46 L120 46 L132 46 L138 30 L144 46 L156 46 L210 46 L222 44 L228 18 L234 44 L246 46 L320 46 L332 46 L338 36 L344 46 L356 46 L420 46" stroke="#7cc9f2" stroke-width="1.3" opacity=".65" />
+          <line x1="0" y1="34" x2="520" y2="34" stroke="#8fbde7" stroke-width="1" stroke-dasharray="4 5" opacity=".42" vector-effect="non-scaling-stroke" />
+          <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66 L520 80 L0 80 Z" fill="url(#gw)" />
+          <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#6fd0ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+          <line x1="300" y1="20" x2="300" y2="67" stroke="#6fd0ff" stroke-width="1" stroke-dasharray="3 4" opacity=".4" vector-effect="non-scaling-stroke" />
+          <circle cx="300" cy="20" r="2.6" fill="#9adcff" />
         </svg>
+        <div class="glass-cap"><span>负载曲线 · 最近 30 分钟</span><span>虚线为触发阈值</span></div>
       </div>
 
       <div class="features">
@@ -64,25 +68,19 @@
       </div>
 
       <div class="brand-foot">江西水利电力大学 · 学生社区 · 安宿 v1.0</div>
-
-      <svg class="deco" viewBox="0 0 720 720" fill="none" aria-hidden="true">
-        <circle cx="520" cy="260" r="260" stroke="rgba(124,201,242,.08)" stroke-width="1" />
-        <circle cx="520" cy="260" r="170" stroke="rgba(124,201,242,.1)" stroke-width="1" />
-        <path d="M250 260h270M520 20v480" stroke="rgba(124,201,242,.06)" stroke-width="1" />
-      </svg>
     </section>
 
     <section class="form-panel">
       <div class="mobile-brand">
         <div class="mb-logo">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" /><path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="#7cc9f2" /></svg>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 19.6 6v5.2c0 4.8-3.2 8.3-7.6 9.8-4.4-1.5-7.6-5-7.6-9.8V6L12 2.6Z" stroke="#d8efff" stroke-width="1.4" stroke-linejoin="round" opacity=".9" /><path d="M12.7 7.2 9 12.7h2.7l-.8 4.2 3.9-5.7h-2.7l.6-4Z" fill="#8fd2ff" /></svg>
         </div>
         <div class="mb-text"><b>安宿</b><span>宿舍用电安全共治平台</span></div>
       </div>
 
       <div class="form-card">
         <div class="step-row">
-          <span class="step">DEMO ACCESS · 01</span>
+          <span class="step">演示入口</span>
           <span class="env"><i />演示环境</span>
         </div>
         <h2>进入安宿</h2>
@@ -306,141 +304,148 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 
 <style scoped>
 .login {
-  --brand-ink: #0f1a21;
-  --paper: #f2efe8;
-  --surface: #fbf9f4;
-  --line-dark: rgba(255, 255, 255, 0.13);
-  --line-ink: rgba(20, 32, 40, 0.14);
-  --orange: #c2410c;
-  --orange-deep: #9a3412;
+  --ink: #0b1f3a;
+  --ink-2: #334b6b;
+  --muted: #566f8e;
+  --faint: #647c99;
+  --line: #dfe9f8;
+  --blue: #1769ff;
+  --blue-deep: #0f57d8;
+  --blue-soft: #f0f6ff;
+  --cyan: #6fd0ff;
+  --danger: #b4232a;
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-  background: var(--paper);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  background: #fbfdff;
 }
+
+/* ---------- 左侧：深电蓝品牌区 ---------- */
 .brand-panel {
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 46px 56px 30px;
-  color: #edf3f6;
-  background: var(--brand-ink);
-  border-right: 1px solid rgba(0, 0, 0, 0.25);
+  padding: 46px 72px 28px 64px;
+  color: #eaf4ff;
+  background:
+    radial-gradient(900px 640px at 18% -6%, #1d64cf 0%, rgba(29, 100, 207, 0) 58%),
+    radial-gradient(720px 620px at 92% 104%, rgba(56, 189, 248, 0.3), rgba(56, 189, 248, 0) 62%),
+    linear-gradient(158deg, #0f3f8c 0%, #0a2c66 46%, #071e46 100%);
+  border-right: 1px solid rgba(4, 19, 43, 0.5);
 }
 .brand-panel::before {
-  content: 'ANSU';
+  content: '';
   position: absolute;
-  left: -14px;
-  bottom: -54px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 226px;
-  line-height: 1;
-  letter-spacing: -12px;
-  color: rgba(255, 255, 255, 0.035);
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(140, 200, 255, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(140, 200, 255, 0.085) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25) 82%, transparent);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25) 82%, transparent);
   pointer-events: none;
 }
 .brand-panel::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 4px;
-  height: 100%;
-  background: var(--orange);
-}
-.deco {
-  display: none;
+  right: -180px;
+  bottom: -220px;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 200, 255, 0.16);
+  box-shadow: 0 0 0 90px rgba(120, 190, 255, 0.045), 0 0 0 180px rgba(120, 190, 255, 0.03);
+  pointer-events: none;
 }
 .brand-row {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
 }
 .logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 7px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(160, 215, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .logo svg {
   width: 22px;
   height: 22px;
 }
 .name {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 1.5px;
+  letter-spacing: 2px;
+  color: #f4faff;
 }
 .en {
-  margin-top: 2px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 8px;
-  letter-spacing: 2px;
-  color: rgba(237, 243, 246, 0.7);
+  margin-top: 3px;
+  font-size: 8.5px;
+  letter-spacing: 2.4px;
+  font-weight: 500;
+  color: #dfeeff;
 }
 .hero {
   position: relative;
   z-index: 1;
   margin-top: 66px;
-  max-width: 460px;
+  max-width: 512px;
 }
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 1.4px;
-  color: #f0a06a;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8fd2ff;
 }
 .pulse {
   width: 6px;
   height: 6px;
-  background: var(--orange);
-  box-shadow: none;
-  border-radius: 1px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 4px rgba(111, 208, 255, 0.16), 0 0 12px rgba(111, 208, 255, 0.8);
 }
 .pulse.cyan {
-  background: var(--orange);
-  box-shadow: none;
+  background: #4ade80;
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.16);
 }
 .hero h1 {
   margin: 18px 0 0;
-  font-size: clamp(36px, 3.7vw, 48px);
-  line-height: 1.2;
+  font-size: clamp(36px, 3.4vw, 48px);
+  line-height: 1.18;
   font-weight: 600;
-  letter-spacing: -1.6px;
-  color: #f2f7f9;
+  letter-spacing: -1.5px;
+  color: #f6fbff;
 }
 .hero h1 em {
   font-style: normal;
-  color: #f0a06a;
-  box-shadow: inset 0 -0.28em 0 rgba(194, 65, 12, 0.18);
+  color: var(--cyan);
 }
 .hero p {
   margin: 18px 0 0;
-  max-width: 380px;
-  font-size: 12.5px;
-  line-height: 1.85;
-  color: rgba(237, 243, 246, 0.7);
+  max-width: 400px;
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: rgba(214, 234, 255, 0.78);
 }
+
+/* 监测条 */
 .glass {
   position: relative;
   z-index: 1;
   margin-top: 34px;
-  max-width: 460px;
-  padding: 16px 0 10px;
-  border-radius: 0;
-  background: transparent;
-  border-top: 1px solid var(--line-dark);
-  border-bottom: 1px solid var(--line-dark);
-  backdrop-filter: none;
+  max-width: 512px;
+  padding: 16px 0 12px;
+  border-top: 1px solid rgba(160, 210, 255, 0.22);
+  border-bottom: 1px solid rgba(160, 210, 255, 0.16);
 }
 .glass-head {
   display: flex;
@@ -451,24 +456,22 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9.5px;
-  letter-spacing: 1px;
-  color: rgba(237, 243, 246, 0.68);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #9ddcff;
 }
 .glass-tag {
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  color: rgba(237, 243, 246, 0.68);
+  font-size: 10px;
+  color: rgba(200, 226, 255, 0.72);
 }
 .glass-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .glass-metrics div {
-  padding-left: 16px;
-  border-left: 1px solid var(--line-dark);
+  padding-left: 18px;
+  border-left: 1px solid rgba(160, 210, 255, 0.16);
 }
 .glass-metrics div:first-child {
   padding-left: 0;
@@ -476,109 +479,113 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 }
 .glass-metrics b {
   display: block;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 26px;
+  font-family: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  font-size: 27px;
   font-weight: 500;
-  letter-spacing: -0.5px;
-  color: #f2f7f9;
+  letter-spacing: -0.8px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 .glass-metrics b i {
   font-style: normal;
   font-size: 10px;
-  margin-left: 2px;
-  color: rgba(237, 243, 246, 0.62);
+  margin-left: 3px;
+  color: rgba(200, 226, 255, 0.62);
 }
 .glass-metrics span {
   display: block;
   margin-top: 3px;
-  font-size: 9.5px;
-  color: rgba(237, 243, 246, 0.62);
+  font-size: 10px;
+  color: rgba(200, 226, 255, 0.68);
 }
 .glass-wave {
   display: block;
   width: 100%;
-  height: 40px;
-  margin-top: 10px;
+  height: 80px;
+  margin-top: 8px;
 }
-.glass-wave path:first-of-type {
-  display: none;
+.glass-cap {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: rgba(190, 220, 255, 0.72);
 }
-.glass-wave path:last-of-type {
-  stroke: rgba(240, 160, 106, 0.55);
-}
+
+/* 能力行 */
 .features {
   position: relative;
   z-index: 1;
-  display: grid;
-  gap: 0;
   margin-top: 24px;
-  max-width: 460px;
-  counter-reset: feature;
+  max-width: 512px;
 }
 .feature {
-  position: relative;
-  display: flex;
-  gap: 0;
-  padding: 13px 0 13px 30px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 13px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(160, 210, 255, 0.13);
 }
 .feature:first-child {
   border-top: 0;
-}
-.feature::before {
-  counter-increment: feature;
-  content: '0' counter(feature);
-  position: absolute;
-  left: 0;
-  top: 15px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9.5px;
-  color: var(--orange);
+  padding-top: 2px;
 }
 .fi {
-  display: none;
+  display: block;
+  color: #7fd2ff;
+  margin-top: 1px;
+}
+.fi svg {
+  width: 18px;
+  height: 18px;
 }
 .feature b {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(242, 247, 249, 0.88);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(244, 250, 255, 0.94);
 }
 .feature span {
   display: block;
   margin-top: 4px;
-  font-size: 10.5px;
-  line-height: 1.65;
-  color: rgba(237, 243, 246, 0.66);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: rgba(206, 228, 255, 0.72);
 }
 .brand-foot {
   position: relative;
   z-index: 1;
   margin-top: auto;
-  padding-top: 26px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: 0.6px;
-  color: rgba(237, 243, 246, 0.68);
+  padding-top: 20px;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  color: rgba(196, 222, 255, 0.72);
 }
+
+/* ---------- 右侧：白色表单区 ---------- */
 .form-panel {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 44px clamp(24px, 4.5vw, 72px);
-  background-color: var(--paper);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.028'/%3E%3C/svg%3E");
+  padding: 36px clamp(24px, 3.4vw, 48px);
+  background:
+    radial-gradient(620px 520px at 54% 44%, rgba(23, 105, 255, 0.085), transparent 72%),
+    linear-gradient(180deg, #fbfdff 0%, #f2f7ff 100%);
 }
 .form-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 432px;
+  max-width: 434px;
   margin: 0 auto;
-  padding: 30px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--line-ink);
-  box-shadow: 0 1px 0 rgba(20, 32, 40, 0.04);
+  padding: 30px 32px 26px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 34px 70px -40px rgba(11, 37, 69, 0.4),
+    0 2px 6px rgba(11, 37, 69, 0.04);
 }
 .step-row {
   display: flex;
@@ -586,42 +593,40 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   justify-content: space-between;
 }
 .step {
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: 1.8px;
-  color: var(--orange);
-  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  color: var(--muted);
 }
 .env {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 21px;
-  padding: 0 7px;
-  border-radius: 3px;
-  background: #e9e4d8;
-  color: #46525a;
-  font-size: 9px;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #eef6ff;
+  color: #1d4ed8;
+  font-size: 9.5px;
 }
 .env i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #0f766e;
+  background: #16a34a;
 }
 .form-card h2 {
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   font-size: 28px;
   line-height: 1.25;
-  letter-spacing: -1px;
+  letter-spacing: -0.9px;
   font-weight: 600;
-  color: #15212a;
+  color: var(--ink);
 }
 .sub {
   margin: 7px 0 0;
   font-size: 12px;
-  line-height: 1.6;
-  color: #46525a;
+  line-height: 1.65;
+  color: var(--muted);
 }
 .field {
   margin-top: 22px;
@@ -630,40 +635,40 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 .field-label label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.3px;
-  color: #15212a;
+  letter-spacing: 0.2px;
+  color: var(--ink);
 }
 .field-label span {
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  color: #5f6d76;
+  font-size: 9.5px;
+  color: var(--muted);
 }
 .role-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 .role-cards button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 11px 10px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line-ink);
-  background: transparent;
+  padding: 12px 12px 11px;
+  border-radius: 11px;
+  border: 1px solid #e2eaf7;
+  background: #fbfdff;
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  font-family: inherit;
+  color: inherit;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .role-cards button:hover {
-  border-color: #8a949a;
-  background: #f6f2ea;
+  border-color: #b9d3f7;
+  background: #f7fbff;
 }
 .role-cards button:active {
   transform: none;
@@ -671,107 +676,110 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 .role-cards button:focus-visible,
 .more button:focus-visible,
 .submit:focus-visible,
-.input input:focus-visible,
 .q:focus-visible,
 .retry:focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 .role-cards button.on {
-  background: #15222b;
-  border-color: #15222b;
+  background: linear-gradient(180deg, #1769ff, #0f57d8);
+  border-color: var(--blue);
+  box-shadow: 0 8px 18px -10px rgba(23, 105, 255, 0.8);
+}
+.role-cards button.on:hover {
+  background: linear-gradient(180deg, #1769ff, #0f57d8);
+  border-color: var(--blue);
 }
 .rc-ic {
-  width: 22px;
-  height: 22px;
-  border-radius: 0;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
-  background: transparent;
-  color: #46525a;
+  color: #6f89a8;
 }
 .rc-ic svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
 }
 .role-cards button.on .rc-ic {
-  background: transparent;
-  color: #f0a06a;
+  color: #d9ecff;
 }
 .role-cards b {
-  margin-top: 5px;
-  font-size: 12px;
+  margin-top: 9px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #15212a;
+  color: #16304f;
 }
 .role-cards button.on b {
-  color: #f7f3ea;
+  color: #fff;
 }
 .role-cards button > span:last-child {
-  font-size: 8.8px;
-  line-height: 1.35;
-  color: #5f6d76;
+  margin-top: 2px;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--muted);
 }
 .role-cards button.on > span:last-child {
-  color: rgba(247, 243, 234, 0.75);
+  color: #fff;
 }
 .more {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-top: 9px;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  color: #5f6d76;
+  margin-top: 10px;
 }
 .more > span {
-  margin-right: 2px;
+  margin-right: 3px;
+  font-size: 9.5px;
+  color: var(--muted);
 }
 .more button {
   height: 26px;
-  padding: 0 9px;
-  border-radius: 3px;
-  border: 1px solid transparent;
-  background: #efeae0;
-  color: #3f4d56;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #e2eaf7;
+  background: #fff;
+  color: var(--ink-2);
   font-size: 10px;
+  font-family: inherit;
   cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 .more button:hover {
-  background: #e7e0d2;
+  background: #f5f9ff;
 }
 .more button.on {
-  border-color: #15222b;
-  color: #15222b;
-  background: transparent;
+  border-color: var(--blue);
+  color: var(--blue-deep);
+  background: var(--blue-soft);
 }
 .role-hint {
-  margin: 9px 0 0;
-  min-height: 16px;
+  margin: 10px 0 0;
+  min-height: 15px;
   font-size: 10.5px;
   line-height: 1.5;
-  color: #5f6d76;
+  color: var(--muted);
 }
 .input {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 44px;
-  padding: 0;
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line-ink);
-  background: transparent;
-  color: #5f6d76;
-  transition: border-color 0.16s ease;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #dfe9f8;
+  background: #f8fbff;
+  color: #6f89a8;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .input.focus {
-  border-bottom-color: var(--orange);
-  box-shadow: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(23, 105, 255, 0.12);
 }
 .input.invalid {
-  border-bottom-color: #b91c1c;
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 .input svg {
   width: 16px;
@@ -783,24 +791,23 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   border: 0;
   outline: 0;
   background: transparent;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 18px;
+  font-family: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  font-size: 17px;
   font-weight: 500;
   letter-spacing: 2px;
-  color: #15212a;
+  color: var(--ink);
 }
 .input input::placeholder {
-  color: #8b969d;
+  color: var(--muted);
 }
 .input .hint {
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  color: #5f6d76;
+  font-size: 9.5px;
+  color: var(--muted);
 }
 .field-error {
   margin: 7px 0 0;
   font-size: 10.5px;
-  color: #b91c1c;
+  color: var(--danger);
 }
 .state-banner {
   margin-top: 16px;
@@ -809,26 +816,27 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 6px;
-  background: #fbeeee;
-  border: 1px solid #e7c4c4;
-  color: #8f1111;
+  border-radius: 8px;
+  background: #fff5f5;
+  border: 1px solid #f3c9c9;
+  color: #a01d1d;
   font-size: 11.5px;
   line-height: 1.5;
 }
 .state-banner:focus-visible {
-  outline: 2px solid #b91c1c;
+  outline: 2px solid #dc2626;
   outline-offset: 2px;
 }
 .retry {
   flex: none;
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid #e7c4c4;
-  border-radius: 4px;
+  border: 1px solid #f3c9c9;
+  border-radius: 6px;
   background: #fff;
-  color: #8f1111;
+  color: #a01d1d;
   font-size: 10.5px;
+  font-family: inherit;
   cursor: pointer;
 }
 .retry:disabled {
@@ -836,26 +844,26 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   cursor: progress;
 }
 .submit {
-  margin-top: 24px;
+  margin-top: 22px;
   width: 100%;
   height: 48px;
   border: 0;
-  border-radius: 6px;
-  background: var(--orange);
+  border-radius: 10px;
+  background: var(--blue);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: none;
+  box-shadow: 0 12px 24px -12px rgba(23, 105, 255, 0.75);
   transition: background 0.16s ease;
 }
 .submit:hover:not(:disabled) {
-  background: var(--orange-deep);
+  background: var(--blue-deep);
 }
 .submit:active:not(:disabled) {
   transform: translateY(1px);
@@ -863,6 +871,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 .submit:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none;
 }
 .submit svg {
   width: 16px;
@@ -880,25 +889,23 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   to { transform: rotate(360deg); }
 }
 .note {
-  margin: 15px 0 0;
+  margin: 14px 0 0;
   font-size: 10px;
-  line-height: 1.7;
-  color: #5f6d76;
+  line-height: 1.75;
+  color: var(--muted);
 }
 .note b {
-  color: #3f4d56;
+  color: var(--ink-2);
   font-weight: 600;
 }
 .quick {
-  margin-top: 20px;
+  margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid rgba(20, 32, 40, 0.1);
+  border-top: 1px solid #e6eefb;
 }
 .q-label {
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: #5f6d76;
+  font-size: 9.5px;
+  color: var(--muted);
 }
 .q-row {
   display: flex;
@@ -909,66 +916,72 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 .q {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 27px;
-  padding: 0 9px;
-  border-radius: 3px;
-  border: 1px solid transparent;
-  background: #efeae0;
-  color: #3f4d56;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #e6eefb;
+  background: #f7faff;
+  color: var(--ink-2);
   font-size: 9.5px;
+  font-family: inherit;
   cursor: pointer;
+  transition: background 0.16s ease;
 }
 .q:hover {
-  background: #e7e0d2;
+  background: #eff6ff;
 }
 .q-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #5f6d76;
+  background: #647c99;
 }
-.q-dot.danger { background: #b91c1c; }
-.q-dot.info { background: #1d4ed8; }
-.q-dot.ok { background: #0f766e; }
+.q-dot.danger { background: #e5484d; }
+.q-dot.info { background: var(--blue); }
+.q-dot.ok { background: #16a34a; }
 .foot {
-  margin: 18px auto 0;
-  font-family: Consolas, ui-monospace, monospace;
-  font-size: 9px;
-  color: #5f6d76;
+  margin: 16px auto 0;
+  font-size: 9.5px;
+  color: var(--muted);
   text-align: center;
 }
+
+/* ---------- 移动端品牌头 ---------- */
 .mobile-brand {
   display: none;
+  position: relative;
+  overflow: hidden;
   align-items: center;
   gap: 11px;
 }
 .mb-logo {
   width: 38px;
   height: 38px;
-  border-radius: 7px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
   display: grid;
   place-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(160, 215, 255, 0.34);
 }
 .mb-logo svg {
-  width: 23px;
-  height: 23px;
+  width: 22px;
+  height: 22px;
 }
 .mb-text b {
   display: block;
   font-size: 15px;
   letter-spacing: 1.5px;
+  color: #f4faff;
 }
 .mb-text span {
   display: block;
-  margin-top: 2px;
-  font-family: Consolas, ui-monospace, monospace;
+  margin-top: 3px;
   font-size: 8.5px;
   letter-spacing: 0.6px;
-  color: rgba(237, 243, 246, 0.68);
+  color: #dfeeff;
 }
+
 @media (max-width: 1080px) {
   .login {
     grid-template-columns: 1fr;
@@ -980,21 +993,45 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     min-height: 100dvh;
     justify-content: flex-start;
     padding: 0 16px 28px;
-    background-color: var(--paper);
+    background:
+      radial-gradient(520px 420px at 50% 30%, rgba(23, 105, 255, 0.07), transparent 72%),
+      linear-gradient(180deg, #fbfdff 0%, #eef5ff 100%);
   }
   .mobile-brand {
     display: flex;
     margin: 0 -16px 0;
     padding: 24px 20px 56px;
-    color: #edf3f6;
-    background: var(--brand-ink);
-    border-left: 4px solid var(--orange);
+    background:
+      radial-gradient(600px 300px at 20% -40%, #1d64cf 0%, rgba(29, 100, 207, 0) 70%),
+      linear-gradient(158deg, #0f3f8c 0%, #071e46 100%);
+  }
+  .mobile-brand::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(140, 200, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(140, 200, 255, 0.08) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 92%);
+    mask-image: linear-gradient(180deg, #000, transparent 92%);
+    pointer-events: none;
+  }
+  .mobile-brand > * {
+    position: relative;
+    z-index: 1;
   }
   .form-card {
     margin-top: -34px;
+    padding: 24px 20px;
+    border-radius: 16px;
+    box-shadow: 0 24px 50px -34px rgba(11, 37, 69, 0.42);
+  }
+}
+@media (max-width: 768px) {
+  .form-card {
+    max-width: 480px;
     padding: 24px 18px;
-    border-radius: 8px;
-    box-shadow: none;
   }
 }
 @media (max-width: 420px) {
@@ -1002,7 +1039,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     padding: 10px 8px;
   }
   .role-cards button > span:last-child {
-    font-size: 8.4px;
+    font-size: 9px;
   }
   .form-card h2 {
     font-size: 25px;
@@ -1010,8 +1047,10 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 }
 @media (prefers-reduced-motion: reduce) {
   .role-cards button,
+  .more button,
   .submit,
   .input,
+  .q,
   .spinner {
     transition: none !important;
     animation: none !important;
