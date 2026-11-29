@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -89,6 +90,15 @@ public class StudentController {
             data.put("recover_at", TimeUtil.iso(now.plusSeconds(restoreS)));
         }
         return Result.ok(data);
+    }
+
+    @GetMapping("/alerts")
+    public Result<List<Map<String, Object>>> alerts(
+            @RequestParam(defaultValue = "5") int limit,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        requireStudent(principal);
+        int size = Math.max(1, Math.min(limit, 20));
+        return Result.ok(queryService.alertsForDorm(principal.dormId(), size));
     }
 
     @GetMapping("/alerts/{id}")

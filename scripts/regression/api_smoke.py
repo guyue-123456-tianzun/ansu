@@ -23,6 +23,7 @@ cases = [
     ("health", None, "/api/health", "GET"),
     ("student.overview", stu, "/api/student/overview", "GET"),
     ("student.repairs", stu, "/api/student/repairs", "GET"),
+    ("student.alerts", stu, "/api/student/alerts?limit=4", "GET"),
     ("student.appeals", stu, "/api/student/appeals", "GET"),
     ("student.learning", stu, "/api/student/learning/task?alert_id=" + os.getenv("ALERT_ID", "112"), "GET"),
     ("student.records", stu, "/api/student/learning/records", "GET"),

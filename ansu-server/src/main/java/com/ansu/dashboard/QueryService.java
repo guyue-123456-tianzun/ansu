@@ -128,7 +128,7 @@ public class QueryService {
         data.put("counts", counts);
         data.put("closure_rate", Math.round(closureRate * 100) / 100.0);
         data.put("total_power_w", totalPower);
-        data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 10) / 10.0);
+        data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 1000) / 1000.0);
         data.put("today", todayStats());
         data.put("pending_appeals", pendingAppeals());
         data.put("latest_appeal", latestAppeal());
@@ -205,6 +205,14 @@ public class QueryService {
             result.add(item);
         }
         return result;
+    }
+
+    /** 学生端：本宿舍最近告警，用于首页时间线。 */
+    public List<Map<String, Object>> alertsForDorm(long dormId, int limit) {
+        return jdbc.queryForList("""
+                SELECT id, level, alert_type, status, trigger_value, threshold, created_at
+                FROM alert_log WHERE dorm_id = ? ORDER BY id DESC LIMIT ?
+                """, dormId, limit);
     }
 
     public List<Map<String, Object>> load(long dormId, int minutes) {
@@ -442,7 +450,7 @@ public class QueryService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("dorm", dorm);
         data.put("power_w", Math.round(powerKw * 1000));
-        data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 10) / 10.0);
+        data.put("today_kwh", todayKwh == null ? 0.0 : Math.round(todayKwh * 1000) / 1000.0);
         data.put("unread_notifications", unread == null ? 0 : unread);
         Integer monthDelta = jdbc.queryForObject("""
                 SELECT COALESCE(SUM(delta), 0) FROM credit_ledger

@@ -61,7 +61,7 @@
           </svg>
 
           <div class="hero-stats">
-            <div class="hs"><div class="k">今日用电</div><div class="v num">{{ overview?.today_kwh ?? 0 }} <small>kWh</small></div></div>
+            <div class="hs"><div class="k">今日用电</div><div class="v num">{{ energyValue(overview?.today_kwh) }} <small>{{ energyUnit(overview?.today_kwh) }}</small></div></div>
             <div class="hs"><div class="k">信用分</div><div class="v num">{{ overview?.dorm?.credit_score ?? 100 }} <small>/ 100</small></div></div>
             <div class="hs"><div class="k">累计违规</div><div class="v num">{{ overview?.dorm?.violation_count ?? 0 }} <small>次</small></div></div>
           </div>
@@ -119,6 +119,73 @@
           <span>数据加载失败：{{ error }}</span>
           <button class="retry" @click="refresh">重试</button>
         </div>
+
+        <section class="mcard trend">
+          <div class="card-h">
+            <h3>近 30 分钟负荷</h3>
+            <span class="more">{{ loadSeries.length ? `${loadSeries.length} 个采样点` : '' }}</span>
+          </div>
+          <div v-if="spark" class="spark">
+            <svg viewBox="0 0 560 96" preserveAspectRatio="none" role="img" :aria-label="`近 30 分钟负荷曲线，当前 ${spark.last} 千瓦`">
+              <defs>
+                <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#1d4ed8" stop-opacity=".18" />
+                  <stop offset="1" stop-color="#1d4ed8" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <line
+                v-for="(g, i) in spark.grid"
+                :key="i"
+                x1="0"
+                x2="560"
+                :y1="g"
+                :y2="g"
+                stroke="#e8eef6"
+                stroke-width="1"
+                vector-effect="non-scaling-stroke"
+              />
+              <line
+                x1="0"
+                x2="560"
+                :y1="spark.limitY"
+                :y2="spark.limitY"
+                stroke="var(--warning)"
+                stroke-width="1"
+                stroke-dasharray="4 4"
+                vector-effect="non-scaling-stroke"
+              />
+              <path :d="spark.area" fill="url(#sparkFill)" />
+              <path :d="spark.line" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="spark-foot">
+              <span>峰值 {{ spark.max }} kW</span>
+              <span>虚线：回路阈值 {{ spark.limitLabel }} kW</span>
+              <span>当前 {{ spark.last }} kW</span>
+            </div>
+          </div>
+          <div v-else class="mini-empty">暂无负荷数据，注入一次负载后这里会出现曲线。</div>
+        </section>
+
+        <section class="mcard recent">
+          <div class="card-h">
+            <h3>最近告警</h3>
+            <span class="more">{{ recentAlerts.length ? `最近 ${recentAlerts.length} 条` : '' }}</span>
+          </div>
+          <div v-if="!recentAlerts.length" class="mini-empty">还没有告警记录，当前状态正常。</div>
+          <button
+            v-for="a in recentAlerts"
+            :key="a.id"
+            class="recent-row"
+            @click="router.push(`/m/alerts/${a.id}`)"
+          >
+            <span class="rdot" :class="a.level" />
+            <span class="rmain">
+              <b>{{ typeText(a.alert_type) }}</b>
+              <span>{{ shortTime(a.created_at) }} · 触发 {{ Math.round(a.trigger_value) }}W</span>
+            </span>
+            <span class="rstat">{{ alertStatusText(a.status) }}</span>
+          </button>
+        </section>
       </div>
 
       <div class="col side-col">
@@ -130,7 +197,7 @@
           </div>
           <div class="ov-grid">
             <div class="ov"><div class="k">当前功率</div><div class="v num" :class="{ danger: overThreshold > 0 }">{{ overview?.power_w ?? 0 }}<small>W</small></div></div>
-            <div class="ov"><div class="k">今日用电</div><div class="v num">{{ overview?.today_kwh ?? 0 }}<small>kWh</small></div></div>
+            <div class="ov"><div class="k">今日用电</div><div class="v num">{{ energyValue(overview?.today_kwh) }}<small>{{ energyUnit(overview?.today_kwh) }}</small></div></div>
             <div class="ov"><div class="k">累计违规</div><div class="v num">{{ overview?.dorm?.violation_count ?? 0 }}<small>次</small></div></div>
             <div class="ov"><div class="k">安全评分</div><div class="v num">{{ overview?.dorm?.credit_score ?? 100 }}<small>/ 100</small></div></div>
           </div>
@@ -151,6 +218,28 @@
           <p class="label tip-line">基础 100 分 · 学习 +3/次 · 申诉通过撤销扣分</p>
         </section>
 
+        <section class="mcard quick">
+          <div class="card-h"><h3>快捷入口</h3></div>
+          <div class="qgrid">
+            <button @click="goRepairs"><b>报修</b><span>插座 / 跳闸</span></button>
+            <button @click="goQa"><b>问规定</b><span>条款问答</span></button>
+            <button @click="router.push('/m/notifications')"><b>通知</b><span>{{ overview?.unread_notifications ?? 0 }} 条未读</span></button>
+          </div>
+        </section>
+
+        <section class="mcard learn">
+          <div class="card-h">
+            <h3>最近学习</h3>
+            <span class="more">{{ learnRecords.length ? `共 ${learnRecords.length} 次` : '' }}</span>
+          </div>
+          <div v-if="!learnRecords.length" class="mini-empty">还没有学习记录。</div>
+          <div v-for="r in learnRecords.slice(0, 3)" :key="r.id" class="learn-row">
+            <span class="lscore" :class="{ pass: r.passed }">{{ r.score }}</span>
+            <span class="lmain"><b>{{ r.course_id }}</b><span>{{ r.paper_variant }} 卷 · 第 {{ r.attempt_no }} 次</span></span>
+            <span class="lwhen">{{ shortTime(r.completed_at) }}</span>
+          </div>
+        </section>
+
         <!-- 建议 -->
         <section class="tips">
           <div class="ti">
@@ -165,6 +254,18 @@
           <button class="tips-link" @click="goRepairs">我要报修 →</button>
         </section>
       </div>
+
+      <section class="mcard tips-wide">
+        <div class="card-h">
+          <h3>用电小贴士</h3>
+          <button class="more link" @click="goQa">问规定 →</button>
+        </div>
+        <div class="tip-grid">
+          <div><b>拔掉不用的电器</b><span>待机也会发热，长期不用建议断电。</span></div>
+          <div><b>焦味先断电</b><span>插座发烫、有焦味，立即停用并报修。</span></div>
+          <div><b>大功率错峰</b><span>吹风机、热水壶不要同时开。</span></div>
+        </div>
+      </section>
     </div>
 
     <!-- 底部导航 -->
@@ -260,6 +361,60 @@ const overThreshold = computed(() => {
   return Math.max(0, Math.round((a.trigger_value || 0) - (a.threshold || 0)))
 })
 
+const loadSeries = ref<Array<{ ts: string; kw: number }>>([])
+const recentAlerts = ref<any[]>([])
+const learnRecords = ref<any[]>([])
+let extrasTimer: number | undefined
+
+const limitKw = computed(() => (Number(overview.value?.dorm?.policy_limit_w) || 1500) / 1000)
+
+const spark = computed(() => {
+  const values = loadSeries.value.map((x) => x.kw)
+  if (values.length < 2) return null
+  const width = 560
+  const height = 96
+  const pad = 10
+  const max = Math.max(...values, limitKw.value * 1.05, 0.5)
+  const step = width / (values.length - 1)
+  const y = (v: number) => height - pad - (v / max) * (height - pad * 2)
+  const points = values.map((v, i) => [i * step, y(v)])
+  const line = points.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join(' ')
+  const area = `M0,${height - pad} ${line.replace('M', 'L')} L${width},${height - pad} Z`
+  return {
+    line,
+    area,
+    max: max.toFixed(2),
+    last: values[values.length - 1].toFixed(2),
+    limitY: y(limitKw.value).toFixed(1),
+    limitLabel: limitKw.value.toFixed(2),
+    grid: [0.25, 0.5, 0.75].map((ratio) => height - pad - ratio * (height - pad * 2)),
+  }
+})
+
+async function fetchExtras() {
+  const dormId = auth.user?.dorm_id ?? overview.value?.dorm_id
+  if (!dormId) return
+  const results = await Promise.allSettled([
+    http.get('/load', { params: { dormId, minutes: 30 } }),
+    http.get('/student/alerts', { params: { limit: 4 } }),
+    http.get('/student/learning/records'),
+  ])
+  if (results[0].status === 'fulfilled') {
+    const rows = (results[0].value as any).data || []
+    loadSeries.value = rows.map((r: any) => ({ ts: r.ts, kw: Number(r.p_active_kw) || 0 }))
+  }
+  if (results[1].status === 'fulfilled') {
+    recentAlerts.value = (results[1].value as any).data || []
+  }
+  if (results[2].status === 'fulfilled') {
+    learnRecords.value = (results[2].value as any).data || []
+  }
+}
+
+function typeText(type: string) {
+  return ({ resistive: '阻性负载', leakage: '漏电', overload: '总功率超限', temp: '温度异常' } as Record<string, string>)[type] || type
+}
+
 const nowTick = ref(Date.now())
 let tickTimer: number | undefined
 const recoveryLeft = computed(() => {
@@ -305,6 +460,15 @@ const roleText = computed(() => {
   }
   return map[auth.user?.role || 'student'] || '学生'
 })
+
+function energyValue(value?: number) {
+  const n = Number(value) || 0
+  return n < 0.1 ? Math.round(n * 1000) : Math.round(n * 10) / 10
+}
+
+function energyUnit(value?: number) {
+  return (Number(value) || 0) < 0.1 ? 'Wh' : 'kWh'
+}
 
 function shortTime(value?: string) {
   if (!value) return ''
@@ -355,13 +519,16 @@ function updateClock() {
 onMounted(() => {
   updateClock()
   refresh()
+  fetchExtras()
   timer = window.setInterval(refresh, 1500)
   tickTimer = window.setInterval(updateClock, 500)
+  extrasTimer = window.setInterval(fetchExtras, 15000)
 })
 
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   if (tickTimer) window.clearInterval(tickTimer)
+  if (extrasTimer) window.clearInterval(extrasTimer)
 })
 </script>
 
@@ -1097,6 +1264,206 @@ onUnmounted(() => {
 }
 
 /* ---------- 桌面 ---------- */
+.trend .spark {
+  margin-top: 10px;
+}
+.trend svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+}
+.mini-empty {
+  margin-top: 10px;
+  padding: 16px 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+}
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.recent-row:first-of-type {
+  border-top: 0;
+}
+.recent-row:hover {
+  background: #f8fafc;
+}
+.recent-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rdot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.rdot.urgent,
+.rdot.danger {
+  background: var(--danger);
+}
+.rmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rmain b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.rmain span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.rstat {
+  flex: none;
+  font-size: 10px;
+  color: var(--muted);
+  background: #f1f5f9;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.qgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.qgrid button {
+  padding: 10px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: #fbfdff;
+  text-align: left;
+  cursor: pointer;
+}
+.qgrid button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.qgrid button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.qgrid b {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.qgrid span {
+  display: block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+.learn-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.learn-row:first-of-type {
+  border-top: 0;
+}
+.lscore {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+}
+.lscore.pass {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.lmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lmain b {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.lmain span {
+  font-size: 10px;
+  color: var(--faint);
+}
+.lwhen {
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.spark-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.tips-wide .more.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.tip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.tip-grid div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7faff;
+  border: 1px solid #e3edfb;
+}
+.tip-grid b {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.tip-grid span {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+@media (min-width: 900px) {
+  .tips-wide {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (min-width: 900px) {
   .m-page {
     min-height: 100dvh;
