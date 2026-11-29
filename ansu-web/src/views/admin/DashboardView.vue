@@ -159,7 +159,7 @@
               <span><i style="background:#d97706" />安全阈值</span>
               <span><i style="background:#b91c1c" />峰值</span>
             </div>
-            <span>采样间隔 1s · 数据来自 {{ selectedDorm }} 宿舍智能电表</span>
+            <span>采样间隔 5s · 数据来自 {{ selectedDorm }} 宿舍智能电表</span>
           </div>
         </div>
 

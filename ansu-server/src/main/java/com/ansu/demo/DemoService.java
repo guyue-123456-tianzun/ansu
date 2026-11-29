@@ -13,6 +13,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -235,6 +236,38 @@ public class DemoService {
             log.info("demo seed load affected={}/{} run={}", inserted, rows.length, runId);
         } catch (Exception e) {
             log.error("demo seed load failed run={}", runId, e);
+        }
+    }
+
+    private int tickCount = 0;
+
+    /** 演示用实时负荷：每 5 秒给每间宿舍追加一个采样，曲线随时钟前进。 */
+    @Scheduled(fixedDelayString = "${ansu.demo.load-sim-ms:5000}")
+    public void simulateLoad() {
+        if (!demoEnabled) {
+            return;
+        }
+        String runId = activeRunId();
+        List<Map<String, Object>> dorms = jdbc.queryForList("SELECT id, status FROM dorm ORDER BY id");
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
+        double phase = System.currentTimeMillis() / 60000.0;
+        List<Object[]> batch = new ArrayList<>();
+        for (Map<String, Object> row : dorms) {
+            long dormId = ((Number) row.get("id")).longValue();
+            String status = String.valueOf(row.get("status"));
+            boolean quiet = "cut_off".equals(status) || "locked".equals(status);
+            double base = 0.03 + ((dormId * 7) % 40) / 1000.0;
+            double kw = quiet ? 0.032 : Math.max(0.02, base + Math.sin(phase + dormId / 3.0) * 0.01);
+            batch.add(new Object[]{dormId, now, kw, 0.98, 5, 28.0, "mock_event", runId});
+        }
+        jdbc.batchUpdate("""
+                INSERT IGNORE INTO load_record
+                (dorm_id, ts, p_active_kw, pf, leakage_ma, temp_c, source, demo_run_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, batch);
+        if (++tickCount % 12 == 0) {
+            jdbc.update("DELETE FROM load_record WHERE ts < ? AND source IN ('seed', 'mock_event')",
+                    now.minusHours(2));
         }
     }
 
