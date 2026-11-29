@@ -284,6 +284,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
 - 详见 [docs/analytics.md](docs/analytics.md)
 
+## 登录页
+
+- 6 个演示角色各带一句能力说明，切换即时更新
+- 宿舍号 3–4 位校验、行内报错、错误时禁用提交
+- 提交 spinner、失败横幅、2px 焦点环、≤1080 移动品牌
+- 详见 [docs/login-page.md](docs/login-page.md)
+
 ## 出题工作台
 
 - 试卷按 全部/草稿/已发布 筛选并显示数量

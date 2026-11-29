@@ -80,44 +80,70 @@
     <!-- 右：表单 -->
     <section class="form-panel">
       <div class="form-wrap">
+        <div class="mobile-brand" aria-hidden="true">
+          <span class="mb-logo">安</span>
+          <span><b>安宿</b><i>ANSU</i></span>
+        </div>
         <span class="env"><span class="env-dot" />演示环境 · Demo</span>
         <h2>进入安全大屏</h2>
         <p class="sub">选择你的身份，查看与你相关的用电数据。</p>
 
         <div class="field">
           <label>登录角色</label>
-          <div class="seg">
-            <button :class="{ on: role === 'student' }" @click="role = 'student'">
+          <div class="seg" role="radiogroup" aria-label="登录角色">
+            <button role="radio" :aria-checked="role === 'student'" :class="{ on: role === 'student' }" @click="selectRole('student')">
               <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
               学生
             </button>
-            <button :class="{ on: role === 'manager' }" @click="role = 'manager'">
+            <button role="radio" :aria-checked="role === 'manager'" :class="{ on: role === 'manager' }" @click="selectRole('manager')">
               <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
               宿管
             </button>
-            <button :class="{ on: role === 'admin' }" @click="role = 'admin'">
+            <button role="radio" :aria-checked="role === 'admin'" :class="{ on: role === 'admin' }" @click="selectRole('admin')">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 20 6v5.3c0 4.9-3.3 8.4-8 9.9-4.7-1.5-8-5-8-9.9V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.4 11.8 11.4 14l3.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
               管理员
             </button>
           </div>
-          <div class="more">
+          <div class="more" role="radiogroup" aria-label="其他演示身份">
             <span>其他演示身份</span>
-            <button v-for="item in moreRoles" :key="item.value" :class="{ on: role === item.value }" @click="role = item.value">
+            <button
+              v-for="item in moreRoles"
+              :key="item.value"
+              role="radio"
+              :aria-checked="role === item.value"
+              :class="{ on: role === item.value }"
+              @click="selectRole(item.value)"
+            >
               {{ item.label }}
             </button>
           </div>
+          <p class="role-hint">{{ roleHint }}</p>
         </div>
 
         <div v-if="role === 'student'" class="field">
           <label>宿舍号</label>
-          <div class="input" :class="{ focus: dormFocused }">
+          <div class="input" :class="{ focus: dormFocused, invalid: dormError }">
             <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-            <input v-model="dormId" class="val num" inputmode="numeric" maxlength="4" @focus="dormFocused = true" @blur="dormFocused = false" />
+            <input
+              v-model="dormId"
+              class="val num"
+              inputmode="numeric"
+              maxlength="4"
+              :aria-invalid="!!dormError"
+              aria-describedby="dorm-error"
+              @focus="dormFocused = true"
+              @blur="onDormBlur"
+              @input="dormError = ''"
+            />
             <span class="hint">1 号楼</span>
           </div>
+          <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
         </div>
 
-        <button class="submit" :disabled="loading" @click="submit()">
+        <div v-if="loginError" class="login-error" role="alert">{{ loginError }}</div>
+
+        <button class="submit" :disabled="loading || !canSubmit" @click="submit()">
+          <span v-if="loading" class="spinner" aria-hidden="true" />
           {{ loading ? '正在进入…' : '进入演示' }}
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
@@ -139,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
@@ -151,6 +177,38 @@ const role = ref('student')
 const dormId = ref('314')
 const loading = ref(false)
 const dormFocused = ref(false)
+const dormError = ref('')
+const loginError = ref('')
+
+const ROLE_HINTS: Record<string, string> = {
+  student: '看本宿舍告警、恢复倒计时、安全学习与报修',
+  manager: '处理申诉、接报修工单、查看大屏与通知',
+  admin: '安全大屏、规定库、出题与数据分析',
+  counselor: '重点宿舍、未闭环告警与学习情况，只读',
+  repair: '只看派给自己的工单，开始/完成处理',
+  guest: '只读大屏与统计，适合评委快速浏览',
+}
+const roleHint = computed(() => ROLE_HINTS[role.value] || '')
+const canSubmit = computed(() => role.value !== 'student' || !validateDorm())
+
+function validateDorm() {
+  if (role.value !== 'student') return ''
+  const value = dormId.value.trim()
+  if (!value) return '请填写宿舍号'
+  if (!/^\d{3,4}$/.test(value)) return '宿舍号为 3–4 位数字，例如 314'
+  return ''
+}
+
+function onDormBlur() {
+  dormFocused.value = false
+  dormError.value = validateDorm()
+}
+
+function selectRole(next: string) {
+  role.value = next
+  loginError.value = ''
+  dormError.value = next === 'student' ? validateDorm() : ''
+}
 
 const moreRoles = [
   { label: '辅导员', value: 'counselor' },
@@ -160,9 +218,10 @@ const moreRoles = [
 
 async function submit(target?: string) {
   if (loading.value) return
-  if (role.value === 'student' && !dormId.value.trim()) {
-    ElMessage.warning('请填写宿舍号')
-    return
+  loginError.value = ''
+  if (role.value === 'student') {
+    dormError.value = validateDorm()
+    if (dormError.value) return
   }
   loading.value = true
   try {
@@ -179,14 +238,14 @@ async function submit(target?: string) {
               : '/admin/dashboard')
     await router.push(path)
   } catch (error: any) {
-    ElMessage.error(error?.response?.data?.message || '演示身份切换失败')
+    loginError.value = error?.response?.data?.message || '演示身份切换失败，请检查后端是否启动'
   } finally {
     loading.value = false
   }
 }
 
 async function quick(kind: 'student' | 'manager' | 'admin') {
-  role.value = kind
+  selectRole(kind)
   if (kind === 'student') dormId.value = '314'
   await submit(kind === 'student' ? '/m/home' : kind === 'manager' ? '/admin/appeals' : '/admin/dashboard')
 }
@@ -456,7 +515,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   padding: 4px;
 }
 .seg button {
-  height: 40px;
+  height: 44px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -468,6 +527,14 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.seg button:focus-visible,
+.more button:focus-visible,
+.submit:focus-visible,
+.input input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .seg button svg {
   width: 15px;
@@ -505,6 +572,78 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
+}
+.more button {
+  min-height: 32px;
+}
+.role-hint {
+  margin: 8px 0 0;
+  min-height: 17px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.field-error {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--danger);
+}
+.login-error {
+  margin-top: 16px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  border: 1px solid #f5c2c2;
+  color: #8f1111;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+.mb-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #0f2a4a;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+.mobile-brand b {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+.mobile-brand i {
+  display: block;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg button,
+  .spinner {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .input {
@@ -643,6 +782,9 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   .form-panel {
     min-height: 100dvh;
     padding: 32px 20px 72px;
+  }
+  .mobile-brand {
+    display: flex;
   }
 }
 @media (max-width: 480px) {
