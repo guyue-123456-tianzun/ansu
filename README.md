@@ -53,6 +53,20 @@ mvn spring-boot:run -Dspring-boot.run.profiles=demo
 "D:/Maven/apache-maven-3.10.0/bin/mvn.cmd" spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
+也可以在项目根直接用启动脚本：
+
+```bash
+./run-server.sh        # Git Bash / WSL
+```
+
+```powershell
+.\run-server.ps1       # PowerShell
+```
+
+双击 `run-server.cmd` 也可以（会调用 PowerShell 并在失败时暂停）。
+**不要用 `bash run-server.ps1`**：PowerShell 语法在 bash 里会报 `$'\357\273\277#': command not found`。
+脚本会预先检查 `mvn`、`java`、8080 占用，并把日志写到 `logs/server.log`。
+
 > Maven 的全局 `settings.xml` 已修复：补上了缺失的 `</mirror>` 闭合标签，阿里云镜像改为 HTTPS。原文件已备份为 `settings.xml.bak-*`。
 
 ### 3) 启动 AI sidecar（另开终端）
