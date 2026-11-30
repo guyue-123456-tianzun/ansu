@@ -17,7 +17,7 @@ try {
     }
     New-Item -ItemType Directory -Force "$root/logs" | Out-Null
     Write-Host "Starting backend: http://127.0.0.1:8080  (log: logs/server.log)" -ForegroundColor Cyan
-    mvn -f "./pom.xml" spring-boot:run "-Dspring-boot.run.profiles=demo" 2>&1 | Tee-Object "$root/logs/server.log"
+    mvn -f "./pom.xml" spring-boot:run "-Dspring-boot.run.profiles=demo" 2>&1 | Tee-Object "$root/logs/server.log" -Encoding utf8
 }
 catch {
     Write-Host ""
