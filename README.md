@@ -89,6 +89,18 @@ npm run dev
 
 打开 `http://127.0.0.1:5173/login`，选择角色进入。学生默认 314。
 
+也可以在项目根直接用脚本（会自动打印网址并检查 5173 占用）：
+
+```bash
+./run-web.sh          # Git Bash / WSL
+```
+
+```powershell
+.\run-web.ps1         # PowerShell
+```
+
+双击 `run-web.cmd` 同样可以。
+
 ### 可选：改用 Docker MySQL
 
 `docker-compose.yml` 已把宿主机端口设为 `3307`，不会和本机 3306 冲突。用 Docker 时把 `.env` 的 `DB_URL` 改成 `3307`、`DB_PASSWORD` 改成 `ansu` 即可。
