@@ -266,7 +266,8 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 - 登录后所有角色页统一挂载（学生 / 宿管 / 维修 / 辅导员 / 管理员），登录页隐藏
 - 原创机器人 SVG（`Mascot.vue`）+ 文本问答，直接走现有 `/api/qa`，回答带条款引用、可展开原文
-- 首屏三张示例卡（违规判定 / 断电恢复 / 报修流程），顶栏「新对话 / 收起」是文字按钮
+- 首屏三张示例卡（违规判定 / 断电恢复 / 报修流程），顶栏「新对话 / 全屏 / 收起」是文字按钮
+- 全屏模式铺满窗口，Esc 先退出全屏、再按一次收起面板；全屏首屏额外展示能力卡与提问技巧
 - 桌面默认展开，移动端收起在底栏上方；关闭状态记在 localStorage，不反复打扰
 - 组件：`ansu-web/src/components/AssistantWidget.vue`、`Mascot.vue`
 - 截图：`docs/ui/screenshots-p3/assistant/07-assistant-live-dashboard.png`、`08-assistant-live-mobile.png`

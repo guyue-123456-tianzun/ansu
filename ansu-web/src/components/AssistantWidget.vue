@@ -1,14 +1,14 @@
 <template>
-  <div class="aw-root">
+  <div class="aw-root" :class="{ fullscreen }">
     <Transition name="aw-panel">
       <section
         v-if="open"
         id="ansu-assistant-panel"
         ref="panelEl"
         class="aw-panel"
+        :class="{ fullscreen }"
         role="complementary"
         aria-label="安宿智能助手"
-        @keydown.esc="closePanel"
       >
         <header class="aw-head">
           <div class="aw-topbar">
@@ -22,6 +22,18 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 <span>新对话</span>
               </button>
+              <button
+                ref="fullscreenBtn"
+                class="aw-textbtn"
+                :title="fullscreen ? '退出全屏（Esc）' : '全屏'"
+                :aria-label="fullscreen ? '退出全屏' : '全屏'"
+                :aria-pressed="fullscreen"
+                @click="toggleFullscreen"
+              >
+                <svg v-if="!fullscreen" viewBox="0 0 24 24" fill="none"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>{{ fullscreen ? '退出' : '全屏' }}</span>
+              </button>
               <button class="aw-textbtn" title="收起助手" aria-label="收起助手" @click="closePanel">
                 <span>收起</span>
                 <svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -31,13 +43,18 @@
           <div class="aw-avatar"><Mascot /></div>
         </header>
 
-        <div ref="threadEl" class="aw-thread" role="log" aria-live="polite" aria-label="对话记录">
+        <div ref="threadEl" class="aw-thread" :class="{ empty: messages.length === 0 }" role="log" aria-live="polite" aria-label="对话记录">
           <div v-if="messages.length === 0" class="aw-welcome">
             <p class="aw-lead">{{ greeting }}</p>
             <div class="aw-caps">
               <span>违规判定</span>
               <span>跳闸恢复</span>
               <span>报修 / 申诉</span>
+            </div>
+            <div v-if="fullscreen" class="aw-feature-list">
+              <div><b>查规定</b><span>违规电器、处罚依据、信用恢复</span></div>
+              <div><b>看处置</b><span>为什么跳闸、多久恢复、怎么申诉</span></div>
+              <div><b>去报修</b><span>插座、线路故障与工单进度</span></div>
             </div>
             <div class="aw-starters">
               <button v-for="s in starters" :key="s.title" @click="ask(s.q)">
@@ -46,6 +63,7 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
               </button>
             </div>
+            <p v-if="fullscreen" class="aw-tipbox">怎么问更准：带上设备名，或直接问“跳闸了怎么办”。回答只引用规定原文，没有依据会明确说没找到。</p>
           </div>
 
           <template v-for="(msg, idx) in messages" :key="idx">
@@ -118,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import http from '../api/http'
 import Mascot from './Mascot.vue'
 
@@ -144,6 +162,7 @@ const props = withDefaults(
 )
 
 const open = ref(false)
+const fullscreen = ref(false)
 const starters = [
   { title: '违规判定', q: '热得快算违规吗？' },
   { title: '断电恢复', q: '跳闸了怎么办？' },
@@ -156,6 +175,7 @@ const openCite = ref<number | null>(null)
 const threadEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
 const launcherEl = ref<HTMLButtonElement | null>(null)
+const fullscreenBtn = ref<HTMLButtonElement | null>(null)
 const panelEl = ref<HTMLElement | null>(null)
 
 
@@ -175,7 +195,46 @@ onMounted(() => {
   if (!seen && window.innerWidth >= 900) {
     open.value = true
   }
+  window.addEventListener('keydown', onGlobalKey)
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onGlobalKey)
+  document.body.classList.remove('aw-lock')
+})
+
+async function enterFullscreen() {
+  fullscreen.value = true
+  document.body.classList.add('aw-lock')
+  await nextTick()
+  inputEl.value?.focus()
+}
+
+async function exitFullscreen() {
+  fullscreen.value = false
+  document.body.classList.remove('aw-lock')
+  await nextTick()
+  fullscreenBtn.value?.focus()
+}
+
+async function toggleFullscreen() {
+  if (fullscreen.value) {
+    await exitFullscreen()
+  } else {
+    await enterFullscreen()
+  }
+}
+
+function onGlobalKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  if (fullscreen.value) {
+    event.preventDefault()
+    void exitFullscreen()
+  } else if (open.value) {
+    event.preventDefault()
+    void closePanel()
+  }
+}
 
 async function openPanel() {
   open.value = true
@@ -185,6 +244,8 @@ async function openPanel() {
 }
 
 async function closePanel() {
+  fullscreen.value = false
+  document.body.classList.remove('aw-lock')
   open.value = false
   localStorage.setItem('ansu_assistant_closed', '1')
   await nextTick()
@@ -677,6 +738,109 @@ async function scrollToBottom() {
   opacity: 0;
   transform: translateY(8px) scale(0.98);
 }
+:global(body.aw-lock) {
+  overflow: hidden;
+}
+.aw-root.fullscreen {
+  inset: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 20, 35, 0.34);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  pointer-events: auto;
+  z-index: 80;
+}
+.aw-panel.fullscreen {
+  width: min(1080px, calc(100vw - 40px));
+  height: calc(100vh - 40px);
+  padding: 16px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+}
+.aw-panel.fullscreen .aw-head {
+  height: 190px;
+  flex: none;
+}
+.aw-panel.fullscreen .aw-avatar {
+  right: 12px;
+  top: 28px;
+  width: 150px;
+  height: 186px;
+}
+.aw-panel.fullscreen .aw-thread {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+.aw-panel.fullscreen .aw-thread.empty {
+  justify-content: center;
+}
+.aw-panel.fullscreen .aw-msg {
+  max-width: 74%;
+}
+.aw-panel.fullscreen .aw-welcome {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+.aw-panel.fullscreen .aw-starters {
+  max-width: 640px;
+}
+.aw-feature-list {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.aw-feature-list div {
+  flex: 1;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: rgba(29, 78, 216, 0.05);
+  border: 1px solid rgba(29, 78, 216, 0.1);
+}
+.aw-feature-list b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  color: var(--accent, #1d4ed8);
+}
+.aw-feature-list span {
+  display: block;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted, #55657a);
+}
+.aw-tipbox {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(29, 78, 216, 0.4);
+  background: rgba(29, 78, 216, 0.04);
+  border-radius: 0 7px 7px 0;
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--muted, #55657a);
+}
+.aw-panel.fullscreen .aw-quick {
+  width: 100%;
+  max-width: 860px;
+  margin: 8px auto 0;
+}
+.aw-panel.fullscreen .aw-form {
+  width: 100%;
+  max-width: 760px;
+  margin: 8px auto 0;
+}
 .aw-panel :deep(button:focus-visible),
 .aw-panel :deep(input:focus-visible) {
   outline: 2px solid var(--accent, #1d4ed8);
@@ -689,6 +853,25 @@ async function scrollToBottom() {
     width: min(360px, calc(100vw - 24px));
   }
   .aw-thread { max-height: 300px; }
+  .aw-root.fullscreen {
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 100%;
+  }
+  .aw-panel.fullscreen {
+    width: 100%;
+    height: 100%;
+    padding: 12px 12px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+  .aw-panel.fullscreen .aw-head { height: 150px; }
+  .aw-panel.fullscreen .aw-feature-list { flex-direction: column; gap: 6px; }
+  .aw-panel.fullscreen .aw-avatar {
+    width: 104px;
+    height: 130px;
+    top: 24px;
+  }
 }
 @media (max-width: 380px) {
   .aw-avatar {
