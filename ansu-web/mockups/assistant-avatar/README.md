@@ -4,7 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `ansu-mascot.glb` | 可交付模型（319KB，无贴图，4 个材质） |
+| `ansu-mascot.glb` | 可交付模型（330KB，无贴图，4 个材质） |
 | `mascot-render.png` | 透明背景渲染图，可直接当静态立绘 |
 | `avatar-3d-custom.png` | 助手卡片用的头像版本 |
 

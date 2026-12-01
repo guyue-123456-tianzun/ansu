@@ -89,7 +89,7 @@ interface AssistantConfig {
 | 检查项 | 具体改动 | 验收标准 |
 |---|---|---|
 | 懒加载 | 首次点开才加载 Three.js + GLB；hover/idle 预取 | 首屏不加载 three；助手 chunk 独立 |
-| 模型预算 | GLB 319KB、无贴图、4 材质 | ≤350KB；gzip 后 ≤250KB |
+| 模型预算 | GLB 330KB、无贴图、4 材质 | ≤350KB；gzip 后 ≤250KB |
 | 渲染 | DPR 上限 2；`document.hidden` 或面板关闭时停 RAF | 关闭后 CPU 占用降至 0–1%；FPS ≥50 桌面 / ≥30 手机 |
 | 缓存 | GLB `Cache-Control: public, max-age=31536000, immutable` | 二次打开 <100ms（本地） |
 | 语义 | `role="log"` + `aria-live="polite"`；头像 `alt=""`；按钮有 `aria-label` | axe 0；读屏能听到新回答 |

@@ -24,8 +24,8 @@ document.body.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100)
-camera.position.set(0, 2.35, 8.45)
-camera.lookAt(0, 2.02, 0)
+camera.position.set(0, 2.2, 8.2)
+camera.lookAt(0, 1.9, 0)
 
 scene.add(new THREE.HemisphereLight(0xf4f9ff, 0x16283a, 1.35))
 const key = new THREE.DirectionalLight(0xfff4e6, 2.6)
@@ -50,17 +50,22 @@ root.name = 'AnSuMascot'
 scene.add(root)
 
 // body
-const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.74, 0.72, 10, 28), navy)
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.68, 0.82, 8, 22), navy)
 body.name = 'Body'
-body.position.y = 1.16
+body.position.y = 1.08
 root.add(body)
 
 // chest plate + badge
-const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.045, 40), cream)
+const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 28), cream)
 plate.name = 'ChestPlate'
 plate.rotation.x = Math.PI / 2
-plate.position.set(0, 1.36, 0.725)
+plate.position.set(0, 1.3, 0.70)
 root.add(plate)
+
+const badgeRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.012, 6, 28), orange)
+badgeRing.name = 'BadgeRing'
+badgeRing.position.set(0, 1.3, 0.725)
+root.add(badgeRing)
 
 const boltShape = new THREE.Shape()
 boltShape.moveTo(0.02, 0.20)
@@ -71,109 +76,159 @@ boltShape.lineTo(-0.10, -0.24)
 boltShape.lineTo(-0.01, -0.04)
 boltShape.lineTo(-0.14, -0.04)
 boltShape.closePath()
-const bolt = new THREE.Mesh(new THREE.ExtrudeGeometry(boltShape, { depth: 0.035, bevelEnabled: false }), orange)
+const bolt = new THREE.Mesh(new THREE.ExtrudeGeometry(boltShape, { depth: 0.03, bevelEnabled: false }), orange)
 bolt.name = 'BadgeBolt'
-bolt.scale.set(0.78, 0.78, 1)
-bolt.position.set(0, 1.36, 0.76)
+bolt.scale.set(0.62, 0.62, 1)
+bolt.position.set(0, 1.3, 0.74)
 root.add(bolt)
+
+// waist seam + status light
+const seam = new THREE.Mesh(new THREE.TorusGeometry(0.682, 0.011, 6, 32), mat(0x0f2740))
+seam.name = 'WaistSeam'
+seam.rotation.x = Math.PI / 2
+seam.position.y = 0.78
+root.add(seam)
+const led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 10), cyan)
+led.name = 'StatusLed'
+led.position.set(0.34, 1.44, 0.60)
+root.add(led)
+
+// neck + collar
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.16, 24), navy)
+neck.name = 'Neck'
+neck.position.y = 1.68
+root.add(neck)
+const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 28), orange)
+collar.name = 'NeckRing'
+collar.rotation.x = Math.PI / 2
+collar.position.y = 1.6
+root.add(collar)
 
 // head
 const head = new THREE.Group()
 head.name = 'Head'
-head.position.set(0, 2.62, 0)
+head.position.set(0, 2.54, 0)
 root.add(head)
 
-const skull = new THREE.Mesh(new THREE.SphereGeometry(0.94, 48, 36), cream)
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.84, 40, 30), cream)
 skull.name = 'Skull'
-skull.scale.set(1.04, 1, 0.96)
+skull.scale.set(1.05, 1, 0.97)
 head.add(skull)
 
-// face screen
-const screen = new THREE.Mesh(new THREE.SphereGeometry(0.72, 40, 28), deep)
+// face screen + visor rim + glass sheen
+const screen = new THREE.Mesh(new THREE.SphereGeometry(0.64, 32, 22), deep)
 screen.name = 'FaceScreen'
-screen.scale.set(1.0, 0.72, 0.18)
-screen.position.set(0, -0.02, 0.83)
+screen.scale.set(1.0, 0.74, 0.16)
+screen.position.set(0, -0.01, 0.77)
 head.add(screen)
 
-// eyes
-const eyeGeo = new THREE.SphereGeometry(0.105, 24, 18)
+const visor = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.014, 6, 32), mat(0x2b5c7a, { emissive: 0x154a66, emissiveIntensity: 0.35 }))
+visor.name = 'VisorRim'
+visor.scale.set(1, 0.74, 1)
+visor.position.set(0, -0.01, 0.79)
+head.add(visor)
+
+const sheen = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.10, depthWrite: false }))
+sheen.name = 'VisorSheen'
+sheen.scale.set(0.9, 0.32, 0.02)
+sheen.position.set(-0.18, 0.2, 0.855)
+head.add(sheen)
+
+// eyes + highlights
+const eyeGeo = new THREE.SphereGeometry(0.085, 18, 14)
 const eyeL = new THREE.Mesh(eyeGeo, cyan)
 eyeL.name = 'EyeL'
-eyeL.scale.set(1, 1.15, 0.55)
-eyeL.position.set(-0.27, 0.10, 0.925)
+eyeL.scale.set(1, 1.2, 0.5)
+eyeL.position.set(-0.22, 0.08, 0.855)
 head.add(eyeL)
 const eyeR = eyeL.clone()
 eyeR.name = 'EyeR'
-eyeR.position.x = 0.27
+eyeR.position.x = 0.22
 head.add(eyeR)
+const dotGeo = new THREE.SphereGeometry(0.018, 10, 6)
+const white = new THREE.MeshBasicMaterial({ color: 0xffffff })
+for (const x of [-0.245, 0.195]) {
+  const dot = new THREE.Mesh(dotGeo, white)
+  dot.position.set(x, 0.125, 0.885)
+  head.add(dot)
+}
 
-// mouth
-const mouthGeo = new THREE.CapsuleGeometry(0.045, 0.16, 6, 16)
-mouthGeo.rotateZ(Math.PI / 2)
-const mouth = new THREE.Mesh(mouthGeo, cyan)
+// smile mouth
+const smileGeo = new THREE.TorusGeometry(0.088, 0.016, 8, 24, Math.PI)
+const mouth = new THREE.Mesh(smileGeo, cyan)
 mouth.name = 'Mouth'
+mouth.rotation.z = Math.PI
 mouth.scale.set(1, 0.6, 0.6)
-mouth.position.set(0, -0.24, 0.94)
+mouth.position.set(0, -0.19, 0.865)
 head.add(mouth)
 
 // cheeks
-const cheekGeo = new THREE.SphereGeometry(0.08, 20, 14)
-for (const x of [-0.47, 0.47]) {
+const cheekGeo = new THREE.SphereGeometry(0.06, 16, 12)
+for (const x of [-0.4, 0.4]) {
   const cheek = new THREE.Mesh(cheekGeo, orange)
-  cheek.scale.set(1, 0.7, 0.25)
-  cheek.position.set(x, -0.16, 0.90)
+  cheek.scale.set(1, 0.65, 0.25)
+  cheek.position.set(x, -0.13, 0.835)
   head.add(cheek)
 }
 
-// ears
-const earGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.18, 24)
-for (const x of [-0.98, 0.98]) {
+// ear pods
+const earGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.14, 16)
+for (const x of [-1, 1]) {
   const ear = new THREE.Mesh(earGeo, navy)
   ear.rotation.z = Math.PI / 2
-  ear.position.set(x, 0.02, 0)
+  ear.position.set(x * 0.86, 0.02, 0)
   head.add(ear)
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), cyan)
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.012, 6, 20), orange)
+  rim.rotation.y = Math.PI / 2
+  rim.position.set(x * 0.93, 0.02, 0)
+  head.add(rim)
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.10, 18), cyan)
   cap.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2
-  cap.position.set(x < 0 ? -1.08 : 1.08, 0.02, 0)
+  cap.position.set(x * 0.935, 0.02, 0)
   head.add(cap)
 }
 
 // antenna
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.34, 12), cream)
-stem.position.set(0, 1.02, 0)
+const antennaBase = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 14), orange)
+antennaBase.name = 'AntennaBase'
+antennaBase.rotation.x = Math.PI / 2
+antennaBase.position.set(0, 0.86, 0)
+head.add(antennaBase)
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.28, 12), cream)
+stem.position.set(0, 1.0, 0)
 head.add(stem)
-const tip = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), orange)
+const tip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 14), orange)
 tip.name = 'AntennaTip'
-tip.position.set(0, 1.22, 0)
+tip.position.set(0, 1.16, 0)
 head.add(tip)
 const tipGlow = new THREE.PointLight(0xffb072, 2.2, 1.6, 2)
-tipGlow.position.set(0, 1.22, 0)
+tipGlow.position.set(0, 1.16, 0)
 head.add(tipGlow)
 
-// arms
-const armGeo = new THREE.CapsuleGeometry(0.17, 0.46, 8, 20)
-const handGeo = new THREE.SphereGeometry(0.20, 24, 18)
+// arms + hands
+const armGeo = new THREE.CapsuleGeometry(0.15, 0.42, 6, 16)
+const handGeo = new THREE.SphereGeometry(0.165, 18, 14)
+const thumbGeo = new THREE.SphereGeometry(0.06, 12, 8)
 for (const side of [-1, 1]) {
+  const joint = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), navy)
+  joint.position.set(side * 0.66, 1.4, 0.02)
+  root.add(joint)
   const arm = new THREE.Mesh(armGeo, navy)
   arm.name = side < 0 ? 'ArmL' : 'ArmR'
-  arm.position.set(side * 0.92, 1.18, 0.02)
-  arm.rotation.z = side * 0.18
+  arm.position.set(side * 0.84, 1.12, 0.02)
+  arm.rotation.z = side * 0.16
   root.add(arm)
   const hand = new THREE.Mesh(handGeo, cream)
   hand.name = side < 0 ? 'HandL' : 'HandR'
-  hand.position.set(side * 1.04, 0.78, 0.05)
+  hand.position.set(side * 0.95, 0.76, 0.04)
   root.add(hand)
+  const thumb = new THREE.Mesh(thumbGeo, cream)
+  thumb.position.set(side * 0.86, 0.8, 0.15)
+  root.add(thumb)
 }
 
-// neck ring
-const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.055, 12, 40), orange)
-ring.name = 'NeckRing'
-ring.rotation.x = Math.PI / 2
-ring.position.y = 1.94
-root.add(ring)
-
 // scale/position for framing
-root.position.y = -0.15
+root.position.y = -0.12
 root.rotation.y = -0.12
 
 let speaking = 0
@@ -184,14 +239,14 @@ window.__setBlink = (v) => { blink = v ? 1 : 0 }
 
 function animate() {
   const t = clock.getElapsedTime()
-  root.position.y = -0.15 + Math.sin(t * 1.25) * 0.035
+  root.position.y = -0.12 + Math.sin(t * 1.25) * 0.035
   root.rotation.y = -0.12 + Math.sin(t * 0.55) * 0.05
   head.rotation.z = Math.sin(t * 0.7) * 0.012
-  const open = speaking ? 0.55 + Math.abs(Math.sin(t * 9)) * 1.6 : 0.55
+  const open = speaking ? 0.9 + Math.abs(Math.sin(t * 9)) * 1.0 : 0.8
   mouth.scale.y += (open - mouth.scale.y) * 0.35
   const e = blink ? 0.08 : 1
-  eyeL.scale.y += (1.15 * e - eyeL.scale.y) * 0.45
-  eyeR.scale.y += (1.15 * e - eyeR.scale.y) * 0.45
+  eyeL.scale.y += (1.2 * e - eyeL.scale.y) * 0.45
+  eyeR.scale.y += (1.2 * e - eyeR.scale.y) * 0.45
   tip.material.emissiveIntensity = 0.18 + (Math.sin(t * 2) + 1) * 0.12
   renderer.render(scene, camera)
   requestAnimationFrame(animate)

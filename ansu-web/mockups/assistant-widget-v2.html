@@ -28,11 +28,11 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
 .assistant{position:absolute;right:var(--w-gap);bottom:var(--w-gap);width:var(--w-width);isolation:isolate}
 .assistant::before{content:'';position:absolute;inset:-26px -18px -16px -22px;background:radial-gradient(72% 64% at 66% 40%,rgba(250,252,255,.94) 0%,rgba(250,252,255,.55) 54%,rgba(250,252,255,0) 82%);z-index:-1;pointer-events:none}
 [data-theme="dark"] .assistant::before{background:radial-gradient(72% 64% at 66% 40%,rgba(11,31,50,.9) 0%,rgba(11,31,50,.45) 55%,rgba(11,31,50,0) 82%)}
-.head{position:relative;height:112px}
+.head{position:relative;height:136px}
 .avatar-wrap{position:absolute;right:0;top:30px;width:104px;height:100px;z-index:1}
 .avatar-ring{position:absolute;inset:2px;border-radius:50%;border:1px dashed var(--w-line);animation:spin 26s linear infinite}
 .avatar-halo{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,rgba(124,201,242,.35),rgba(124,201,242,0) 68%)}
-.avatar{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(11,37,69,.22));animation:float 4.8s ease-in-out infinite}
+.avatar{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 1px rgba(124,201,242,.55)) drop-shadow(0 10px 16px rgba(11,37,69,.22));animation:float 4.8s ease-in-out infinite}
 
 .titlebar{position:absolute;left:0;top:0;width:100%;height:28px;display:flex;align-items:center;gap:6px;padding:0 5px 0 8px;background:var(--w-surface-2);border:1px solid var(--w-line);border-radius:8px;backdrop-filter:blur(12px);z-index:4}
 .titlebar b{font-size:12px;color:var(--w-ink);letter-spacing:.3px}
