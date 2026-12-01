@@ -66,6 +66,97 @@ public class DormLockService {
     }
 
     /**
+     * 警告区：只扣分、记违规，不断电；若扣完信用分低于阈值，则升级为分闸整改。
+     */
+    @Transactional
+    public ViolationResult applyWarning(long dormId, long alertId, LocalDateTime now) {
+        int seq = recentViolations(dormId, now) + 1;
+        int delta = thresholds.intValue("credit.warning_delta", -5);
+        Integer before = jdbc.queryForObject(
+                "SELECT credit_score FROM dorm WHERE id = ?", Integer.class, dormId);
+        int creditBefore = before == null ? 100 : before;
+        int creditAfter = Math.max(0, Math.min(100, creditBefore + delta));
+        int floor = thresholds.intValue("resistive.credit_restore_w", 60);
+        boolean low = creditAfter < floor;
+        String status = low ? "cut_off" : "warned";
+        String restoreMode = "learning";
+
+        jdbc.update("""
+                UPDATE dorm
+                SET status = ?, credit_score = ?, violation_count = violation_count + 1,
+                    last_violation_at = ?, restore_mode = ?, active_alert_id = ?, updated_at = ?
+                WHERE id = ?
+                """, status, creditAfter, now, restoreMode, alertId, now, dormId);
+
+        jdbc.update("""
+                INSERT IGNORE INTO credit_ledger
+                (dorm_id, delta, reason, ref_type, ref_id, balance_after, idempotency_key)
+                VALUES (?, ?, 'violation', 'alert', ?, ?, ?)
+                """, dormId, delta, alertId, creditAfter, "warning:" + alertId);
+
+        String room = roomNo(dormId);
+        if (low) {
+            jdbc.update("UPDATE alert_log SET tier = 'minor' WHERE id = ?", alertId);
+            notifyStudents(dormId, "信用分低于 60，已分闸", String.format(
+                    "%s 宿舍信用分降至 %d 分，本次警告已升级为分闸。完成安全学习或申诉后才能恢复用电。",
+                    room, creditAfter), "alert", alertId, "notify:minor:" + alertId);
+            notifyAdmins("低信用分分闸", String.format(
+                    "%s 宿舍信用分 %d，已分闸并进入整改，需学习或申诉恢复。",
+                    room, creditAfter), dormId, "notify:minor:admin:" + alertId);
+        } else {
+            jdbc.update("UPDATE alert_log SET tier = 'warning' WHERE id = ?", alertId);
+            notifyStudents(dormId, "用电警告", String.format(
+                    "%s 宿舍检测到警告区阻性负载，本次扣 %d 分，未分闸；请完成安全学习。",
+                    room, delta), "alert", alertId, "notify:warning:" + alertId);
+        }
+        return new ViolationResult(seq, delta, creditAfter, false, null, status);
+    }
+
+    /**
+     * 严重违规：立即分闸、重扣，恢复方式标记为 learning，自动恢复任务会跳过。
+     */
+    @Transactional
+    public ViolationResult applySevere(long dormId, long alertId, LocalDateTime now) {
+        int seq = recentViolations(dormId, now) + 1;
+        int delta = thresholds.intValue("credit.severe_delta", -30);
+        Integer before = jdbc.queryForObject(
+                "SELECT credit_score FROM dorm WHERE id = ?", Integer.class, dormId);
+        int creditBefore = before == null ? 100 : before;
+        int creditAfter = Math.max(0, Math.min(100, creditBefore + delta));
+
+        jdbc.update("""
+                UPDATE dorm
+                SET status = 'cut_off', credit_score = ?, violation_count = violation_count + 1,
+                    last_violation_at = ?, restore_mode = 'learning', active_alert_id = ?,
+                    lock_until = NULL, updated_at = ?
+                WHERE id = ?
+                """, creditAfter, now, alertId, now, dormId);
+
+        jdbc.update("""
+                INSERT IGNORE INTO credit_ledger
+                (dorm_id, delta, reason, ref_type, ref_id, balance_after, idempotency_key)
+                VALUES (?, ?, 'violation', 'alert', ?, ?, ?)
+                """, dormId, delta, alertId, creditAfter, "violation:" + alertId);
+
+        jdbc.update("UPDATE alert_log SET tier = 'severe', status = 'resolved', resolved_at = ? WHERE id = ?",
+                now, alertId);
+        jdbc.update("""
+                INSERT IGNORE INTO action_log
+                (subject_type, subject_id, action, actor_type, ts, detail_json, request_id, idempotency_key)
+                VALUES ('alert', ?, 'cut_off', 'system', ?, '{}', ?, ?)
+                """, alertId, now, "cut-" + alertId, "cut:" + alertId);
+
+        String room = roomNo(dormId);
+        notifyStudents(dormId, "严重违规，已分闸", String.format(
+                "%s 宿舍检测到严重阻性负载，已立即分闸并扣 %d 分。完成安全学习或申诉后才能恢复用电。",
+                room, Math.abs(delta)), "alert", alertId, "notify:severe:" + alertId);
+        notifyAdmins("严重违规分闸", String.format(
+                "%s 宿舍严重违规，已分闸，信用分 %d，需学习/申诉恢复。",
+                room, creditAfter), dormId, "notify:severe:admin:" + alertId);
+        return new ViolationResult(seq, delta, creditAfter, false, null, "cut_off");
+    }
+
+    /**
      * 分闸后计分：按 24h 窗口第几次违规扣分，第 3 次起转 locked 并写 lock_until。
      */
     @Transactional
@@ -181,7 +272,7 @@ public class DormLockService {
 
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         jdbc.update("""
-                UPDATE dorm SET status = 'normal', lock_until = NULL, updated_at = ?
+                UPDATE dorm SET status = 'normal', lock_until = NULL, restore_mode = NULL, updated_at = ?
                 WHERE id = ? AND status = 'locked'
                 """, now, dormId);
 

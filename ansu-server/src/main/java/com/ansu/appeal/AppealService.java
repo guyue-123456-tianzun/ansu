@@ -186,7 +186,7 @@ public class AppealService {
             int after = Math.max(0, Math.min(100, credit + originalPenalty));
             jdbc.update("""
                     UPDATE dorm SET status = 'normal', active_alert_id = NULL,
-                        credit_score = ?, updated_at = ?
+                        restore_mode = NULL, credit_score = ?, updated_at = ?
                     WHERE id = ?
                     """, after, now, dormId);
             jdbc.update("""

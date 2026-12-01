@@ -68,10 +68,16 @@ public class StudentController {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "锁定中不能自行恢复");
         }
 
+        String tier = alert.get("tier") == null ? "" : String.valueOf(alert.get("tier"));
+        String restoreMode = alert.get("restore_mode") == null ? null : String.valueOf(alert.get("restore_mode"));
+        boolean learningRequired = "warning".equals(tier) || "learning".equals(restoreMode);
+
         if ("warned".equals(status)) {
             queryService.forceLowPower(dormId, now, runId);
-            queryService.updateDormNormal(dormId, now);
-            queryService.resolveAlert(id, now);
+            if (!"warning".equals(tier)) {
+                queryService.updateDormNormal(dormId, now);
+                queryService.resolveAlert(id, now);
+            }
             queryService.logAction(id, "student_removed", now, "remove:" + id);
         } else if ("cut_off".equals(status)) {
             queryService.forceLowPower(dormId, now, runId);
@@ -82,9 +88,12 @@ public class StudentController {
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alert_id", id);
-        data.put("dorm_status", "cut_off".equals(status) ? "recovering" : "normal");
-        data.put("message", "cut_off".equals(status) ? "已撤除，30 秒内恢复用电" : "已撤除");
-        if ("cut_off".equals(status)) {
+        data.put("dorm_status", "cut_off".equals(status) ? "recovering" : status);
+        data.put("learning_required", learningRequired);
+        data.put("message", learningRequired
+                ? "已撤除，请完成安全学习或申诉后恢复用电"
+                : "cut_off".equals(status) ? "已撤除，30 秒内恢复用电" : "已撤除");
+        if ("cut_off".equals(status) && !learningRequired) {
             int restoreS = queryService.restoreSeconds();
             data.put("recover_in_s", restoreS);
             data.put("recover_at", TimeUtil.iso(now.plusSeconds(restoreS)));

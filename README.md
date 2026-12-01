@@ -149,14 +149,23 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - `GET /api/safety/thresholds`：返回当前阈值（需登录）
 - Python `GET /ai/health`、`GET /ai/rag/health`
 - **S2 第一段**：大屏三区、20 寝状态、60 分钟曲线、告警流
-- `POST /api/demo/switch`、`/inject`、`/reset`；注入 800W → 5 秒模拟分闸
+- `POST /api/demo/switch`、`/inject`、`/reset`；812W 严重档立即分闸，650W 警告档不断电
 - `GET /api/dashboard/summary`、`/dorms`、`/load`、`/alerts`、`/alerts/{id}`
 - `GET /api/student/overview`、`/student/alerts/{id}`：学生宿舍卡 + 证据 + 三段式
 - 前端：管理大屏、学生宿舍卡、告警证据页；含“重置演示”按钮
 
+## 分层处置（2026-12-01 起）
+
+- **警告档**：阻性特征成立且功率在处置线（白天 500W / 夜间 400W）到 800W 之间 → 扣 5 分、告警、**不断电**，完成安全学习后清除
+- **严重档**：≥800W → **立即分闸**、扣 30 分、通知学生与管理员；只有学习通过或申诉通过才恢复，不自动恢复
+- **低信用整改**：警告扣分后信用分 <60 → 立即分闸、标记 `restore_mode=learning`，通知管理员；学习/申诉后恢复
+- 数据：Flyway V8 增加 `alert_log.tier`、`dorm.restore_mode`；自动恢复任务跳过整改中的宿舍
+- 演示：`kettle_800` 812W 验证严重档，`heater_650` 650W 验证警告档
+- 详见 [docs/tiered-policy.md](docs/tiered-policy.md)
+
 ## S3 已完成
 
-- `POST /api/student/alerts/{id}/respond`：已撤除；30 秒低功率自动恢复
+- `POST /api/student/alerts/{id}/respond`：已撤除；普通档 30 秒低功率自动恢复，严重/整改档需学习或申诉
 - `POST /api/student/appeals`、`GET /api/student/appeals`：申诉提交/进度
 - `GET /api/manager/appeals`、`POST /api/manager/appeals/{id}/review`：宿管通过/驳回
 - `GET /api/student/learning/task`、`POST /api/student/learning/complete`：材料 + 5 题 + 评分 + 恢复

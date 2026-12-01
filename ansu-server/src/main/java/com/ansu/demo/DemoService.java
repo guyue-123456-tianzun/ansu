@@ -53,6 +53,7 @@ public class DemoService {
         }
         return switch (device) {
             case "kettle_800", "heat_stick" -> new DeviceProfile(812, 0.998, 780);
+            case "heater_650" -> new DeviceProfile(650, 0.98, 620);
             case "hair_dryer_1800" -> new DeviceProfile(1800, 0.80, 1750);
             case "pc_1200" -> new DeviceProfile(1200, 0.97, 900);
             default -> throw new IllegalArgumentException("不支持的设备: " + device);
@@ -152,8 +153,19 @@ public class DemoService {
         data.put("message", suppressedByLock
                 ? "宿舍锁定中：本次负荷仅记录，未判定、未分闸、未扣分"
                 : null);
-        data.put("target_state", locked ? "locked" : (decision.violation() ? "warned" : "normal"));
-        data.put("expected", suppressedByLock ? "none" : (decision.violation() ? "cut_off_after_5s" : "none"));
+        String action = decision.action();
+        String targetState = locked ? "locked"
+                : "CUT_NOW".equals(action) ? "cut_off"
+                : "WARN_LEARN".equals(action) ? "warned"
+                : "normal";
+        String expected = suppressedByLock ? "none"
+                : "CUT_NOW".equals(action) ? "immediate_cut_then_learning_or_appeal"
+                : "WARN_LEARN".equals(action) ? "warning_no_cut_learning_required"
+                : "none";
+        String actualState = jdbc.queryForObject(
+                "SELECT status FROM dorm WHERE id = ?", String.class, dormId);
+        data.put("target_state", locked ? "locked" : actualState);
+        data.put("expected", expected);
         data.put("decision", Map.of(
                 "channel", decision.channel(),
                 "level", decision.level(),

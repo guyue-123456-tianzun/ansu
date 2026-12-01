@@ -41,7 +41,7 @@ public class AlertScheduler {
 
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, dorm_id FROM alert_log
-                WHERE alert_type = 'resistive' AND status = 'notified' AND created_at <= ?
+                WHERE alert_type = 'resistive' AND status = 'notified' AND tier = 'severe' AND created_at <= ?
                 ORDER BY id LIMIT 10
                 """, deadline);
 
@@ -87,12 +87,13 @@ public class AlertScheduler {
     public void recoverCutOff() {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT d.id, d.active_alert_id,
+                SELECT d.id, d.active_alert_id, d.restore_mode,
                        (SELECT MAX(al.ts) FROM action_log al
                         WHERE al.subject_type = 'alert' AND al.subject_id = d.active_alert_id
                           AND al.action = 'student_removed') AS removed_at
                 FROM dorm d
                 WHERE d.status = 'cut_off' AND d.active_alert_id IS NOT NULL
+                  AND d.restore_mode IS NULL
                 """);
         for (Map<String, Object> row : rows) {
             long dormId = ((Number) row.get("id")).longValue();

@@ -2,8 +2,8 @@
 # Java 启动时加载、校验、写入 threshold_version；Python 不读本文件。
 # 时间带按 Asia/Shanghai；区间左闭右开。
 
-version: "2026.11.1"
-updated: "2026-11-11"
+version: "2026.12.1"
+updated: "2026-12-01"
 
 leakage:
   baseline_ma: [10, 50]
@@ -24,12 +24,15 @@ resistive:
   step_w: 300
   duration_s: 3
   cutoff_w: 500
+  severe_w: 800
   night_cutoff_w: 400
   night_window: ["23:00", "06:00"]
   warn_s: 5
   restore_s: 30
   lock_after: 3
   lock_hours: 3
+  severe_restore: learning
+  credit_restore_w: 60
   pfc_exclude:
     rise_time_min_s: 1.0
     pf_at_half_load_max: 0.92
@@ -64,6 +67,8 @@ appeal:
 credit:
   base: 100
   violation_delta: [-8, -12, -20]
+  warning_delta: -5
+  severe_delta: -30
   learning_delta: 3
   learning_month_cap: 6
   no_violation_delta: 2

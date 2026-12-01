@@ -28,11 +28,17 @@
         <div class="facts">
           <div class="f"><div class="k">峰值功率</div><div class="v d num">{{ Math.round(detail.alert.trigger_value) }}<small>W</small></div></div>
           <div class="f"><div class="k">安全阈值</div><div class="v num">{{ Math.round(detail.alert.threshold) }}<small>W</small></div></div>
-          <div class="f"><div class="k">响应时长</div><div class="v num">5.0<small>s</small></div></div>
+          <div class="f"><div class="k">响应时长</div><div class="v num">{{ responseText }}<small v-if="responseText !== '立即'">s</small></div></div>
           <div class="f"><div class="k">信用影响</div><div class="v penalty num">{{ penalty }}<small>分</small></div></div>
         </div>
 
-        <div v-if="recoveryActive" class="recover">
+        <div v-if="warningRemediation" class="recover hold">
+          <div class="r"><b>已记录用电警告，本次未分闸</b><span class="t">完成安全学习后消除</span></div>
+        </div>
+        <div v-else-if="requiresRemediation" class="recover hold">
+          <div class="r"><b>已分闸，需完成安全学习或申诉后恢复</b><span class="t">不会自动恢复</span></div>
+        </div>
+        <div v-else-if="recoveryActive" class="recover">
           <div class="r">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             危险负载已撤除，<b>{{ recoveryRemaining > 0 ? `${recoveryRemaining} 秒后自动恢复供电` : '正在确认恢复' }}</b>
@@ -172,6 +178,9 @@ const justRecovered = ref(false)
 let tickTimer: number | undefined
 let reloadTimer: number | undefined
 
+const warningRemediation = computed(() => detail.value?.dorm_status === 'warned' && detail.value?.alert?.tier === 'warning')
+const requiresRemediation = computed(() => detail.value?.dorm_status === 'cut_off' && !!detail.value?.restore_mode)
+const responseText = computed(() => detail.value?.alert?.tier === 'severe' ? '立即' : '5.0')
 const recoveryActive = computed(() => detail.value?.dorm_status === 'cut_off' && !!detail.value?.recovery)
 const progress = computed(() => {
   if (!recoveryActive.value) return 0
@@ -186,16 +195,18 @@ const penalty = computed(() => {
 })
 const overValue = computed(() => Math.max(0, Math.round((detail.value?.alert?.trigger_value || 0) - (detail.value?.alert?.threshold || 0))))
 const statusText = computed(() => {
+  if (detail.value?.dorm_status === 'cut_off') return requiresRemediation.value ? '待整改' : '已分闸'
+  if (detail.value?.alert?.tier === 'warning') return '警告'
   const s = detail.value?.alert?.status
   if (s === 'resolved' || s === 'closed') return '已处理'
   if (s === 'reviewing') return '复核中'
-  if (detail.value?.dorm_status === 'cut_off') return '已分闸'
   return alertStatusText(s)
 })
 const statusChipClass = computed(() => {
   const s = detail.value?.alert?.status
   if (s === 'resolved' || s === 'closed') return 'ok'
   if (s === 'reviewing') return 'info'
+  if (detail.value?.alert?.tier === 'warning') return 'warn'
   return detail.value?.dorm_status === 'cut_off' ? 'danger' : 'warn'
 })
 const whyBullets = computed(() => {
@@ -576,6 +587,14 @@ onUnmounted(() => {
   border: 1px solid #f6dede;
   border-radius: 10px;
   padding: 8px 11px;
+}
+.recover.hold {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+.recover.hold .r b {
+  color: #9a3412;
 }
 .recover.done {
   background: var(--success-soft);

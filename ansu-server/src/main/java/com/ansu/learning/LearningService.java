@@ -130,13 +130,16 @@ public class LearningService {
         long dormId = ((Number) alert.get("dorm_id")).longValue();
         String runId = alert.get("demo_run_id") == null ? null : String.valueOf(alert.get("demo_run_id"));
         int violationCount = ((Number) alert.get("violation_count")).intValue();
-        String dormStatus = jdbc.queryForObject(
-                "SELECT status FROM dorm WHERE id = ?", String.class, dormId);
+        List<Map<String, Object>> dormRows = jdbc.queryForList(
+                "SELECT status, restore_mode FROM dorm WHERE id = ?", dormId);
+        String dormStatus = dormRows.isEmpty() ? "normal" : String.valueOf(dormRows.get(0).get("status"));
+        String restoreMode = dormRows.isEmpty() || dormRows.get(0).get("restore_mode") == null
+                ? null : String.valueOf(dormRows.get(0).get("restore_mode"));
         if ("locked".equals(dormStatus)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "宿舍锁定中，学习不能解锁，请联系管理员");
         }
-        if (violationCount >= 3) {
+        if (violationCount >= 3 && !"learning".equals(restoreMode)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "第 3 次违规学习不能解锁");
         }
 
@@ -211,10 +214,13 @@ public class LearningService {
         int creditDelta = 0;
 
         if (passed) {
-            if (violationCount <= 1) {
+            if (violationCount <= 1 || "learning".equals(restoreMode)) {
                 queryService.forceLowPower(dormId, now, runId);
-                jdbc.update("UPDATE dorm SET status = 'normal', active_alert_id = NULL, updated_at = ? WHERE id = ?",
-                        now, dormId);
+                jdbc.update("""
+                        UPDATE dorm SET status = 'normal', active_alert_id = NULL,
+                            restore_mode = NULL, updated_at = ?
+                        WHERE id = ?
+                        """, now, dormId);
                 jdbc.update("UPDATE alert_log SET status = 'resolved', resolved_at = COALESCE(resolved_at, ?) WHERE id = ?",
                         now, request.alertId());
                 creditDelta = awardLearningCredit(dormId, course.id(), recordId, now);

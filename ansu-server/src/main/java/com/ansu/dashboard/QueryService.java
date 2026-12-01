@@ -61,7 +61,7 @@ public class QueryService {
     public List<Map<String, Object>> dorms() {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT d.id, d.room_no, d.floor, d.status, d.credit_score, d.violation_count,
+                SELECT d.id, d.room_no, d.floor, d.status, d.restore_mode, d.credit_score, d.violation_count,
                        d.lock_until, d.active_alert_id,
                        (SELECT l.p_active_kw FROM load_record l
                         WHERE l.dorm_id = d.id ORDER BY l.ts DESC LIMIT 1) AS p_kw,
@@ -78,12 +78,14 @@ public class QueryService {
             item.put("room_no", s(row.get("room_no")));
             item.put("floor", l(row.get("floor")));
             item.put("status", s(row.get("status")));
+            item.put("restore_mode", s(row.get("restore_mode")));
             item.put("credit_score", l(row.get("credit_score")));
             item.put("violation_count", l(row.get("violation_count")));
             item.put("lock_until", TimeUtil.iso(ldt(row.get("lock_until"))));
             item.put("power_w", Math.round(d(row.get("p_kw")) * 1000));
             item.put("last_seen", TimeUtil.iso(TimeUtil.toLocal(row.get("last_seen"))));
-            boolean cutOff = "cut_off".equals(s(row.get("status")));
+            boolean cutOff = "cut_off".equals(s(row.get("status")))
+                    && row.get("restore_mode") == null;
             Map<String, Object> recovery = cutOff
                     ? recoveryInfo(l(row.get("active_alert_id")), ldt(row.get("removed_at")), now)
                     : null;
@@ -298,8 +300,12 @@ public class QueryService {
         if (cached != null) {
             return cached;
         }
-        String ruleRef = "resistive_ge_cutoff_for_3s";
-        String thresholdVersion = "2026.11.1";
+        String tier = s(row.get("tier"));
+        boolean severe = "severe".equals(tier);
+        boolean warning = "warning".equals(tier);
+        String ruleRef = severe ? "resistive_ge_severe_w"
+                : warning ? "resistive_warning_zone" : "resistive_ge_cutoff_for_3s";
+        String thresholdVersion = "2026.12.1";
 
         Map<String, Object> alert = new LinkedHashMap<>();
         alert.put("id", alertId);
@@ -307,7 +313,7 @@ public class QueryService {
         alert.put("type", s(row.get("alert_type")));
         // 只给 HH:mm:ss，避免模型把 ISO 日期原样写进 what
         alert.put("ts", TimeUtil.shortTime(ts));
-        alert.put("action", "warn_then_cut");
+        alert.put("action", severe ? "cut_now" : warning ? "warn_learn" : "warn_then_cut");
 
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("points", evidence.path("points").size());
@@ -331,7 +337,7 @@ public class QueryService {
         facts.put("threshold_w", Math.round(threshold));
         facts.put("pf", 0.998);
         facts.put("duration_s", 5.0);
-        facts.put("response_s", 5.0);
+        facts.put("response_s", severe ? 0.0 : 5.0);
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("alert", alert);
@@ -360,7 +366,11 @@ public class QueryService {
                 + "W，PF 0.998，持续 5.0 秒。");
         explain.put("why", "PF ≥ 0.95；阶跃 ≥ 300W；持续 ≥ 3s；非白名单。当前处置线 "
                 + Math.round(threshold) + "W。");
-        explain.put("action", "拔掉设备 30 秒可恢复；如果是误判可申诉；首次违规可完成安全学习提前恢复。");
+        explain.put("action", severe
+                ? "已立即分闸；完成安全学习或申诉通过后才能恢复用电，不会自动恢复。"
+                : warning
+                    ? "本次只记录警告并扣分，未分闸；完成安全学习可消除，累计信用分低于 60 分才会分闸。"
+                    : "拔掉设备 30 秒可恢复；如果是误判可申诉；首次违规可完成安全学习提前恢复。");
         explain.put("rule_ref", ruleRef);
         explain.put("threshold_version", thresholdVersion);
         explain.put("gen_by", "tmpl");
@@ -369,7 +379,7 @@ public class QueryService {
 
     public Map<String, Object> alertDetail(long alertId, Long dormId) {
         String sql = """
-                SELECT a.*, d.room_no, d.status AS dorm_status,
+                SELECT a.*, d.room_no, d.status AS dorm_status, d.restore_mode,
                        (SELECT MAX(al.ts) FROM action_log al
                         WHERE al.subject_type = 'alert' AND al.subject_id = a.id
                           AND al.action = 'student_removed') AS removed_at
@@ -394,6 +404,7 @@ public class QueryService {
         alert.put("room_no", s(row.get("room_no")));
         alert.put("level", s(row.get("level")));
         alert.put("type", s(row.get("alert_type")));
+        alert.put("tier", s(row.get("tier")));
         alert.put("status", s(row.get("status")));
         alert.put("trigger_value", d(row.get("trigger_value")));
         alert.put("threshold", d(row.get("threshold")));
@@ -421,7 +432,8 @@ public class QueryService {
 
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         String dormStatus = s(row.get("dorm_status"));
-        Map<String, Object> recovery = "cut_off".equals(dormStatus)
+        String restoreMode = row.get("restore_mode") == null ? null : s(row.get("restore_mode"));
+        Map<String, Object> recovery = "cut_off".equals(dormStatus) && restoreMode == null
                 ? recoveryInfo(alertId, ldt(row.get("removed_at")), now)
                 : null;
 
@@ -437,6 +449,7 @@ public class QueryService {
         data.put("evidence", evidence);
         data.put("explain", explain);
         data.put("dorm_status", dormStatus);
+        data.put("restore_mode", restoreMode);
         data.put("recovery", recovery);
         data.put("penalty", penalty);
         data.put("available_actions", List.of("remove", "appeal", "learn"));
@@ -446,7 +459,7 @@ public class QueryService {
     public Map<String, Object> studentOverview(long dormId, long userId) {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> dorms = jdbc.queryForList("""
-                SELECT id, room_no, status, credit_score, violation_count, lock_until, active_alert_id,
+                SELECT id, room_no, status, restore_mode, credit_score, violation_count, lock_until, active_alert_id,
                        (SELECT MAX(al.ts) FROM action_log al
                         WHERE al.subject_type = 'alert' AND al.subject_id = dorm.active_alert_id
                           AND al.action = 'student_removed') AS removed_at
@@ -460,6 +473,7 @@ public class QueryService {
         dorm.put("id", l(dormRow.get("id")));
         dorm.put("room_no", s(dormRow.get("room_no")));
         dorm.put("status", s(dormRow.get("status")));
+        dorm.put("restore_mode", s(dormRow.get("restore_mode")));
         dorm.put("credit_score", l(dormRow.get("credit_score")));
         dorm.put("violation_count", l(dormRow.get("violation_count")));
         dorm.put("lock_until", TimeUtil.iso(ldt(dormRow.get("lock_until"))));
@@ -512,7 +526,8 @@ public class QueryService {
                 """, Integer.class, dormId, LocalDate.now(TimeUtil.ZONE).withDayOfMonth(1).atStartOfDay());
         data.put("credit_month_delta", monthDelta == null ? 0 : monthDelta);
         data.put("active_alert", activeAlert);
-        data.put("recovery", "cut_off".equals(s(dormRow.get("status")))
+        data.put("restore_mode", s(dormRow.get("restore_mode")));
+        data.put("recovery", "cut_off".equals(s(dormRow.get("status"))) && dormRow.get("restore_mode") == null
                 ? recoveryInfo(l(dormRow.get("active_alert_id")), ldt(dormRow.get("removed_at")), now)
                 : null);
         data.put("active_appeal", null);
@@ -522,7 +537,7 @@ public class QueryService {
 
     public List<Map<String, Object>> rawAlert(long alertId, Long dormId) {
         return jdbc.queryForList("""
-                SELECT a.id, a.dorm_id, a.demo_run_id, d.status AS dorm_status
+                SELECT a.id, a.dorm_id, a.demo_run_id, a.tier, d.status AS dorm_status, d.restore_mode
                 FROM alert_log a JOIN dorm d ON d.id = a.dorm_id
                 WHERE a.id = ? AND a.dorm_id = ?
                 """, alertId, dormId);

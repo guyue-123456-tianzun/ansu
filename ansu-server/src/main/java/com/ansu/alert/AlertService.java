@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ansu.dorm.DormLockService;
 import com.ansu.notify.NotificationOutbox;
 import com.ansu.safety.Decision;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,11 +20,14 @@ public class AlertService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final NotificationOutbox outbox;
+    private final DormLockService lockService;
 
-    public AlertService(JdbcTemplate jdbc, ObjectMapper json, NotificationOutbox outbox) {
+    public AlertService(JdbcTemplate jdbc, ObjectMapper json, NotificationOutbox outbox,
+                        DormLockService lockService) {
         this.jdbc = jdbc;
         this.json = json;
         this.outbox = outbox;
+        this.lockService = lockService;
     }
 
     @Transactional
@@ -62,14 +66,16 @@ public class AlertService {
 
         jdbc.update("""
                 INSERT INTO alert_log
-                (dorm_id, ts, level, alert_type, trigger_value, threshold, snapshot_json,
+                (dorm_id, ts, level, alert_type, tier, trigger_value, threshold, snapshot_json,
                  status, rule_version, demo_run_id, idempotency_key, notified_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'notified', ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'notified', ?, ?, ?, ?)
                 """,
-                dormId, eventTime, decision.level(), alertType, decision.steadyW(), decision.thresholdW(),
+                dormId, eventTime, decision.level(), alertType, tier(decision),
+                decision.steadyW(), decision.thresholdW(),
                 snapshotJson, decision.thresholdVersion(), runId, idem, eventTime);
 
         Long alertId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        String tier = tier(decision);
 
         jdbc.update("""
                 UPDATE dorm
@@ -82,11 +88,15 @@ public class AlertService {
                 "SELECT id FROM user_account WHERE dorm_id = ? AND role = 'student' AND status = 'active' LIMIT 1",
                 (rs, rowNum) -> rs.getLong(1), dormId);
 
-        if (!users.isEmpty()) {
+        if ("warning".equals(tier)) {
+            lockService.applyWarning(dormId, alertId, eventTime);
+        } else if ("severe".equals(tier)) {
+            lockService.applySevere(dormId, alertId, eventTime);
+        } else if (!users.isEmpty()) {
             long userId = users.get(0);
             outbox.enqueue(userId, "alert",
-                    "疑似阻性负载 " + decision.steadyW() + "W",
-                    dormId + " 宿舍检测到功率阶跃，5 秒内未撤除将模拟分闸。",
+                    "疑似" + alertType + "负载 " + decision.steadyW() + "W",
+                    dormId + " 宿舍检测到异常，请查看告警详情。",
                     "alert", alertId, "notify:" + userId + ":alert:" + alertId + ":alert");
         }
 
@@ -97,5 +107,13 @@ public class AlertService {
                 """, alertId, eventTime, "alert-" + alertId, "create:" + alertId);
 
         return alertId;
+    }
+
+    private String tier(Decision decision) {
+        return switch (decision.action()) {
+            case "WARN_LEARN" -> "warning";
+            case "CUT_NOW" -> "severe";
+            default -> "notice";
+        };
     }
 }
