@@ -69,12 +69,12 @@
           <template v-for="(msg, idx) in messages" :key="idx">
             <div v-if="msg.role === 'user'" class="aw-msg user">{{ msg.text }}</div>
             <div v-else class="aw-msg bot">
-              <div v-if="msg.loading" class="aw-typing" aria-label="正在查规定">
+              <div v-if="msg.loading && !msg.text" class="aw-typing" aria-label="正在查规定">
                 <i /><i /><i />
               </div>
               <template v-else>
                 <span v-if="msg.source" class="aw-source" :class="msg.source">{{ sourceText(msg.source) }}</span>
-                <p class="aw-text">{{ msg.text }}</p>
+                <p class="aw-text">{{ msg.text }}<span v-if="msg.loading" class="aw-cursor" aria-hidden="true" /></p>
                 <button
                   v-if="msg.citations && msg.citations.length"
                   class="aw-cite"
@@ -272,27 +272,94 @@ async function ask(preset?: string) {
   await scrollToBottom()
 
   try {
-    const res: any = await http.post('/qa', { question: text })
-    const data = res.data ?? res
-    messages.value[answerIndex] = {
-      role: 'assistant',
-      text: data.answer || '没有找到可用的回答。',
-      source: data.hit_source,
-      citations: data.citations || [],
-      latency: data.latency_ms,
-      loading: false,
-    }
-  } catch (err: any) {
-    messages.value[answerIndex] = {
-      role: 'assistant',
-      text: err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。',
-      source: 'fallback',
-      citations: [],
-      loading: false,
-    }
+    await streamAnswer(text, answerIndex)
+  } catch {
+    await fallbackAnswer(text, answerIndex)
   } finally {
+    messages.value[answerIndex].loading = false
     loading.value = false
     await scrollToBottom()
+  }
+}
+
+async function streamAnswer(question: string, index: number) {
+  const token = localStorage.getItem('ansu_token')
+  const response = await fetch('/api/qa/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ question }),
+  })
+  if (!response.ok || !response.body) {
+    throw new Error('stream unavailable')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let chunks = 0
+  let finished = false
+
+  while (!finished) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const blocks = buffer.split(/\r?\n\r?\n/)
+    buffer = blocks.pop() || ''
+
+    for (const block of blocks) {
+      const event = parseSse(block)
+      if (!event) continue
+      if (event.name === 'meta') {
+        const meta = JSON.parse(event.data)
+        const message = messages.value[index]
+        message.source = meta.hit_source
+        message.citations = meta.citations || []
+        message.latency = meta.latency_ms
+      } else if (event.name === 'delta') {
+        messages.value[index].text += event.data
+        chunks += 1
+        if (chunks % 6 === 0) {
+          await nextTick()
+          await scrollToBottom()
+        }
+      } else if (event.name === 'error') {
+        throw new Error(event.data)
+      } else if (event.name === 'done') {
+        finished = true
+      }
+    }
+  }
+
+  if (!messages.value[index].text) throw new Error('empty stream')
+}
+
+function parseSse(block: string) {
+  let name = 'message'
+  let data = ''
+  for (const line of block.split(/\r?\n/)) {
+    if (line.startsWith('event:')) name = line.slice(6).trim()
+    else if (line.startsWith('data:')) data += (data ? '\n' : '') + line.slice(5).replace(/^ /, '')
+  }
+  return data ? { name, data } : null
+}
+
+async function fallbackAnswer(question: string, index: number) {
+  try {
+    const res: any = await http.post('/qa', { question })
+    const data = res.data ?? res
+    const message = messages.value[index]
+    message.text = data.answer || '没有找到可用的回答。'
+    message.source = data.hit_source
+    message.citations = data.citations || []
+    message.latency = data.latency_ms
+  } catch (err: any) {
+    const message = messages.value[index]
+    message.text = err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
+    message.source = 'fallback'
+    message.citations = []
   }
 }
 
@@ -543,6 +610,19 @@ async function scrollToBottom() {
   border-radius: 50%;
   background: var(--accent, #1d4ed8);
   animation: aw-dot 1s infinite ease-in-out;
+}
+.aw-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--accent, #1d4ed8);
+  animation: aw-blink 0.9s steps(2, start) infinite;
+}
+@keyframes aw-blink {
+  0%, 45% { opacity: 1; }
+  46%, 100% { opacity: 0; }
 }
 .aw-typing i:nth-child(2) { animation-delay: 0.15s; }
 .aw-typing i:nth-child(3) { animation-delay: 0.3s; }
@@ -884,6 +964,6 @@ async function scrollToBottom() {
 @media (prefers-reduced-motion: reduce) {
   .aw-panel-enter-active,
   .aw-panel-leave-active { transition: none; }
-  .aw-typing i, .aw-spin { animation: none; }
+  .aw-typing i, .aw-spin, .aw-cursor { animation: none; }
 }
 </style>
