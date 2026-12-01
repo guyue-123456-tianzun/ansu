@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
+.stage{position:relative;width:1440px;height:900px;overflow:hidden}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.veil{position:absolute;inset:0;background:radial-gradient(560px 440px at 87% 80%,rgba(8,25,45,.18),transparent 72%)}
+.badge{position:absolute;left:28px;bottom:28px;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:12px;background:rgba(9,24,40,.9);color:#fff;box-shadow:0 12px 30px rgba(8,20,35,.25)}
+.badge i{width:6px;height:36px;border-radius:3px;background:#7cc9f2}
+.badge b{display:block;font-size:13px;letter-spacing:.5px}
+.badge span{display:block;font-size:10.5px;color:rgba(255,255,255,.62);margin-top:2px}
+.widget{position:absolute;right:26px;bottom:24px;width:410px;height:640px;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;background:#0b1724;border:1px solid rgba(124,201,242,.18);box-shadow:0 30px 80px rgba(4,15,27,.45)}
+.head{position:relative;height:160px;flex:none;padding:20px 20px 0;background:radial-gradient(340px 210px at 80% 20%,#16476d 0%,#0d2438 70%);overflow:hidden}
+.head .glow{position:absolute;width:250px;height:250px;right:-70px;top:-100px;border-radius:50%;background:radial-gradient(circle,rgba(124,201,242,.34) 0%,rgba(124,201,242,0) 68%)}
+.avatar{position:absolute;right:8px;bottom:-28px;height:190px;z-index:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+.meta{position:relative;z-index:2;max-width:200px}
+.name{font-size:16px;font-weight:700;color:#fff;letter-spacing:.4px}
+.name em{display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;margin-left:6px;vertical-align:2px}
+.role{font-size:10.5px;color:rgba(210,233,250,.62);margin-top:4px;letter-spacing:.4px}
+.acts{position:absolute;right:16px;top:14px;display:flex;gap:8px;z-index:3}
+.acts span{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;color:rgba(220,238,252,.7);background:rgba(255,255,255,.08)}
+.thread{flex:1;padding:16px 16px 6px;display:flex;flex-direction:column;gap:10px;overflow:hidden;background:#0b1724}
+.day{text-align:center;font-size:10px;color:rgba(200,220,238,.42);margin-bottom:2px}
+.msg{max-width:86%;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.65;color:#0b1724;background:#7cc9f2;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;border-bottom-left-radius:4px;background:#13283c;color:#dce9f5;border:1px solid rgba(124,201,242,.14)}
+.msg b{font-weight:700}
+.cite{margin-top:8px;padding:6px 8px;border-radius:7px;font-size:10px;background:rgba(124,201,242,.08);border-left:2px solid #7cc9f2;color:#a8cee9}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.quick button{border:1px solid rgba(124,201,242,.24);background:rgba(124,201,242,.07);color:#bcdcf2;border-radius:999px;padding:6px 10px;font-size:10.5px;cursor:default}
+.foot{flex:none;padding:10px 14px 12px;background:#0b1724;border-top:1px solid rgba(124,201,242,.12)}
+.input{height:40px;border-radius:11px;background:#0f2133;border:1px solid rgba(124,201,242,.18);display:flex;align-items:center;padding:0 8px 0 12px;font-size:11px;color:rgba(200,220,238,.45);justify-content:space-between}
+.send{width:26px;height:26px;border-radius:8px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-size:13px}
+.note{margin-top:7px;font-size:9px;color:rgba(200,220,238,.38);text-align:center}
+</style></head><body><div class="stage">
+<img class="bg" src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/docs/ui/screenshots-p3/home/01-home-desktop.png">
+<div class="veil"></div>
+<div class="badge"><i></i><div><b>方案 B · 3D 形象</b><span>立体质感 · 可做待机/说话动画</span></div></div>
+<section class="widget">
+  <header class="head">
+    <div class="glow"></div>
+    <div class="meta"><div class="name">小安<em></em></div><div class="role">宿舍安全助手 · 在线</div></div>
+    <div class="acts"><span>—</span><span>×</span></div>
+    <img class="avatar" src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/assistant-avatar/avatar-3d.png">
+  </header>
+  <div class="thread">
+    <div class="day">今天 20:18</div>
+    <div class="msg">314 宿舍为什么跳闸了？</div>
+    <div class="msg bot"><b>检测到 812W 阻性负载</b>，超过 500W 阈值，已在 5 秒内分闸。<br>撤除热得快后约 30 秒恢复供电。需要我帮你看恢复倒计时吗？
+      <div class="cite">依据《学生宿舍用电管理办法》第 12 条</div>
+    </div>
+    <div class="quick"><button>怎么恢复供电？</button><button>我要申诉</button><button>报修插座</button></div>
+  </div>
+  <div class="foot">
+    <div class="input">问问用电、申诉或报修…<span class="send">↑</span></div>
+    <div class="note">回答由规定库检索生成 · 可展开引用</div>
+  </div>
+</section>
+</div></body></html>
