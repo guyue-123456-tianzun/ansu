@@ -29,3 +29,6 @@ data/
 
 # 作品提交包（本地打包，不入库）
 submission/
+
+# launcher runtime
+logs/

@@ -40,89 +40,62 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql" -h127.0.0.1 -P3306 -uansu -pansu -e "SELECT 1;"
 ```
 
-### 2) 启动后端（Flyway 已执行，不会重复建表）
+## 一键启动（推荐）
+
+前置：MySQL 已启动（3306）；`ansu-web/node_modules` 已安装。
+
+在项目根**双击 `启动安宿.cmd`**，或执行：
+
+```bat
+.\start-ansu.ps1
+```
+
+脚本会：
+
+1. 检查 MySQL 3306；
+2. 8080 没有服务时，新开「AnSu Backend」窗口；
+3. 5173 没有服务时，新开「AnSu Web」窗口；
+4. 等健康检查通过，自动打开 `http://127.0.0.1:5173/login`；
+5. 如果服务已在运行，只打开浏览器，不重复启动。
+
+可选参数：
+
+```bat
+.\start-ansu.ps1 -WithAI     # 同时启动 AI 侧车 8000
+.\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
+```
+
+也可以双击 `停止安宿.cmd`。后端与前端的日志直接在各自窗口里看，PID 存在 `logs/`。
+
+### 手动启动（排错用）
+
+后端：
 
 ```bash
 cd ansu-server
 mvn spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
-如果 Git Bash 找不到 `mvn`，用 cmd/PowerShell，或用完整路径：
-
-```bash
-"D:/Maven/apache-maven-3.10.0/bin/mvn.cmd" spring-boot:run -Dspring-boot.run.profiles=demo
-```
-
-也可以在项目根直接用启动脚本：
-
-```bash
-./run-server.sh        # Git Bash / WSL
-```
-
-```powershell
-.\run-server.ps1       # PowerShell
-```
-
-双击 `run-server.cmd` 也可以（会调用 PowerShell 并在失败时暂停）。
-**不要用 `bash run-server.ps1`**：PowerShell 语法在 bash 里会报 `$'\357\273\277#': command not found`。
-脚本会预先检查 `mvn`、`java`、8080 占用，并把日志写到 `logs/server.log`。
-
-> Maven 的全局 `settings.xml` 已修复：补上了缺失的 `</mirror>` 闭合标签，阿里云镜像改为 HTTPS。原文件已备份为 `settings.xml.bak-*`。
-
-### 3) 启动 AI sidecar（另开终端）
-
-```bash
-cd ansu-ai
-python -m venv .venv
-source .venv/bin/activate        # Windows Git Bash: source .venv/Scripts/activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-### 4) 启动前端（另开终端）
+前端：
 
 ```bash
 cd ansu-web
-npm install
 npm run dev
 ```
 
-打开 `http://127.0.0.1:5173/login`，选择角色进入。学生默认 314。
-
-也可以在项目根直接用脚本（会自动打印网址并检查 5173 占用）：
+AI 侧车：
 
 ```bash
-./run-web.sh          # Git Bash / WSL
+cd ansu-ai
+source .venv/Scripts/activate
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-```powershell
-.\run-web.ps1         # PowerShell
-```
-
-双击 `run-web.cmd` 同样可以。
+打开 `http://127.0.0.1:5173/login`，学生默认 314。
 
 ### 可选：改用 Docker MySQL
 
 `docker-compose.yml` 已把宿主机端口设为 `3307`，不会和本机 3306 冲突。用 Docker 时把 `.env` 的 `DB_URL` 改成 `3307`、`DB_PASSWORD` 改成 `ansu` 即可。
-
-## 一键启动脚本
-
-在 `ansu` 目录下：
-
-```powershell
-.
-un-server.ps1   # 后端 8080
-.
-un-ai.ps1       # Python 8000
-.
-un-web.ps1      # 前端 5173
-```
-
-如果 PowerShell 提示禁止运行脚本，先执行：
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-```
 
 ## 在 VSCode 打开
 
