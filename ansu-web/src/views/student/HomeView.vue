@@ -123,7 +123,7 @@
         <section class="mcard trend">
           <div class="card-h">
             <h3>近 30 分钟负荷</h3>
-            <span class="more">{{ loadSeries.length ? `${loadSeries.length} 个采样点` : '' }}</span>
+            <span class="more"><i class="live-dot" />{{ loadSeries.length ? `${loadSeries.length} 个采样点 · 3s 刷新` : '实时刷新' }}</span>
           </div>
           <div v-if="spark" class="spark">
             <svg viewBox="0 0 560 96" preserveAspectRatio="none" role="img" :aria-label="`近 30 分钟负荷曲线，当前 ${spark.last} 千瓦`">
@@ -145,6 +145,7 @@
                 vector-effect="non-scaling-stroke"
               />
               <line
+                v-if="spark.showLimit"
                 x1="0"
                 x2="560"
                 :y1="spark.limitY"
@@ -158,8 +159,9 @@
               <path :d="spark.line" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" />
             </svg>
             <div class="spark-foot">
-              <span>峰值 {{ spark.max }} kW</span>
-              <span>虚线：回路阈值 {{ spark.limitLabel }} kW</span>
+              <span>峰值 {{ spark.peak }} kW</span>
+              <span v-if="spark.showLimit">虚线：回路阈值 {{ spark.limitLabel }} kW</span>
+              <span v-else>回路阈值 {{ spark.limitLabel }} kW（量程外）</span>
               <span>当前 {{ spark.last }} kW</span>
             </div>
           </div>
@@ -386,6 +388,7 @@ const loadSeries = ref<Array<{ ts: string; kw: number }>>([])
 const recentAlerts = ref<any[]>([])
 const learnRecords = ref<any[]>([])
 let extrasTimer: number | undefined
+let loadTimer: number | undefined
 
 const limitKw = computed(() => (Number(overview.value?.dorm?.policy_limit_w) || 1500) / 1000)
 
@@ -420,7 +423,13 @@ const spark = computed(() => {
   const width = 560
   const height = 96
   const pad = 10
-  const max = Math.max(...values, limitKw.value * 1.05, 0.5)
+  const peak = Math.max(...values)
+  const dataMax = Math.max(peak, 0.05)
+  // 正常用电远低于回路阈值时，自适应放大数据；阈值线移到图外，避免整条线贴底
+  const showLimit = limitKw.value <= dataMax * 2.2
+  const max = showLimit
+    ? Math.max(limitKw.value * 1.05, dataMax * 1.2)
+    : dataMax * 1.3
   const step = width / (values.length - 1)
   const y = (v: number) => height - pad - (v / max) * (height - pad * 2)
   const points = values.map((v, i) => [i * step, y(v)])
@@ -429,35 +438,46 @@ const spark = computed(() => {
   return {
     line,
     area,
-    max: max.toFixed(2),
+    peak: peak.toFixed(2),
     last: values[values.length - 1].toFixed(2),
-    limitY: y(limitKw.value).toFixed(1),
+    showLimit,
+    limitY: showLimit ? y(limitKw.value).toFixed(1) : 0,
     limitLabel: limitKw.value.toFixed(2),
     grid: [0.25, 0.5, 0.75].map((ratio) => height - pad - ratio * (height - pad * 2)),
   }
 })
 
+async function fetchLoad() {
+  const dormId = auth.user?.dorm_id ?? overview.value?.dorm_id
+  if (!dormId) return
+  try {
+    const res: any = await http.get('/load', { params: { dormId, minutes: 30 } })
+    const rows = res.data || []
+    loadSeries.value = rows.map((r: any) => ({
+      ts: r.ts,
+      kw: Number(r.p_w ?? (Number(r.p_active_kw) * 1000)) / 1000 || 0,
+    }))
+  } catch {
+    // keep the last good series; overview shows the connection error
+  }
+}
+
 async function fetchExtras() {
   const dormId = auth.user?.dorm_id ?? overview.value?.dorm_id
   if (!dormId) return
   const results = await Promise.allSettled([
-    http.get('/load', { params: { dormId, minutes: 30 } }),
     http.get('/student/alerts', { params: { limit: 4 } }),
     http.get('/student/learning/records'),
     http.get('/student/energy/summary'),
   ])
   if (results[0].status === 'fulfilled') {
-    const rows = (results[0].value as any).data || []
-    loadSeries.value = rows.map((r: any) => ({ ts: r.ts, kw: Number(r.p_active_kw) || 0 }))
+    recentAlerts.value = (results[0].value as any).data || []
   }
   if (results[1].status === 'fulfilled') {
-    recentAlerts.value = (results[1].value as any).data || []
+    learnRecords.value = (results[1].value as any).data || []
   }
   if (results[2].status === 'fulfilled') {
-    learnRecords.value = (results[2].value as any).data || []
-  }
-  if (results[3].status === 'fulfilled') {
-    energy.value = (results[3].value as any).data || null
+    energy.value = (results[2].value as any).data || null
   }
 }
 
@@ -569,9 +589,11 @@ function updateClock() {
 onMounted(() => {
   updateClock()
   refresh()
+  fetchLoad()
   fetchExtras()
   timer = window.setInterval(refresh, 1500)
   tickTimer = window.setInterval(updateClock, 500)
+  loadTimer = window.setInterval(fetchLoad, 3000)
   extrasTimer = window.setInterval(fetchExtras, 15000)
 })
 
@@ -579,6 +601,7 @@ onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   if (tickTimer) window.clearInterval(tickTimer)
   if (extrasTimer) window.clearInterval(extrasTimer)
+  if (loadTimer) window.clearInterval(loadTimer)
 })
 </script>
 
@@ -930,6 +953,20 @@ onUnmounted(() => {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
+}
+.live-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #22c55e;
+  vertical-align: 1px;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
 }
 .card-h .more {
   font-size: 11px;
