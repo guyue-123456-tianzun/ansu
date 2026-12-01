@@ -47,7 +47,7 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 在项目根**双击 `启动安宿.cmd`**，或执行：
 
 ```bat
-.\start-ansu.ps1
+.\scripts\start-ansu.ps1
 ```
 
 脚本会：
@@ -61,8 +61,8 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 可选参数：
 
 ```bat
-.\start-ansu.ps1 -WithAI     # 同时启动 AI 侧车 8000
-.\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
+.\scripts\start-ansu.ps1 -WithAI     # 同时启动 AI 侧车 8000
+.\scripts\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
 ```
 
 也可以双击 `停止安宿.cmd`。后端与前端的日志直接在各自窗口里看，PID 存在 `logs/`。

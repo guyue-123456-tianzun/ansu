@@ -6,7 +6,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent $scriptDir
 $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 
@@ -167,9 +168,10 @@ try {
         Start-Process $url
     }
     Write-Host ""
+    Write-Host ""
     Write-Host "AnSu is ready: $url" -ForegroundColor Green
     Write-Host "Logs: $logs" -ForegroundColor DarkGray
-    Write-Host "Stop: .\start-ansu.ps1 -Stop (or double-click stop-ansu.cmd)" -ForegroundColor DarkGray
+    Write-Host "Stop: .\scripts\start-ansu.ps1 -Stop (or double-click stop-ansu.cmd)" -ForegroundColor DarkGray
 
     if (-not $NoPause) {
         Write-Host ""
