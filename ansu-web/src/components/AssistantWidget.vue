@@ -11,16 +11,20 @@
         @keydown.esc="closePanel"
       >
         <header class="aw-head">
-          <div class="aw-titlebar">
-            <b>小安</b>
-            <span class="aw-ai">AI</span>
-            <span class="aw-status"><i />在线</span>
+          <div class="aw-topbar">
+            <div class="aw-id">
+              <b>小安</b>
+              <span class="aw-ai">AI</span>
+              <span class="aw-status"><i />在线</span>
+            </div>
             <div class="aw-actions">
-              <button aria-label="新对话" title="新对话" @click="reset">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+              <button class="aw-textbtn" title="开始一个新对话" aria-label="新对话" @click="reset">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>新对话</span>
               </button>
-              <button aria-label="收起助手" title="收起" @click="closePanel">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+              <button class="aw-textbtn" title="收起助手" aria-label="收起助手" @click="closePanel">
+                <span>收起</span>
+                <svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
             </div>
           </div>
@@ -29,7 +33,19 @@
 
         <div ref="threadEl" class="aw-thread" role="log" aria-live="polite" aria-label="对话记录">
           <div v-if="messages.length === 0" class="aw-welcome">
-            <p>{{ greeting }}</p>
+            <p class="aw-lead">{{ greeting }}</p>
+            <div class="aw-caps">
+              <span>违规判定</span>
+              <span>跳闸恢复</span>
+              <span>报修 / 申诉</span>
+            </div>
+            <div class="aw-starters">
+              <button v-for="s in starters" :key="s.title" @click="ask(s.q)">
+                <span class="aw-starter-title">{{ s.title }}</span>
+                <span class="aw-starter-q">{{ s.q }}</span>
+                <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+              </button>
+            </div>
           </div>
 
           <template v-for="(msg, idx) in messages" :key="idx">
@@ -51,6 +67,7 @@
                   <span>{{ msg.citations[0].article_no || '查看依据' }}</span>
                   <svg class="aw-chev" :class="{ up: openCite === idx }" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
                 </button>
+                <p v-if="msg.citations?.length && openCite !== idx" class="aw-cite-preview">{{ truncate(msg.citations[0].snippet) }}</p>
                 <div v-if="openCite === idx" class="aw-cite-body">
                   <b>{{ msg.citations?.[0]?.document_title }}</b>
                   <p>{{ msg.citations?.[0]?.snippet }}</p>
@@ -60,7 +77,8 @@
           </template>
         </div>
 
-        <div v-if="messages.length === 0" class="aw-quick">
+        <div v-if="messages.length" class="aw-quick">
+          <span class="aw-quick-label">继续问</span>
           <button v-for="q in props.suggestions" :key="q" @click="ask(q)">{{ q }}</button>
         </div>
 
@@ -126,6 +144,11 @@ const props = withDefaults(
 )
 
 const open = ref(false)
+const starters = [
+  { title: '违规判定', q: '热得快算违规吗？' },
+  { title: '断电恢复', q: '跳闸了怎么办？' },
+  { title: '报修流程', q: '插座坏了怎么报修？' },
+]
 const draft = ref('')
 const loading = ref(false)
 const messages = ref<Message[]>([])
@@ -140,6 +163,11 @@ function sourceText(source?: string) {
   if (source === 'rag') return '依据条款'
   if (source === 'fallback') return '兜底回答'
   return '未找到依据'
+}
+
+function truncate(value?: string) {
+  if (!value) return ''
+  return value.length > 72 ? `${value.slice(0, 72)}…` : value
 }
 
 onMounted(() => {
@@ -219,7 +247,7 @@ async function scrollToBottom() {
   right: 24px;
   bottom: 24px;
   z-index: 50;
-  width: 304px;
+  width: 360px;
   pointer-events: none;
 }
 .aw-panel,
@@ -240,21 +268,25 @@ async function scrollToBottom() {
 }
 .aw-head {
   position: relative;
-  height: 136px;
+  height: 160px;
 }
-.aw-titlebar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 28px;
+.aw-topbar {
+  position: relative;
+  z-index: 3;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+.aw-id {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 3px;
-  z-index: 3;
+  min-width: 0;
 }
-.aw-titlebar b {
-  font-size: 12px;
+.aw-id b {
+  font-size: 13px;
   letter-spacing: 0.3px;
   color: var(--ink, #142033);
 }
@@ -286,20 +318,32 @@ async function scrollToBottom() {
 .aw-actions {
   margin-left: auto;
   display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 5px;
 }
-.aw-actions button {
-  width: 22px;
-  height: 22px;
+.aw-textbtn,
+.aw-iconbtn {
+  height: 24px;
   border: 1px solid rgba(29, 78, 216, 0.14);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.55);
   color: var(--muted, #55657a);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   cursor: pointer;
 }
-.aw-actions button:hover {
+.aw-textbtn {
+  padding: 0 6px;
+  font-size: 9px;
+}
+.aw-iconbtn {
+  width: 24px;
+  padding: 0;
+}
+.aw-textbtn:hover,
+.aw-iconbtn:hover {
   color: var(--accent, #1d4ed8);
   border-color: var(--accent, #1d4ed8);
 }
@@ -310,16 +354,16 @@ async function scrollToBottom() {
 .aw-avatar {
   position: absolute;
   right: 0;
-  top: 0;
+  top: 24px;
   width: 104px;
   height: 130px;
   z-index: 1;
   filter: drop-shadow(0 0 1px rgba(124, 201, 242, 0.55)) drop-shadow(0 10px 16px rgba(11, 37, 69, 0.18));
 }
 .aw-thread {
-  max-height: 226px;
+  max-height: 326px;
   overflow-y: auto;
-  padding: 2px 2px 0;
+  padding: 4px 2px 0;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -328,10 +372,67 @@ async function scrollToBottom() {
 .aw-welcome {
   padding: 2px 4px 0;
 }
-.aw-welcome p {
+.aw-lead {
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
+  color: var(--muted, #55657a);
+}
+.aw-caps {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.aw-caps span {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(29, 78, 216, 0.06);
+  color: var(--accent, #1d4ed8);
+  font-size: 9px;
+}
+.aw-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+.aw-starters button {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(29, 78, 216, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink, #142033);
+  text-align: left;
+  cursor: pointer;
+}
+.aw-starters button:hover {
+  border-color: var(--accent, #1d4ed8);
+  background: rgba(255, 255, 255, 0.85);
+}
+.aw-starter-title {
+  flex: none;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent, #1d4ed8);
+}
+.aw-starter-q {
+  flex: 1;
+  font-size: 10px;
+  color: var(--muted, #55657a);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aw-starters svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
   color: var(--muted, #55657a);
 }
 .aw-msg {
@@ -427,11 +528,28 @@ async function scrollToBottom() {
 }
 .aw-cite-body b { display: block; margin-bottom: 2px; color: var(--ink, #142033); }
 .aw-cite-body p { margin: 0; }
+.aw-cite-preview {
+  margin: 4px 0 0;
+  padding: 0 2px;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted, #55657a);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .aw-quick {
   display: flex;
+  align-items: center;
   gap: 5px;
   flex-wrap: wrap;
   margin-top: 7px;
+}
+.aw-quick-label {
+  font-size: 8.5px;
+  color: var(--muted, #55657a);
+  margin-right: 1px;
 }
 .aw-quick button {
   height: 26px;
@@ -568,9 +686,17 @@ async function scrollToBottom() {
   .aw-root {
     right: 14px;
     bottom: 80px;
-    width: min(304px, calc(100vw - 28px));
+    width: min(360px, calc(100vw - 24px));
   }
-  .aw-thread { max-height: 200px; }
+  .aw-thread { max-height: 300px; }
+}
+@media (max-width: 380px) {
+  .aw-avatar {
+    width: 88px;
+    height: 110px;
+  }
+  .aw-head { height: 140px; }
+  .aw-thread { max-height: 270px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .aw-panel-enter-active,
