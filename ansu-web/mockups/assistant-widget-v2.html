@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head><meta charset="utf-8"><title>安宿智能助手 · 组件原型</title><style>
+:root{
+  --w-accent:#1d4ed8; --w-accent-2:#0284c7; --w-ink:#142033; --w-muted:#55657a;
+  --w-surface:rgba(255,255,255,.94); --w-surface-2:rgba(255,255,255,.72);
+  --w-line:rgba(29,78,216,.15); --w-soft:rgba(29,78,216,.06);
+  --w-shadow:0 18px 50px rgba(11,37,69,.12); --w-radius:14px; --w-width:304px; --w-gap:24px;
+}
+[data-theme="dark"]{
+  --w-accent:#7cc9f2; --w-accent-2:#38bdf8; --w-ink:#e8f2fb; --w-muted:#9fb3c8;
+  --w-surface:rgba(12,27,42,.86); --w-surface-2:rgba(18,38,57,.72);
+  --w-line:rgba(124,201,242,.22); --w-soft:rgba(124,201,242,.08);
+  --w-shadow:0 22px 60px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif}
+body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
+.stage{position:relative;width:1440px;height:900px;overflow:hidden}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:filter .3s ease}
+.dim{position:absolute;inset:0;background:transparent;transition:background .3s ease}
+[data-theme="dark"] .bg{filter:brightness(.45) saturate(.6)}
+[data-theme="dark"] .dim{background:linear-gradient(180deg,rgba(4,12,22,.35),rgba(4,12,22,.55))}
+.badge{position:absolute;left:28px;bottom:28px;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:12px;background:rgba(9,24,40,.9);color:#fff}
+.badge i{width:6px;height:36px;border-radius:3px;background:var(--w-accent)}
+.badge b{display:block;font-size:13px;letter-spacing:.5px}
+.badge span{display:block;font-size:10.5px;color:rgba(255,255,255,.62);margin-top:2px}
+
+.assistant{position:absolute;right:var(--w-gap);bottom:var(--w-gap);width:var(--w-width);isolation:isolate}
+.assistant::before{content:'';position:absolute;inset:-26px -18px -16px -22px;background:radial-gradient(72% 64% at 66% 40%,rgba(250,252,255,.94) 0%,rgba(250,252,255,.55) 54%,rgba(250,252,255,0) 82%);z-index:-1;pointer-events:none}
+[data-theme="dark"] .assistant::before{background:radial-gradient(72% 64% at 66% 40%,rgba(11,31,50,.9) 0%,rgba(11,31,50,.45) 55%,rgba(11,31,50,0) 82%)}
+.head{position:relative;height:112px}
+.avatar-wrap{position:absolute;right:0;top:30px;width:104px;height:100px;z-index:1}
+.avatar-ring{position:absolute;inset:2px;border-radius:50%;border:1px dashed var(--w-line);animation:spin 26s linear infinite}
+.avatar-halo{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,rgba(124,201,242,.35),rgba(124,201,242,0) 68%)}
+.avatar{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(11,37,69,.22));animation:float 4.8s ease-in-out infinite}
+
+.titlebar{position:absolute;left:0;top:0;width:100%;height:28px;display:flex;align-items:center;gap:6px;padding:0 5px 0 8px;background:var(--w-surface-2);border:1px solid var(--w-line);border-radius:8px;backdrop-filter:blur(12px);z-index:4}
+.titlebar b{font-size:12px;color:var(--w-ink);letter-spacing:.3px}
+.titlebar .ai{height:15px;padding:0 4px;border-radius:3px;background:var(--w-accent);color:#fff;font-size:7.5px;font-weight:700;letter-spacing:.6px;display:flex;align-items:center}
+.titlebar .status{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:var(--w-muted)}
+.titlebar .status i{width:5px;height:5px;border-radius:50%;background:#22c55e}
+.acts{margin-left:auto;display:flex;gap:3px;z-index:4}
+.acts button{width:22px;height:22px;border:1px solid var(--w-line);border-radius:7px;background:var(--w-surface-2);color:var(--w-muted);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px)}
+.acts button:hover{color:var(--w-accent);border-color:var(--w-accent)}
+.acts svg{width:12px;height:12px}
+
+.thread{display:flex;flex-direction:column;gap:7px;padding-top:2px}
+.msg{max-width:92%;padding:8px 10px;border-radius:11px;font-size:11.5px;line-height:1.55;box-shadow:0 6px 18px rgba(11,37,69,.05)}
+.msg.user{align-self:flex-end;background:var(--w-soft);border:1px solid var(--w-line);color:var(--w-ink);border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--w-surface);border:1px solid var(--w-line);color:var(--w-ink);border-bottom-left-radius:4px;backdrop-filter:blur(14px)}
+.msg b{font-weight:700;color:var(--w-accent)}
+.cite{margin-top:5px;display:flex;align-items:center;gap:4px;padding:4px 6px;border-left:2px solid var(--w-accent);border-radius:0 6px 6px 0;background:var(--w-soft);font-size:8.5px;color:var(--w-muted);cursor:pointer}
+.cite svg{width:10px;height:10px;flex:none}
+.cite .chev{margin-left:auto;opacity:.55}
+.quick{display:flex;flex-wrap:wrap;gap:5px}
+.quick button{height:26px;padding:0 8px;border:1px solid var(--w-line);border-radius:999px;background:var(--w-surface-2);color:var(--w-muted);font-size:9px;cursor:pointer;transition:border-color .15s,color .15s,transform .15s}
+.quick button:hover{border-color:var(--w-accent);color:var(--w-accent);transform:translateY(-1px)}
+.foot{padding-top:8px}
+.input{height:40px;border-radius:11px;background:var(--w-surface);border:1px solid var(--w-line);backdrop-filter:blur(14px);display:flex;align-items:center;padding:0 6px 0 10px;gap:6px;box-shadow:var(--w-shadow)}
+.input input{flex:1;border:0;outline:0;background:transparent;font-size:10.5px;color:var(--w-ink);min-width:0}
+.input input::placeholder{color:var(--w-muted);opacity:.8}
+.send{width:30px;height:30px;border:0;border-radius:8px;background:var(--w-accent);color:#fff;display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .15s}
+.send:hover{transform:translateY(-1px)}
+.send svg{width:13px;height:13px}
+.note{margin-top:5px;font-size:8px;color:var(--w-muted);text-align:center;opacity:.9}
+
+.launcher{position:absolute;right:var(--w-gap);bottom:var(--w-gap);width:58px;height:58px;border-radius:50%;border:1px solid var(--w-line);background:var(--w-surface);backdrop-filter:blur(14px);box-shadow:var(--w-shadow);cursor:pointer;display:none;align-items:center;justify-content:center;z-index:5}
+.launcher img{width:46px;height:46px;object-fit:contain;object-position:top}
+.launcher .dot{position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid var(--w-surface)}
+.tip{position:absolute;right:70px;bottom:14px;white-space:nowrap;padding:6px 9px;border-radius:7px;background:var(--w-surface);border:1px solid var(--w-line);color:var(--w-ink);font-size:10px;box-shadow:var(--w-shadow);display:none}
+.assistant.closed{display:none}
+.assistant.closed + .launcher{display:flex}
+.launcher:hover ~ .tip,.launcher:focus-visible ~ .tip{display:block}
+[data-reduced="true"] .avatar,[data-reduced="true"] .avatar-ring{animation:none}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.avatar,.avatar-ring{animation:none}.quick button,.send{transition:none}}
+</style></head>
+<body>
+<div class="stage">
+  <img class="bg" src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/docs/ui/screenshots-p3/home/01-home-desktop.png" alt="">
+  <div class="dim"></div>
+  <div class="badge"><i></i><div><b>方案 B · 3D 透明浮层 v2</b><span id="stateLabel">亮色 · 展开 · 无语音</span></div></div>
+
+  <section class="assistant" id="assistant" aria-label="安宿智能助手">
+    <div class="head">
+      <div class="titlebar"><b>小安</b><span class="ai">AI</span><span class="status"><i></i>在线</span>
+        <div class="acts">
+          <button aria-label="新对话" title="新对话"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button aria-label="收起助手" title="收起"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+      <div class="avatar-wrap"><div class="avatar-halo"></div><div class="avatar-ring"></div><img class="avatar" src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/assistant-avatar/mascot-render.png" alt=""></div>
+    </div>
+
+    <div class="thread" role="log" aria-live="polite" aria-label="对话记录">
+      <div class="msg user">314 为什么跳闸？</div>
+      <div class="msg bot"><b>812W 超阈值</b>，已分闸。撤除后约 30 秒恢复。
+        <div class="cite" role="button" tabindex="0" aria-label="查看依据：学生宿舍用电管理办法第12条">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5V4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 4v4h4" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>《用电管理办法》第 12 条</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="quick">
+        <button>怎么恢复？</button><button>我要申诉</button><button>报修</button>
+      </div>
+    </div>
+
+    <div class="foot">
+      <form class="input" onsubmit="return false">
+        <input aria-label="输入问题" placeholder="问问用电、申诉或报修…">
+        <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <div class="note">内容由 AI 生成，请以规定原文为准</div>
+    </div>
+  </section>
+
+  <button class="launcher" id="launcher" aria-label="打开安宿助手"><img src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/assistant-avatar/mascot-render.png" alt=""><span class="dot"></span></button>
+  <div class="tip" id="tip">有问题？问小安</div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const forced = params.get('theme');
+const prefersDark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const theme = forced || (prefersDark ? 'dark' : 'light');
+document.documentElement.dataset.theme = theme;
+document.documentElement.dataset.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'true' : 'false';
+if (params.get('state') === 'closed') document.getElementById('assistant').classList.add('closed');
+const label = document.getElementById('stateLabel');
+if (label) label.textContent = (theme === 'dark' ? '暗色' : '亮色') + ' · ' + (params.get('state') === 'closed' ? '收起' : '展开') + ' · 无语音';
+const launcher = document.getElementById('launcher');
+const panel = document.getElementById('assistant');
+launcher.setAttribute("aria-expanded","false")
+launcher.addEventListener('click', () => { panel.classList.remove('closed'); launcher.style.display = 'none'; launcher.setAttribute('aria-expanded','true'); });
+panel.querySelector('[aria-label="收起助手"]').addEventListener('click', () => { panel.classList.add('closed'); launcher.style.display = 'flex'; launcher.setAttribute('aria-expanded','false'); });
+</script>
+</body></html>
