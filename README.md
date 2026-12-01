@@ -262,6 +262,15 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 实测日报 6.7s、侧车停止时 0.08s 回退模板；截图 `docs/ui/screenshots-p3/ai-briefing/`
 - 详见 [docs/ai-briefing.md](docs/ai-briefing.md)
 
+## 全站智能助手
+
+- 登录后所有角色页统一挂载（学生 / 宿管 / 维修 / 辅导员 / 管理员），登录页隐藏
+- 原创机器人 SVG（`Mascot.vue`）+ 文本问答，直接走现有 `/api/qa`，回答带条款引用、可展开原文
+- 桌面默认展开，移动端收起在底栏上方；关闭状态记在 localStorage，不反复打扰
+- 组件：`ansu-web/src/components/AssistantWidget.vue`、`Mascot.vue`
+- 截图：`docs/ui/screenshots-p3/assistant/07-assistant-live-dashboard.png`、`08-assistant-live-mobile.png`
+- 设计/验收清单：[docs/assistant-widget-spec.md](docs/assistant-widget-spec.md)
+
 ## 规定问答接入 AI
 
 - `/ai/qa`：检索 4 条条款 → 模型只依据片段作答 → 引用/条号/数字护栏 → 不通过回退模板

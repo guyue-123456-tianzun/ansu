@@ -1,12 +1,19 @@
 <template>
   <el-config-provider :locale="zhCn">
     <router-view />
+    <AssistantWidget v-if="showAssistant" />
   </el-config-provider>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElConfigProvider } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import AssistantWidget from './components/AssistantWidget.vue'
+
+const route = useRoute()
+const showAssistant = computed(() => route.path !== '/login')
 </script>
 
 <style>
