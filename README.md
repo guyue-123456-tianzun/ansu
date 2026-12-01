@@ -44,7 +44,7 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 
 前置：MySQL 已启动（3306）；`ansu-web/node_modules` 已安装。
 
-在项目根**双击 `启动安宿.cmd`**，或执行：
+在项目根**双击 `启动安宿.bat`**，或执行：
 
 ```bat
 .\scripts\start-ansu.ps1
@@ -65,7 +65,7 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 .\scripts\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
 ```
 
-也可以双击 `停止安宿.cmd`。后端与前端的日志直接在各自窗口里看，PID 存在 `logs/`。
+也可以双击 `停止安宿.bat`。后端与前端的日志直接在各自窗口里看，PID 存在 `logs/`。
 
 ### 手动启动（排错用）
 
