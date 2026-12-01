@@ -29,12 +29,19 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
 .assistant::before{content:'';position:absolute;inset:-26px -18px -16px -22px;background:radial-gradient(72% 64% at 66% 40%,rgba(250,252,255,.94) 0%,rgba(250,252,255,.55) 54%,rgba(250,252,255,0) 82%);z-index:-1;pointer-events:none}
 [data-theme="dark"] .assistant::before{background:radial-gradient(72% 64% at 66% 40%,rgba(11,31,50,.9) 0%,rgba(11,31,50,.45) 55%,rgba(11,31,50,0) 82%)}
 .head{position:relative;height:136px}
-.avatar-wrap{position:absolute;right:0;top:30px;width:104px;height:100px;z-index:1}
-.avatar-ring{position:absolute;inset:2px;border-radius:50%;border:1px dashed var(--w-line);animation:spin 26s linear infinite}
+.avatar-wrap{position:absolute;right:0;top:2px;width:104px;height:130px;z-index:1}
+.avatar-ring{display:none}
 .avatar-halo{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,rgba(124,201,242,.35),rgba(124,201,242,0) 68%)}
-.avatar{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 1px rgba(124,201,242,.55)) drop-shadow(0 10px 16px rgba(11,37,69,.22));animation:float 4.8s ease-in-out infinite}
+.avatar{position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1px rgba(124,201,242,.55)) drop-shadow(0 10px 16px rgba(11,37,69,.22))}
+.m-float{animation:mfloat 5.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+.m-eye{transform-box:fill-box;transform-origin:center;animation:mblink 5.6s infinite}
+.m-eye-r{animation-delay:.07s}
+.m-antenna{animation:mant 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mblink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes mant{0%,100%{opacity:1}50%{opacity:.72}}
 
-.titlebar{position:absolute;left:0;top:0;width:100%;height:28px;display:flex;align-items:center;gap:6px;padding:0 5px 0 8px;background:var(--w-surface-2);border:1px solid var(--w-line);border-radius:8px;backdrop-filter:blur(12px);z-index:4}
+.titlebar{position:absolute;left:0;top:2px;width:172px;height:28px;display:flex;align-items:center;gap:6px;padding:0 5px 0 8px;background:var(--w-surface-2);border:1px solid var(--w-line);border-radius:8px;backdrop-filter:blur(12px);z-index:4}
 .titlebar b{font-size:12px;color:var(--w-ink);letter-spacing:.3px}
 .titlebar .ai{height:15px;padding:0 4px;border-radius:3px;background:var(--w-accent);color:#fff;font-size:7.5px;font-weight:700;letter-spacing:.6px;display:flex;align-items:center}
 .titlebar .status{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:var(--w-muted)}
@@ -65,7 +72,7 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
 .note{margin-top:5px;font-size:8px;color:var(--w-muted);text-align:center;opacity:.9}
 
 .launcher{position:absolute;right:var(--w-gap);bottom:var(--w-gap);width:58px;height:58px;border-radius:50%;border:1px solid var(--w-line);background:var(--w-surface);backdrop-filter:blur(14px);box-shadow:var(--w-shadow);cursor:pointer;display:none;align-items:center;justify-content:center;z-index:5}
-.launcher img{width:46px;height:46px;object-fit:contain;object-position:top}
+.launcher img{width:46px;height:46px;object-fit:contain}
 .launcher .dot{position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid var(--w-surface)}
 .tip{position:absolute;right:70px;bottom:14px;white-space:nowrap;padding:6px 9px;border-radius:7px;background:var(--w-surface);border:1px solid var(--w-line);color:var(--w-ink);font-size:10px;box-shadow:var(--w-shadow);display:none}
 .assistant.closed{display:none}
@@ -74,7 +81,7 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
 [data-reduced="true"] .avatar,[data-reduced="true"] .avatar-ring{animation:none}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){.avatar,.avatar-ring{animation:none}.quick button,.send{transition:none}}
+@media (prefers-reduced-motion: reduce){.avatar,.avatar-ring,.m-float,.m-eye,.m-antenna{animation:none}.quick button,.send{transition:none}}
 </style></head>
 <body>
 <div class="stage">
@@ -90,7 +97,87 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
           <button aria-label="收起助手" title="收起"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
         </div>
       </div>
-      <div class="avatar-wrap"><div class="avatar-halo"></div><div class="avatar-ring"></div><img class="avatar" src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/assistant-avatar/mascot-render.png" alt=""></div>
+      <div class="avatar-wrap"><div class="avatar-halo"></div><div class="avatar-ring"></div><svg xmlns="http://www.w3.org/2000/svg" viewBox="96 30 320 400" width="320" height="480" class="ansu-mascot-svg avatar" aria-hidden="true">
+  <defs>
+    <linearGradient id="mShell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdfaf4"/><stop offset="62%" stop-color="#f4efe6"/><stop offset="100%" stop-color="#e3dac9"/>
+    </linearGradient>
+    <linearGradient id="mShellShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b8ab95" stop-opacity="0"/><stop offset="100%" stop-color="#b8ab95" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="mVisor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17324f"/><stop offset="55%" stop-color="#0c1f33"/><stop offset="100%" stop-color="#07131f"/>
+    </linearGradient>
+    <linearGradient id="mBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d4064"/><stop offset="100%" stop-color="#0d2035"/>
+    </linearGradient>
+    <linearGradient id="mOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8bd85"/><stop offset="100%" stop-color="#e08a3e"/>
+    </linearGradient>
+    <radialGradient id="mEyeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9fe8ff" stop-opacity=".55"/><stop offset="100%" stop-color="#9fe8ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="mSoft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="mLift" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0b2545" flood-opacity=".18"/></filter>
+    <clipPath id="mHeadClip"><rect x="126" y="92" width="260" height="228" rx="76"/></clipPath>
+  </defs>
+
+  <ellipse class="m-shadow" cx="256" cy="486" rx="86" ry="14" fill="#0b2545" opacity=".10" filter="url(#mSoft)"/>
+
+  <g class="m-float" filter="url(#mLift)">
+    <g class="m-antenna">
+      <rect x="250" y="66" width="12" height="34" rx="6" fill="#cfc6b6"/>
+      <ellipse cx="256" cy="99" rx="17" ry="6" fill="#e08a3e" opacity=".85"/>
+      <circle cx="256" cy="54" r="27" fill="url(#mEyeGlow)"/>
+      <circle cx="256" cy="54" r="15" fill="url(#mOrange)"/>
+      <circle cx="251" cy="49" r="5" fill="#ffffff" opacity=".75"/>
+    </g>
+
+    <rect x="108" y="192" width="28" height="54" rx="14" fill="#17324f"/>
+    <circle cx="122" cy="219" r="10" fill="#6fd3ff"/><circle cx="122" cy="219" r="16" fill="url(#mEyeGlow)"/>
+    <rect x="376" y="192" width="28" height="54" rx="14" fill="#17324f"/>
+    <circle cx="390" cy="219" r="10" fill="#6fd3ff"/><circle cx="390" cy="219" r="16" fill="url(#mEyeGlow)"/>
+
+    <rect x="238" y="306" width="36" height="30" rx="10" fill="#0e2138"/>
+    <path d="M172 350 L138 404" stroke="#17324f" stroke-width="38" stroke-linecap="round"/>
+    <path d="M340 350 L374 404" stroke="#17324f" stroke-width="38" stroke-linecap="round"/>
+    <circle cx="134" cy="408" r="21" fill="url(#mShell)"/><circle cx="378" cy="408" r="21" fill="url(#mShell)"/>
+    <circle cx="128" cy="402" r="7" fill="#e3dac9"/><circle cx="384" cy="402" r="7" fill="#e3dac9"/>
+    <ellipse cx="212" cy="474" rx="32" ry="15" fill="#e3dac9"/><ellipse cx="300" cy="474" rx="32" ry="15" fill="#e3dac9"/>
+
+    <rect x="158" y="316" width="196" height="160" rx="78" fill="url(#mBody)"/>
+    <ellipse cx="256" cy="330" rx="66" ry="12" fill="#0b1a2b" opacity=".45"/>
+    <circle cx="322" cy="346" r="13" fill="url(#mEyeGlow)"/><circle cx="322" cy="346" r="5.5" fill="#6fd3ff"/>
+
+    <circle cx="256" cy="396" r="44" fill="url(#mShell)"/>
+    <circle cx="256" cy="396" r="44" fill="none" stroke="#f2a35c" stroke-width="4"/>
+    <path d="M264 374 L285 374 L272 394 L283 394 L251 422 L260 399 L245 399 Z" fill="url(#mOrange)"/>
+
+    <rect x="126" y="92" width="260" height="228" rx="76" fill="url(#mShell)"/>
+    <g clip-path="url(#mHeadClip)">
+      <rect x="126" y="236" width="260" height="84" fill="url(#mShellShade)"/>
+      <ellipse cx="206" cy="140" rx="92" ry="42" fill="#ffffff" opacity=".5" filter="url(#mSoft)"/>
+    </g>
+
+    <rect x="150" y="156" width="212" height="146" rx="60" fill="url(#mVisor)"/>
+    <rect x="150" y="156" width="212" height="146" rx="60" fill="none" stroke="#2b5c7a" stroke-opacity=".55" stroke-width="3"/>
+    <ellipse cx="208" cy="184" rx="54" ry="17" fill="#bfe9ff" opacity=".12" transform="rotate(-7 208 184)"/>
+
+    <g class="m-eye m-eye-l">
+      <circle cx="214" cy="228" r="28" fill="url(#mEyeGlow)"/><circle cx="214" cy="228" r="19" fill="#7cdcff"/>
+      <circle cx="207" cy="220" r="7" fill="#ffffff" opacity=".95"/><circle cx="221" cy="236" r="3" fill="#ffffff" opacity=".55"/>
+    </g>
+    <g class="m-eye m-eye-r">
+      <circle cx="298" cy="228" r="28" fill="url(#mEyeGlow)"/><circle cx="298" cy="228" r="19" fill="#7cdcff"/>
+      <circle cx="291" cy="220" r="7" fill="#ffffff" opacity=".95"/><circle cx="305" cy="236" r="3" fill="#ffffff" opacity=".55"/>
+    </g>
+
+    <path class="m-mouth" d="M238 260 Q 256 277 274 260" fill="none" stroke="#7cdcff" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="184" cy="256" rx="13" ry="6" fill="#f2a35c" opacity=".5"/>
+    <ellipse cx="328" cy="256" rx="13" ry="6" fill="#f2a35c" opacity=".5"/>
+  </g>
+</svg>
+</div>
     </div>
 
     <div class="thread" role="log" aria-live="polite" aria-label="对话记录">
@@ -116,7 +203,7 @@ body{width:1440px;height:900px;overflow:hidden;background:#eef3f9}
     </div>
   </section>
 
-  <button class="launcher" id="launcher" aria-label="打开安宿助手"><img src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/assistant-avatar/mascot-render.png" alt=""><span class="dot"></span></button>
+  <button class="launcher" id="launcher" aria-label="打开安宿助手"><img src="file:///C:/Users/guyue/Documents/Qoder/2026-11-11/89b4c6c2/ansu/ansu-web/mockups/mascot-v3/ansu-mascot-v3-head.svg" alt=""><span class="dot"></span></button>
   <div class="tip" id="tip">有问题？问小安</div>
 </div>
 

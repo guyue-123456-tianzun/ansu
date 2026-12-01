@@ -107,6 +107,8 @@ interface AssistantConfig {
 状态        ?state=closed 可复现收起
 ```
 
+v2 默认使用 SVG（6KB），GLB 330KB 作为 3D 备选；两者同源，可按场景切换。
+
 截图：
 
 - `docs/ui/screenshots-p3/assistant/03-assistant-v2-light.png`

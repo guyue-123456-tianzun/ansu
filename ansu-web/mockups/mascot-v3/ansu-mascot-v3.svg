@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="ansu-title ansu-desc">
+  <title id="ansu-title">小安 · 安宿助手机器人</title>
+  <desc id="ansu-desc">米白方圆脑袋、藏青机身、青色屏幕眼睛的原创机器人形象</desc>
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="52%" r="50%">
+      <stop offset="0%" stop-color="#7cc9f2" stop-opacity=".28"/>
+      <stop offset="55%" stop-color="#bfe4fb" stop-opacity=".10"/>
+      <stop offset="100%" stop-color="#7cc9f2" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdfaf4"/>
+      <stop offset="62%" stop-color="#f4efe6"/>
+      <stop offset="100%" stop-color="#e3dac9"/>
+    </linearGradient>
+
+    <linearGradient id="shellShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b8ab95" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#b8ab95" stop-opacity=".35"/>
+    </linearGradient>
+
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17324f"/>
+      <stop offset="55%" stop-color="#0c1f33"/>
+      <stop offset="100%" stop-color="#07131f"/>
+    </linearGradient>
+
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d4064"/>
+      <stop offset="100%" stop-color="#0d2035"/>
+    </linearGradient>
+
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8bd85"/>
+      <stop offset="100%" stop-color="#e08a3e"/>
+    </linearGradient>
+
+    <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9fe8ff" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#9fe8ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0b2545" flood-opacity=".18"/>
+    </filter>
+
+    <clipPath id="headClip">
+      <rect x="126" y="92" width="260" height="228" rx="76"/>
+    </clipPath>
+  </defs>
+
+  <!-- 蓝色柔光：与站点 accent 同源 -->
+  <circle cx="256" cy="268" r="236" fill="url(#halo)"/>
+
+  <g filter="url(#lift)">
+    <!-- 浮空投影 -->
+    <ellipse cx="256" cy="486" rx="86" ry="14" fill="#0b2545" opacity=".10" filter="url(#soft)"/>
+
+    <!-- 天线 -->
+    <rect x="250" y="66" width="12" height="34" rx="6" fill="#cfc6b6"/>
+    <ellipse cx="256" cy="99" rx="17" ry="6" fill="#e08a3e" opacity=".85"/>
+    <circle cx="256" cy="54" r="27" fill="url(#eyeGlow)"/>
+    <circle cx="256" cy="54" r="15" fill="url(#orange)"/>
+    <circle cx="251" cy="49" r="5" fill="#ffffff" opacity=".75"/>
+
+    <!-- 耳朵 / 侧舱 -->
+    <rect x="108" y="192" width="28" height="54" rx="14" fill="#17324f"/>
+    <circle cx="122" cy="219" r="10" fill="#6fd3ff"/>
+    <circle cx="122" cy="219" r="16" fill="url(#eyeGlow)"/>
+    <rect x="376" y="192" width="28" height="54" rx="14" fill="#17324f"/>
+    <circle cx="390" cy="219" r="10" fill="#6fd3ff"/>
+    <circle cx="390" cy="219" r="16" fill="url(#eyeGlow)"/>
+
+    <!-- 脖子 -->
+    <rect x="238" y="306" width="36" height="30" rx="10" fill="#0e2138"/>
+
+    <!-- 手臂（先画，身体盖住肩部形成连接） -->
+    <path d="M172 350 L138 404" stroke="#17324f" stroke-width="38" stroke-linecap="round"/>
+    <path d="M340 350 L374 404" stroke="#17324f" stroke-width="38" stroke-linecap="round"/>
+    <circle cx="134" cy="408" r="21" fill="url(#shell)"/>
+    <circle cx="378" cy="408" r="21" fill="url(#shell)"/>
+    <circle cx="128" cy="402" r="7" fill="#e3dac9"/>
+    <circle cx="384" cy="402" r="7" fill="#e3dac9"/>
+
+    <!-- 小脚 -->
+    <ellipse cx="212" cy="474" rx="32" ry="15" fill="#e3dac9"/>
+    <ellipse cx="300" cy="474" rx="32" ry="15" fill="#e3dac9"/>
+
+    <!-- 机身 -->
+    <rect x="158" y="316" width="196" height="160" rx="78" fill="url(#body)"/>
+    <ellipse cx="256" cy="330" rx="66" ry="12" fill="#0b1a2b" opacity=".45"/>
+
+    <!-- 状态灯 -->
+    <circle cx="322" cy="346" r="13" fill="url(#eyeGlow)"/>
+    <circle cx="322" cy="346" r="5.5" fill="#6fd3ff"/>
+
+    <!-- 胸牌 -->
+    <circle cx="256" cy="396" r="44" fill="url(#shell)"/>
+    <circle cx="256" cy="396" r="44" fill="none" stroke="#f2a35c" stroke-width="4"/>
+    <path d="M264 374 L285 374 L272 394 L283 394 L251 422 L260 399 L245 399 Z" fill="url(#orange)"/>
+
+    <!-- 头部 -->
+    <rect x="126" y="92" width="260" height="228" rx="76" fill="url(#shell)"/>
+    <g clip-path="url(#headClip)">
+      <rect x="126" y="236" width="260" height="84" fill="url(#shellShade)"/>
+      <ellipse cx="206" cy="140" rx="92" ry="42" fill="#ffffff" opacity=".5" filter="url(#soft)"/>
+    </g>
+
+    <!-- 屏幕 -->
+    <rect x="150" y="156" width="212" height="146" rx="60" fill="url(#visor)"/>
+    <rect x="150" y="156" width="212" height="146" rx="60" fill="none" stroke="#2b5c7a" stroke-opacity=".55" stroke-width="3"/>
+    <ellipse cx="208" cy="184" rx="54" ry="17" fill="#bfe9ff" opacity=".12" transform="rotate(-7 208 184)"/>
+
+    <!-- 眼睛 -->
+    <circle cx="214" cy="228" r="28" fill="url(#eyeGlow)"/>
+    <circle cx="298" cy="228" r="28" fill="url(#eyeGlow)"/>
+    <circle cx="214" cy="228" r="19" fill="#7cdcff"/>
+    <circle cx="298" cy="228" r="19" fill="#7cdcff"/>
+    <circle cx="207" cy="220" r="7" fill="#ffffff" opacity=".95"/>
+    <circle cx="291" cy="220" r="7" fill="#ffffff" opacity=".95"/>
+    <circle cx="221" cy="236" r="3" fill="#ffffff" opacity=".55"/>
+    <circle cx="305" cy="236" r="3" fill="#ffffff" opacity=".55"/>
+
+    <!-- 微笑 + 腮红 -->
+    <path d="M238 260 Q 256 277 274 260" fill="none" stroke="#7cdcff" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="184" cy="256" rx="13" ry="6" fill="#f2a35c" opacity=".5"/>
+    <ellipse cx="328" cy="256" rx="13" ry="6" fill="#f2a35c" opacity=".5"/>
+  </g>
+</svg>
