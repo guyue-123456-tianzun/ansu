@@ -69,7 +69,7 @@ ansu:
     storage-dir: ${REGULATION_DIR:./data/regulations}
     seed: ${REGULATION_SEED:true}
   notify:
-    # outbox 派发间隔：演示环境 5s，生产建议 30s
+    # outbox 派发间隔：开发环境 5s，生产建议 30s
     dispatch-ms: ${NOTIFY_DISPATCH_MS:5000}
   repair:
     # 派单兜底扫描：建单没派出去的工单每 10s 重试，维修工空出手后自动接

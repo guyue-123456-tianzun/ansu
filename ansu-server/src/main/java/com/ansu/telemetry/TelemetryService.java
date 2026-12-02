@@ -20,7 +20,7 @@ import com.ansu.common.TimeUtil;
  * 电表数据接入前的兜底采样源。
  *
  * 正式部署接入真实电表后，将 TELEMETRY_ENABLED 设为 false；
- * 本类不提供注入、切换场景、重置等演示接口，只维持 5 秒一次的负荷采样。
+ * 本类不提供注入、切换场景、重置等测试接口，只维持 5 秒一次的负荷采样。
  */
 @Service
 public class TelemetryService {
