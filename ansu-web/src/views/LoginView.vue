@@ -81,67 +81,75 @@
 
       <div class="form-card">
         <div class="step-row">
-          <span class="step">账号登录</span>
+          <span class="step">身份入口</span>
           <span class="env"><i />安全接入</span>
         </div>
         <h2>进入安宿</h2>
-        <p class="sub">使用学校分配的账号登录，查看与你相关的用电数据。</p>
+        <p class="sub">选择身份，查看与你相关的用电数据。</p>
 
-        <form @submit.prevent="submit">
-          <div class="field">
-            <div class="field-label"><label for="username">账号</label></div>
-            <div class="input">
-              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-              <input
-                id="username"
-                v-model="username"
-                class="username"
-                autocomplete="username"
-                placeholder="请输入账号"
-                :disabled="loading"
-                @input="loginError = ''"
-              />
-            </div>
+        <div class="field">
+          <div class="field-label"><label>选择身份</label><span>学生 / 宿管</span></div>
+          <div class="role-cards two" role="radiogroup" aria-label="选择身份" @keydown="onRoleKey">
+            <button
+              type="button"
+              role="radio"
+              data-role="student"
+              :aria-checked="role === 'student'"
+              :class="{ on: role === 'student' }"
+              @click="selectRole('student')"
+            >
+              <span class="rc-ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></span>
+              <b>学生</b><span>告警 · 学习 · 报修</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              data-role="manager"
+              :aria-checked="role === 'manager'"
+              :class="{ on: role === 'manager' }"
+              @click="selectRole('manager')"
+            >
+              <span class="rc-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg></span>
+              <b>宿管</b><span>申诉 · 工单 · 大屏</span>
+            </button>
           </div>
+          <p class="role-hint">{{ roleHint }}</p>
+        </div>
 
-          <div class="field">
-            <div class="field-label"><label for="password">密码</label></div>
-            <div class="input">
-              <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-              <input
-                id="password"
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                autocomplete="current-password"
-                placeholder="请输入密码"
-                :disabled="loading"
-                @input="loginError = ''"
-              />
-              <button
-                class="pw-toggle"
-                type="button"
-                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-                :title="showPassword ? '隐藏密码' : '显示密码'"
-                @click="showPassword = !showPassword"
-              >
-                <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none"><path d="M3 12s3.2-5.2 9-5.2S21 12 21 12s-3.2 5.2-9 5.2S3 12 3 12Z" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.4" stroke="currentColor" stroke-width="1.7" /></svg>
-                <svg v-else viewBox="0 0 24 24" fill="none"><path d="m4 4 16 16M10.2 6.9A9.8 9.8 0 0 1 12 6.8c5.8 0 9 5.2 9 5.2a15 15 0 0 1-3.1 3.3M6.3 8.4A15.7 15.7 0 0 0 3 12s3.2 5.2 9 5.2c1.2 0 2.3-.2 3.3-.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-              </button>
-            </div>
+        <div v-if="role === 'student'" class="field">
+          <div class="field-label"><label for="dorm-input">宿舍号</label><span>1 号楼</span></div>
+          <div class="input" :class="{ focus: dormFocused, invalid: dormError }">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+            <input
+              id="dorm-input"
+              v-model="dormId"
+              class="val num"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="314"
+              :aria-invalid="!!dormError"
+              aria-describedby="dorm-error"
+              @focus="dormFocused = true"
+              @blur="onDormBlur"
+              @input="dormError = ''; loginError = ''"
+            />
+            <span class="hint">间</span>
           </div>
+          <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
+        </div>
 
-          <div v-if="loginError" ref="errorBanner" class="state-banner" role="alert" tabindex="-1">
-            <span>登录失败：{{ loginError }}</span>
-          </div>
+        <div v-if="loginError" ref="errorBanner" class="state-banner" role="alert" tabindex="-1">
+          <span>登录失败：{{ loginError }}</span>
+          <button class="retry" :disabled="loading" @click="submit()">重试</button>
+        </div>
 
-          <button class="submit" type="submit" :disabled="loading || !canSubmit">
-            <span v-if="loading" class="spinner" aria-hidden="true" />
-            {{ loading ? '正在登录…' : '登录' }}
-            <svg v-if="!loading" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-        </form>
+        <button class="submit" :disabled="loading || !canSubmit" @click="submit()">
+          <span v-if="loading" class="spinner" aria-hidden="true" />
+          {{ loading ? '正在进入…' : '进入安宿' }}
+          <svg v-if="!loading" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
 
-        <p class="note">账号由管理员分配；忘记密码请联系管理员重置。</p>
+        <p class="note">请使用学校分配的身份进入；如无法登录，请联系宿管或管理员。</p>
       </div>
 
       <div class="foot">安宿 v1.0 · 学生社区用电安全平台</div>
@@ -159,33 +167,75 @@ import LoginElectronBackground from '../components/LoginElectronBackground.vue'
 const router = useRouter()
 const auth = useAuthStore()
 
-const username = ref('')
-const password = ref('')
-const showPassword = ref(false)
+const role = ref('student')
+const dormId = ref('314')
 const loading = ref(false)
+const dormFocused = ref(false)
+const dormError = ref('')
 const loginError = ref('')
 const errorBanner = ref<HTMLElement | null>(null)
 
-const canSubmit = computed(() => username.value.trim().length >= 2 && password.value.length >= 6)
+const ROLE_HINTS: Record<string, string> = {
+  student: '查看本宿舍告警、恢复进度、安全学习与报修',
+  manager: '处理申诉、接报修工单、查看安全大屏',
+}
+const roleHint = computed(() => ROLE_HINTS[role.value] || '')
+const canSubmit = computed(() => role.value !== 'student' || !validateDorm())
 
-function homeForRole(role: string) {
-  if (role === 'student') return '/m/home'
-  if (role === 'manager') return '/admin/appeals'
-  if (role === 'repair') return '/repair/workbench'
-  if (role === 'counselor') return '/counselor/overview'
-  return '/admin/dashboard'
+function validateDorm() {
+  if (role.value !== 'student') return ''
+  const value = dormId.value.trim()
+  if (!value) return '请填写宿舍号'
+  if (!/^\d{3,4}$/.test(value)) return '宿舍号为 3–4 位数字，例如 314'
+  return ''
+}
+
+function onDormBlur() {
+  dormFocused.value = false
+  dormError.value = validateDorm()
+}
+
+const ROLE_ORDER = ['student', 'manager']
+async function onRoleKey(event: KeyboardEvent) {
+  const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']
+  if (!keys.includes(event.key)) return
+  const target = event.target as HTMLElement | null
+  const current = target?.dataset?.role
+  if (!current) return
+  event.preventDefault()
+  const index = ROLE_ORDER.indexOf(current)
+  let next = index
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % ROLE_ORDER.length
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + ROLE_ORDER.length) % ROLE_ORDER.length
+  if (event.key === 'Home') next = 0
+  if (event.key === 'End') next = ROLE_ORDER.length - 1
+  selectRole(ROLE_ORDER[next])
+  await nextTick()
+  const btn = document.querySelector(`[data-role="${ROLE_ORDER[next]}"]`) as HTMLElement | null
+  btn?.focus()
+}
+
+function selectRole(next: string) {
+  role.value = next
+  loginError.value = ''
+  dormError.value = next === 'student' ? validateDorm() : ''
 }
 
 async function submit() {
-  if (loading.value || !canSubmit.value) return
+  if (loading.value) return
   loginError.value = ''
+  if (role.value === 'student') {
+    dormError.value = validateDorm()
+    if (dormError.value) return
+  }
   loading.value = true
   try {
-    const user = await auth.login(username.value.trim(), password.value)
+    const user = await auth.loginByRole(role.value,
+      role.value === 'student' ? Number(dormId.value.trim()) : undefined)
     ElMessage.success(`欢迎，${user.display_name}`)
-    await router.push(homeForRole(user.role))
+    await router.push(user.role === 'manager' ? '/admin/appeals' : '/m/home')
   } catch (error: any) {
-    loginError.value = error?.response?.data?.message || '登录失败，请检查账号密码或稍后重试'
+    loginError.value = error?.response?.data?.message || '登录失败，请检查身份或稍后重试'
     await nextTick()
     errorBanner.value?.focus()
   } finally {
@@ -536,6 +586,9 @@ async function submit() {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+.role-cards.two {
+  grid-template-columns: repeat(2, 1fr);
 }
 .role-cards button {
   display: flex;

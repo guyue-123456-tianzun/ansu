@@ -1,6 +1,6 @@
 # 安宿 · 学生社区用电安全平台
 
-> 正式版：账号密码登录、分层处置、全站智能助手、实时负荷与完整处置闭环。
+> 学生 / 宿管双身份入口、分层处置、全站智能助手、实时负荷与完整处置闭环。
 > 后端 Spring Boot + MySQL，前端 Vue 3 + Vite，AI 侧车可选。
 
 **交付文档**：[项目设计文档](docs/项目设计文档.md)（为什么这样设计）｜[项目开发文档](docs/项目开发文档.md)（如何实现和部署）。
@@ -40,19 +40,16 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql" -h127.0.0.1 -P3306 -uansu -pansu -e "SELECT 1;"
 ```
 
-## 初始账号
+## 登录入口
 
-首次部署由 Flyway V9 写入账号，初始密码统一为 **`Ansu@2026`**：
+登录页只保留两个身份：
 
-| 账号 | 角色 |
-|---|---|
-| `student314` / `student315` | 学生（314/315 宿舍） |
-| `manager01` | 宿管 |
-| `admin01` | 管理员 |
-| `counselor01` | 辅导员 |
-| `repair01` / `repair02` / `repair03` | 维修工 |
+| 身份 | 进入方式 | 落点 |
+|---|---|---|
+| 学生 | 填写宿舍号（如 314） | `/m/home` |
+| 宿管 | 直接进入 | `/admin/appeals` |
 
-`guest01` 已停用。正式部署后请尽快由管理员修改初始密码。
+后端入口为 `POST /api/auth/role`；管理员/维修/辅导员账号仅用于后台接口，不在登录页展示。
 
 ## 一键启动（推荐）
 
@@ -141,12 +138,12 @@ git push
 # 健康
 curl -s http://127.0.0.1:8080/api/health | jq .
 
-# 账号登录（初始密码 Ansu@2026）
-curl -s -X POST http://127.0.0.1:8080/api/auth/login \
+# 学生身份
+curl -s -X POST http://127.0.0.1:8080/api/auth/role \
   -H 'Content-Type: application/json' \
-  -d '{"username":"student314","password":"Ansu@2026"}' | jq .
+  -d '{"role":"student","dormId":314}' | jq .
 
-# 阈值（需带 token）
+# 阈值（需带 token；管理员仍可用账号接口）
 TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin01","password":"Ansu@2026"}' | jq -r '.data.token')
@@ -159,7 +156,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - `V1__schema.sql`：23 表（16 核心 + 6 RAG + 1 刷新令牌）
 - `V2__seed.sql`：1 号楼、20 寝（含 314/315）、各角色初始账号
 - `thresholds.yaml`：版本、时间带、白名单、信用、定时器（含 `night_limit_w: 400`）
-- `POST /api/auth/login`：账号密码 + BCrypt 校验，签发 12h JWT；演示角色入口已删除
+- `POST /api/auth/role`：学生按宿舍、宿管按角色签发 12h JWT；`/api/auth/login` 保留给管理员/内部账号
 - `GET /api/health`：DB + 阈值版本
 - `GET /api/safety/thresholds`：返回当前阈值（需登录）
 - Python `GET /ai/health`、`GET /ai/rag/health`
@@ -340,8 +337,8 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 ## 登录页
 
 - 整页深蓝电子背景 + 白色磨砂登录卡
-- 账号密码登录；不再提供角色选择或免密入口
-- 账号/密码必填校验、密码显示切换、错误条与焦点管理
+- 学生 / 宿管双身份入口；不展示管理员/维修/辅导员，也不出现“演示”字样
+- 宿舍号校验、身份卡键盘切换、错误条与焦点管理
 - 提交 spinner；失败用全站统一错误条（含重试、焦点移到横幅）；2px 焦点环；≤1080 移动品牌
 - 详见 [docs/login-page.md](docs/login-page.md)
 
@@ -374,7 +371,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 维修工工作台 `/repair/workbench`：只看自己的工单，开始/完成带归属校验（别人的工单 403）
 - 辅导员工作台 `/counselor/overview`：重点宿舍、未闭环告警、待复核申诉、学习通过，只读
 - 数据凭证 `/admin/provenance`：数量、规则版本、模型、分块向量化、迁移记录，回答「数字从哪来」
-- 当前使用本地账号密码；CAS/企业微信登录待接入真实 IdP
+- 当前使用本地身份入口；CAS/企业微信登录待接入真实 IdP
 - 详见 [docs/role-workbenches.md](docs/role-workbenches.md)、[docs/provenance.md](docs/provenance.md)
 
 ## 自动派单
@@ -428,7 +425,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 注意
 
-- 初始密码为 `Ansu@2026`，账号见 `docs/login-page.md`；部署后应尽快修改。
+- 学生按宿舍号进入，宿管直接进入；底层管理员账号仍保留在数据库。
 - `GET /api/health` 的 `python` 字段暂为 `not_checked`；下一批接入 AI 健康检查。
 - 本机若只有 JDK 17 / 无 Maven / 无 Docker，先安装再启动。
 - 前端已按需引入：Element Plus 全局只注册 `ElButton`，其余组件在页面内引入；ECharts 走 `echarts/core`。全量 JS 约 926 KB、CSS 约 100 KB，首屏（登录）约 600 KB JS。新增组件时记得同时引入 `element-plus/es/components/<name>/style/css`。

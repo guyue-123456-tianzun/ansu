@@ -28,6 +28,15 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('ansu_user', JSON.stringify(data.user))
       return data.user as AuthUser
     },
+    async loginByRole(role: string, dormId?: number) {
+      const response: any = await http.post('/auth/role', { role, dormId })
+      const data = response.data
+      this.token = data.token
+      this.user = data.user
+      localStorage.setItem('ansu_token', data.token)
+      localStorage.setItem('ansu_user', JSON.stringify(data.user))
+      return data.user as AuthUser
+    },
     logout() {
       this.token = ''
       this.user = null
