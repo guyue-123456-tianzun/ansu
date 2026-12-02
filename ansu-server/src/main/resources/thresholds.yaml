@@ -91,7 +91,3 @@ course_map:
   leakage: "L-SAFE-01"
   temp: "L-SAFE-01"
 
-demo:
-  seed: 20261110
-  scenarios: ["normal", "violation", "appeal", "night"]
-  dorm_id: 314

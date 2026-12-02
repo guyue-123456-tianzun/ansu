@@ -1,7 +1,7 @@
-# 安宿 · 全量版工程骨架
+# 安宿 · 学生社区用电安全平台
 
-> 当前是**第一批工程件**：23 表 DDL、种子、阈值、Java 健康检查/演示鉴权、Python health、Vue 登录壳。
-> 还没做：大屏三区、注入/告警、申诉/学习、RAG 上传/解析/出题。按 `docs` 里的阶段顺序推进。
+> 正式版：账号密码登录、分层处置、全站智能助手、实时负荷与完整处置闭环。
+> 后端 Spring Boot + MySQL，前端 Vue 3 + Vite，AI 侧车可选。
 
 **交付文档**：[项目设计文档](docs/项目设计文档.md)（为什么这样设计）｜[项目开发文档](docs/项目开发文档.md)（如何实现和部署）。
 
@@ -39,6 +39,20 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 ```bash
 "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql" -h127.0.0.1 -P3306 -uansu -pansu -e "SELECT 1;"
 ```
+
+## 初始账号
+
+首次部署由 Flyway V9 写入账号，初始密码统一为 **`Ansu@2026`**：
+
+| 账号 | 角色 |
+|---|---|
+| `student314` / `student315` | 学生（314/315 宿舍） |
+| `manager01` | 宿管 |
+| `admin01` | 管理员 |
+| `counselor01` | 辅导员 |
+| `repair01` / `repair02` / `repair03` | 维修工 |
+
+`guest01` 已停用。正式部署后请尽快由管理员修改初始密码。
 
 ## 一键启动（推荐）
 
@@ -127,14 +141,15 @@ git push
 # 健康
 curl -s http://127.0.0.1:8080/api/health | jq .
 
-# 演示身份（学生 314）
-curl -s -X POST http://127.0.0.1:8080/api/auth/demo \
+# 账号登录（初始密码 Ansu@2026）
+curl -s -X POST http://127.0.0.1:8080/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"role":"student","dormId":314}' | jq .
+  -d '{"username":"student314","password":"Ansu@2026"}' | jq .
 
 # 阈值（需带 token）
-TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/auth/demo \
-  -H 'Content-Type: application/json' -d '{"role":"admin"}' | jq -r '.data.token')
+TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin01","password":"Ansu@2026"}' | jq -r '.data.token')
 curl -s http://127.0.0.1:8080/api/safety/thresholds \
   -H "Authorization: Bearer $TOKEN" | jq '.data.version'
 ```
@@ -142,17 +157,16 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 ## 已实现
 
 - `V1__schema.sql`：23 表（16 核心 + 6 RAG + 1 刷新令牌）
-- `V2__seed.sql`：1 号楼、20 寝（含 314/315）、六角色演示身份
+- `V2__seed.sql`：1 号楼、20 寝（含 314/315）、各角色初始账号
 - `thresholds.yaml`：版本、时间带、白名单、信用、定时器（含 `night_limit_w: 400`）
-- `POST /api/auth/demo`：按角色/宿舍换 JWT（12h）
-- `GET /api/health`：DB + 阈值版本 + demo 状态
+- `POST /api/auth/login`：账号密码 + BCrypt 校验，签发 12h JWT；演示角色入口已删除
+- `GET /api/health`：DB + 阈值版本
 - `GET /api/safety/thresholds`：返回当前阈值（需登录）
 - Python `GET /ai/health`、`GET /ai/rag/health`
 - **S2 第一段**：大屏三区、20 寝状态、60 分钟曲线、告警流
-- `POST /api/demo/switch`、`/inject`、`/reset`；812W 严重档立即分闸，650W 警告档不断电
 - `GET /api/dashboard/summary`、`/dorms`、`/load`、`/alerts`、`/alerts/{id}`
 - `GET /api/student/overview`、`/student/alerts/{id}`：学生宿舍卡 + 证据 + 三段式
-- 前端：管理大屏、学生宿舍卡、告警证据页；含“重置演示”按钮
+- 前端：管理大屏、学生宿舍卡、告警证据页；无演示注入/重置入口
 
 ## 分层处置（2026-12-01 起）
 
@@ -160,7 +174,6 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - **严重档**：≥800W → **立即分闸**、扣 30 分、通知学生与管理员；只有学习通过或申诉通过才恢复，不自动恢复
 - **低信用整改**：警告扣分后信用分 <60 → 立即分闸、标记 `restore_mode=learning`，通知管理员；学习/申诉后恢复
 - 数据：Flyway V8 增加 `alert_log.tier`、`dorm.restore_mode`；自动恢复任务跳过整改中的宿舍
-- 演示：`kettle_800` 812W 验证严重档，`heater_650` 650W 验证警告档
 - 详见 [docs/tiered-policy.md](docs/tiered-policy.md)
 
 ## S3 已完成
@@ -310,12 +323,13 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 修复：对比度 token、表单 label、题号语义、滚动区焦点、登录方向键、结果页焦点
 - 详见 [docs/a11y-report.md](docs/a11y-report.md)
 
-## 演示数据
+## 初始数据与电表采样
 
-- 切场景/启动时自动补齐 20 间宿舍最近 60 分钟负荷，避免大屏曲线空白
-- 5 秒一次追加采样，大屏每 3 秒刷新；学生首页当前功率 1.5 秒、负荷曲线 3 秒刷新，纵轴自适应放大正常用电波动
+- 启动时自动补齐 20 间宿舍最近 60 分钟负荷，避免大屏曲线空白
+- 未接真实电表时由 `TelemetryService` 每 5 秒采样；接表后设 `TELEMETRY_ENABLED=false`
+- 大屏每 3 秒刷新；学生首页当前功率 1.5 秒、负荷曲线 3 秒刷新，纵轴自适应放大正常用电波动
 - 曲线为空时提示最后采样时间，不再只写「暂无数据」
-- 详见 [docs/demo-data.md](docs/demo-data.md)
+- 采样开关：`ansu.telemetry.enabled`
 
 ## 全站回归
 
@@ -325,9 +339,9 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 登录页
 
-- 视觉改版：石墨 + 暖纸 + 烧橙的「工业手册」方向，432px 纸感表单、3 张角色卡，去掉渐变/网格/玻璃拟态
-- 6 个演示角色各带一句能力说明，切换即时更新
-- 宿舍号 3–4 位校验、行内报错、错误时禁用提交
+- 整页深蓝电子背景 + 白色磨砂登录卡
+- 账号密码登录；不再提供角色选择或免密入口
+- 账号/密码必填校验、密码显示切换、错误条与焦点管理
 - 提交 spinner；失败用全站统一错误条（含重试、焦点移到横幅）；2px 焦点环；≤1080 移动品牌
 - 详见 [docs/login-page.md](docs/login-page.md)
 
@@ -360,7 +374,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 维修工工作台 `/repair/workbench`：只看自己的工单，开始/完成带归属校验（别人的工单 403）
 - 辅导员工作台 `/counselor/overview`：重点宿舍、未闭环告警、待复核申诉、学习通过，只读
 - 数据凭证 `/admin/provenance`：数量、规则版本、模型、分块向量化、迁移记录，回答「数字从哪来」
-- CAS/企业微信登录未接：需要真实 IdP 凭证，演示仍用角色切换
+- 当前使用本地账号密码；CAS/企业微信登录待接入真实 IdP
 - 详见 [docs/role-workbenches.md](docs/role-workbenches.md)、[docs/provenance.md](docs/provenance.md)
 
 ## 自动派单
@@ -414,7 +428,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 注意
 
-- 当前 `user_account.password_hash` 为空，只支持演示身份；正式账号在 P1 补。
+- 初始密码为 `Ansu@2026`，账号见 `docs/login-page.md`；部署后应尽快修改。
 - `GET /api/health` 的 `python` 字段暂为 `not_checked`；下一批接入 AI 健康检查。
 - 本机若只有 JDK 17 / 无 Maven / 无 Docker，先安装再启动。
 - 前端已按需引入：Element Plus 全局只注册 `ElButton`，其余组件在页面内引入；ECharts 走 `echarts/core`。全量 JS 约 926 KB、CSS 约 100 KB，首屏（登录）约 600 KB JS。新增组件时记得同时引入 `element-plus/es/components/<name>/style/css`。

@@ -13,22 +13,10 @@
         </span>
       </h1>
       <div class="head-actions">
-        <span v-if="isGuest" class="readonly-tag">只读访客 · 不能操作</span>
-        <span class="run-id">run {{ summary?.run_id || '—' }}</span>
-        <template v-if="!isGuest">
-        <button class="btn" :disabled="resetting" @click="resetDemo">
-          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><path d="M4 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          {{ resetting ? '重置中…' : '重置演示' }}
-        </button>
         <button class="btn" @click="router.push('/admin/appeals')">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           申诉工作台
         </button>
-        <button class="btn danger" :disabled="injecting" @click="inject">
-          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-          {{ injecting ? '注入中…' : '注入 800W 阻性负载' }}
-        </button>
-        </template>
       </div>
     </div>
 
@@ -259,8 +247,6 @@ const alerts = ref<any[]>([])
 const selectedDorm = ref(314)
 const loading = ref(true)
 const error = ref('')
-const injecting = ref(false)
-const resetting = ref(false)
 const unlocking = ref(false)
 const dormFilter = ref<'all' | 'abnormal' | 'locked'>('all')
 const clock = ref('')
@@ -270,7 +256,6 @@ let timer: number | undefined
 let clockTimer: number | undefined
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
-const isGuest = computed(() => auth.user?.role === 'guest')
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
 const abnormalCount = computed(() => dorms.value.filter((d) => d.status === 'warned' || d.status === 'cut_off').length)
 const lockedDorm = computed(() => dorms.value.find((d) => d.status === 'locked'))
@@ -477,34 +462,6 @@ function renderChart() {
 function selectDorm(id: number) {
   selectedDorm.value = id
   refresh()
-}
-
-async function inject() {
-  injecting.value = true
-  try {
-    await http.post('/demo/inject', {
-      dormId: 314, device: 'kettle_800', durationS: 8, scene: 'violation',
-    })
-    ElMessage.success('已注入 800W，5 秒后模拟分闸')
-    await refresh()
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '注入失败')
-  } finally {
-    injecting.value = false
-  }
-}
-
-async function resetDemo() {
-  resetting.value = true
-  try {
-    await http.post('/demo/reset', { confirm: 'RESET-DEMO' })
-    ElMessage.success('演示已重置')
-    await refresh()
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '重置失败')
-  } finally {
-    resetting.value = false
-  }
 }
 
 async function unlockSelected() {

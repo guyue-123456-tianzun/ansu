@@ -70,7 +70,7 @@
         >
           <span class="avatar" aria-hidden="true">{{ avatar }}</span>
           <span class="who-text">
-            <span class="n">{{ auth.user?.display_name || '演示用户' }}</span>
+            <span class="n">{{ auth.user?.display_name || '用户' }}</span>
             <span class="r">{{ roleText }} · 1 号楼</span>
           </span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -79,11 +79,11 @@
         </button>
         <div v-if="menuOpen" class="menu" role="menu" aria-label="账号菜单" @click.stop @keydown="onMenuKey">
           <div class="menu-head" role="presentation">
-            <b>{{ auth.user?.display_name || '演示用户' }}</b>
+            <b>{{ auth.user?.display_name || '用户' }}</b>
             <span>{{ roleText }} · 1 号楼</span>
           </div>
           <button class="menu-item" type="button" role="menuitem" @click="goNotifications">通知中心</button>
-          <button class="menu-item" type="button" role="menuitem" @click="switchRole">切换角色</button>
+          <button class="menu-item" type="button" role="menuitem" @click="switchRole">退出登录</button>
         </div>
       </div>
     </header>

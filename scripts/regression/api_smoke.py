@@ -6,18 +6,16 @@ B = os.getenv("ANSU_API", "http://127.0.0.1:8080")
 c = httpx.Client(timeout=60)
 
 
-def tok(role, dorm=None):
-    body = {"role": role}
-    if dorm:
-        body["dormId"] = dorm
-    return c.post(B + "/api/auth/demo", json=body).json()["data"]["token"]
+def tok(username):
+    body = {"username": username, "password": os.getenv("ANSU_PASSWORD", "Ansu@2026")}
+    return c.post(B + "/api/auth/login", json=body).json()["data"]["token"]
 
 
-stu = tok("student", 314)
-mgr = tok("manager")
-adm = tok("admin")
-rep = tok("repair")
-cou = tok("counselor")
+stu = tok("student314")
+mgr = tok("manager01")
+adm = tok("admin01")
+rep = tok("repair01")
+cou = tok("counselor01")
 
 cases = [
     ("health", None, "/api/health", "GET"),

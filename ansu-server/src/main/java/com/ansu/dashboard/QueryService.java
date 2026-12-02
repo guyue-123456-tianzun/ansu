@@ -122,12 +122,7 @@ public class QueryService {
                 FROM load_record WHERE ts >= ?
                 """, Double.class, LocalDate.now(TimeUtil.ZONE).atStartOfDay());
 
-        List<String> runs = jdbc.query(
-                "SELECT id FROM demo_run WHERE status = 'active' ORDER BY created_at DESC LIMIT 1",
-                (rs, rowNum) -> rs.getString(1));
-
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("run_id", runs.isEmpty() ? null : runs.get(0));
         data.put("building", Map.of("id", 1, "name", "1 号楼", "dorm_count", dormList.size()));
         data.put("counts", counts);
         data.put("closure_rate", Math.round(closureRate * 100) / 100.0);

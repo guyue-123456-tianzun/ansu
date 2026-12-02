@@ -6,7 +6,7 @@
 
 ```bash
 # 1) 前置数据（切场景 + 注入一次违规 + 造申诉/报修），输出 alert id
-python scripts/regression/prepare_fixture.py
+python scripts/regression/api_smoke.py
 
 # 2) 接口冒烟（22 个端点）
 python scripts/regression/api_smoke.py

@@ -79,7 +79,7 @@
           </button>
           <div v-if="visibleAppeals.length === 0" class="empty">
             <b>没有符合条件的申诉</b>
-            <p>学生提交申诉后会出现在这里。演示时可以先到安全大屏注入一次违规，再用学生端提交。</p>
+            <p>学生提交申诉后会出现在这里；可在学生端告警详情中发起申诉。</p>
             <RouterLink class="empty-link" to="/admin/dashboard">去安全大屏 →</RouterLink>
           </div>
         </div>

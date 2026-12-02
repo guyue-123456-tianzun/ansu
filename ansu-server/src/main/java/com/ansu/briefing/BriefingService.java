@@ -350,7 +350,7 @@ public class BriefingService {
         for (String tip : tips) {
             md.append("- ").append(tip).append("\n");
         }
-        md.append("\n---\n\n本简报由演示系统按模板生成，用于值班交接与院系通报。\n");
+        md.append("\n---\n\n本简报由安宿系统按模板生成，用于值班交接与院系通报。\n");
         return md.toString();
     }
 

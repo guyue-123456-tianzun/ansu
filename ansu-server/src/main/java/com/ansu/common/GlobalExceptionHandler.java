@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 统一异常出口：把 ResponseStatusException 转成项目约定的 {code,message,data} 结构，
@@ -22,6 +23,12 @@ public class GlobalExceptionHandler {
         int status = ex.getStatusCode().value();
         String message = ex.getReason() == null ? ErrorCode.BUSINESS_REJECTED.message() : ex.getReason();
         return ResponseEntity.status(status).body(Result.error(codeFor(status), message, null));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Result<Object>> handleNotFound(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Result.error(ErrorCode.NOT_FOUND.code(), "接口不存在", null));
     }
 
     @ExceptionHandler(Exception.class)

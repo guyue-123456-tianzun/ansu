@@ -6,14 +6,13 @@ const EDGE=process.env.EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Applica
 const OUT=process.env.REGRESSION_OUT||os.tmpdir()+'/ansu-regression'
 fs.mkdirSync(OUT,{recursive:true})
 const alert=Number(process.env.ALERT_ID||112)
-const login=async(b)=>(await (await fetch(BASE+'/api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json()).data
+const login=async(username)=>(await (await fetch(BASE+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:process.env.ANSU_PASSWORD||'Ansu@2026'})})).json()).data
 const roles={
-  student:{body:{role:'student',dormId:314}, routes:['/m/home','/m/repairs','/m/qa','/m/notifications',`/m/alerts/${alert}`,`/m/learning/${alert}`], vp:[390,844]},
-  manager:{body:{role:'manager'}, routes:['/admin/dashboard','/admin/appeals','/admin/repairs','/admin/briefings','/admin/analytics','/admin/regulations','/admin/quizzes','/admin/provenance','/admin/notifications'], vp:[1440,900]},
-  admin:{body:{role:'admin'}, routes:['/admin/dashboard','/admin/provenance'], vp:[1440,900]},
-  repair:{body:{role:'repair'}, routes:['/repair/workbench'], vp:[390,844]},
-  counselor:{body:{role:'counselor'}, routes:['/counselor/overview'], vp:[1440,900]},
-  guest:{body:{role:'guest'}, routes:['/admin/dashboard'], vp:[1440,900]},
+  student:{body:'student314', routes:['/m/home','/m/repairs','/m/qa','/m/notifications',`/m/alerts/${alert}`,`/m/learning/${alert}`], vp:[390,844]},
+  manager:{body:'manager01', routes:['/admin/dashboard','/admin/appeals','/admin/repairs','/admin/briefings','/admin/analytics','/admin/regulations','/admin/quizzes','/admin/provenance','/admin/notifications'], vp:[1440,900]},
+  admin:{body:'admin01', routes:['/admin/dashboard','/admin/provenance'], vp:[1440,900]},
+  repair:{body:'repair01', routes:['/repair/workbench'], vp:[390,844]},
+  counselor:{body:'counselor01', routes:['/counselor/overview'], vp:[1440,900]},
   anon:{body:null, routes:['/login','/foo-bar-404'], vp:[390,844]},
 }
 const issues=[]; const results=[]

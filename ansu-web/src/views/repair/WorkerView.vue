@@ -8,7 +8,7 @@
       <div class="w-actions">
         <span class="who">{{ userName }}</span>
         <button class="btn" :disabled="loading" @click="load">刷新</button>
-        <button class="link" @click="switchRole">切换角色</button>
+        <button class="link" @click="switchRole">退出登录</button>
       </div>
     </header>
 

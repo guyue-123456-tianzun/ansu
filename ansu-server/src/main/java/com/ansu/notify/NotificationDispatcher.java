@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import com.ansu.common.TimeUtil;
 
 /**
- * outbox 派发：每 5 秒扫一次到期的 pending 通知（SPEC 默认 30s，演示环境调快）。
+ * outbox 派发：每 5 秒扫一次到期的 pending 通知（生产建议 30s，开发环境可调快）。
  * 发送失败按 2^retry × 30s 退避，最多 3 次；达到上限置 failed。
  */
 @Component

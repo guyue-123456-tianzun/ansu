@@ -7,7 +7,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/** 演示/空库时自动导入一份内置规定，保证检索一进来就有内容。 */
+/** 空库时自动导入一份内置规定，保证首次部署检索就有内容。 */
 @Component
 public class RegulationSeeder implements ApplicationRunner {
 

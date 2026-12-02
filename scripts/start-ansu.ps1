@@ -109,7 +109,7 @@ try {
         if (-not $mvn) { $mvn = Get-Command mvn -ErrorAction SilentlyContinue }
         if (-not $mvn) { throw "mvn not found in PATH. Install Maven or add it to PATH." }
         $mvnPath = $mvn.Source
-        $backendScript = "& '$mvnPath' -f pom.xml spring-boot:run '-Dspring-boot.run.profiles=demo'"
+        $backendScript = "& '$mvnPath' -f pom.xml spring-boot:run"
         $p = Start-ServiceWindow "AnSu Backend" (Join-Path $root "ansu-server") $backendScript
         Set-Content (Join-Path $logs "backend.pid") $p.Id
         if (-not (Wait-Url $backendUrl 150 $p)) {

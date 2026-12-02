@@ -112,7 +112,7 @@
         </section>
         <section v-else class="mcard empty-card">
           <strong>当前没有告警</strong>
-          <p>宿舍用电状态正常。管理端注入 800W 后，这里会同步出现提醒。</p>
+          <p>宿舍用电状态正常。检测到异常后，这里会同步出现提醒。</p>
         </section>
 
         <div v-if="error" class="state-banner" role="alert">
@@ -165,7 +165,7 @@
               <span>当前 {{ spark.last }} kW</span>
             </div>
           </div>
-          <div v-else class="mini-empty">暂无负荷数据，注入一次负载后这里会出现曲线。</div>
+          <div v-else class="mini-empty">暂无负荷数据，请检查电表采集是否正常。</div>
         </section>
 
         <section class="mcard recent">
@@ -314,7 +314,7 @@
         <div class="sheet-user">
           <div class="avatar lg">{{ avatarLetter }}</div>
           <div>
-            <div class="sheet-name">{{ auth.user?.display_name || '演示用户' }}</div>
+            <div class="sheet-name">{{ auth.user?.display_name || '用户' }}</div>
             <div class="label">{{ roleText }} · {{ overview?.dorm?.room_no ?? '——' }} 宿舍</div>
           </div>
         </div>

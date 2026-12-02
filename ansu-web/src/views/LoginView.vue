@@ -18,7 +18,7 @@
       <div class="hero">
         <span class="eyebrow"><i class="pulse" />宿舍用电安全共治平台</span>
         <h1>让每一度电，<br />都<em>有迹可循</em>。</h1>
-        <p>实时感知、5 秒识别分闸，把一次隐患处置变成可复盘的闭环。</p>
+        <p>实时感知、分级处置，把一次隐患处置变成可复盘的闭环。</p>
       </div>
 
       <div class="glass">
@@ -28,7 +28,7 @@
         </div>
         <div class="glass-metrics">
           <div><b class="num">20</b><span>间宿舍</span></div>
-          <div><b class="num">5<i>s</i></b><span>识别到分闸</span></div>
+          <div><b class="num">3<i>档</i></b><span>分级处置</span></div>
           <div><b class="num">100<i>%</i></b><span>处置闭环</span></div>
         </div>
         <svg class="glass-wave" viewBox="0 0 520 80" fill="none" preserveAspectRatio="none" aria-hidden="true">
@@ -52,7 +52,7 @@
           <span class="fi">
             <svg viewBox="0 0 24 24" fill="none"><path d="M3 15.5 8 10l4 4 5-6 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M3 20h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".5" /></svg>
           </span>
-          <div><b>异常负载自动撤除</b><span>阻性超过阈值 5 秒内分闸，30 秒后安全恢复。</span></div>
+          <div><b>异常负载自动撤除</b><span>严重违规立即分闸，完成学习或申诉后恢复。</span></div>
         </div>
         <div class="feature">
           <span class="fi">
@@ -81,113 +81,70 @@
 
       <div class="form-card">
         <div class="step-row">
-          <span class="step">演示入口</span>
-          <span class="env"><i />演示环境</span>
+          <span class="step">账号登录</span>
+          <span class="env"><i />安全接入</span>
         </div>
         <h2>进入安宿</h2>
-        <p class="sub">选择身份，查看与你相关的用电数据。</p>
+        <p class="sub">使用学校分配的账号登录，查看与你相关的用电数据。</p>
 
-        <div class="field">
-          <div class="field-label"><label>登录身份</label><span>6 个演示角色</span></div>
-          <div class="role-cards" role="radiogroup" aria-label="登录角色" @keydown="onRoleKey">
-            <button
-              type="button"
-              role="radio"
-              data-role="student"
-              :aria-checked="role === 'student'"
-              :class="{ on: role === 'student' }"
-              @click="selectRole('student')"
-            >
-              <span class="rc-ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></span>
-              <b>学生</b><span>告警 · 学习 · 报修</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              data-role="manager"
-              :aria-checked="role === 'manager'"
-              :class="{ on: role === 'manager' }"
-              @click="selectRole('manager')"
-            >
-              <span class="rc-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 20v-5h6v5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg></span>
-              <b>宿管</b><span>申诉 · 工单 · 大屏</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              data-role="admin"
-              :aria-checked="role === 'admin'"
-              :class="{ on: role === 'admin' }"
-              @click="selectRole('admin')"
-            >
-              <span class="rc-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 20 6v5.3c0 4.9-3.3 8.4-8 9.9-4.7-1.5-8-5-8-9.9V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.4 11.8 11.4 14l3.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-              <b>管理员</b><span>规定 · 出题 · 数据</span>
-            </button>
+        <form @submit.prevent="submit">
+          <div class="field">
+            <div class="field-label"><label for="username">账号</label></div>
+            <div class="input">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+              <input
+                id="username"
+                v-model="username"
+                class="username"
+                autocomplete="username"
+                placeholder="请输入账号"
+                :disabled="loading"
+                @input="loginError = ''"
+              />
+            </div>
           </div>
-          <div class="more" role="radiogroup" aria-label="其他演示身份" @keydown="onRoleKey">
-            <span>其他身份</span>
-            <button
-              v-for="item in moreRoles"
-              :key="item.value"
-              type="button"
-              role="radio"
-              :data-role="item.value"
-              :aria-checked="role === item.value"
-              :class="{ on: role === item.value }"
-              @click="selectRole(item.value)"
-            >
-              {{ item.label }}
-            </button>
+
+          <div class="field">
+            <div class="field-label"><label for="password">密码</label></div>
+            <div class="input">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+              <input
+                id="password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="请输入密码"
+                :disabled="loading"
+                @input="loginError = ''"
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                :title="showPassword ? '隐藏密码' : '显示密码'"
+                @click="showPassword = !showPassword"
+              >
+                <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none"><path d="M3 12s3.2-5.2 9-5.2S21 12 21 12s-3.2 5.2-9 5.2S3 12 3 12Z" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.4" stroke="currentColor" stroke-width="1.7" /></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none"><path d="m4 4 16 16M10.2 6.9A9.8 9.8 0 0 1 12 6.8c5.8 0 9 5.2 9 5.2a15 15 0 0 1-3.1 3.3M6.3 8.4A15.7 15.7 0 0 0 3 12s3.2 5.2 9 5.2c1.2 0 2.3-.2 3.3-.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+              </button>
+            </div>
           </div>
-          <p class="role-hint">{{ roleHint }}</p>
-        </div>
 
-        <div v-if="role === 'student'" class="field">
-          <div class="field-label"><label for="dorm-input">宿舍号</label><span>1 号楼</span></div>
-          <div class="input" :class="{ focus: dormFocused, invalid: dormError }">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-            <input
-              id="dorm-input"
-              v-model="dormId"
-              class="val num"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="314"
-              :aria-invalid="!!dormError"
-              aria-describedby="dorm-error"
-              @focus="dormFocused = true"
-              @blur="onDormBlur"
-              @input="dormError = ''; loginError = ''"
-            />
-            <span class="hint">间</span>
+          <div v-if="loginError" ref="errorBanner" class="state-banner" role="alert" tabindex="-1">
+            <span>登录失败：{{ loginError }}</span>
           </div>
-          <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
-        </div>
 
-        <div v-if="loginError" ref="errorBanner" class="state-banner" role="alert" tabindex="-1">
-          <span>登录失败：{{ loginError }}</span>
-          <button class="retry" :disabled="loading" @click="submit()">重试</button>
-        </div>
+          <button class="submit" type="submit" :disabled="loading || !canSubmit">
+            <span v-if="loading" class="spinner" aria-hidden="true" />
+            {{ loading ? '正在登录…' : '登录' }}
+            <svg v-if="!loading" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </form>
 
-        <button class="submit" :disabled="loading || !canSubmit" @click="submit()">
-          <span v-if="loading" class="spinner" aria-hidden="true" />
-          {{ loading ? '正在进入…' : '进入演示' }}
-          <svg v-if="!loading" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </button>
-
-        <p class="note">演示身份仅用于展示数据与流程，<b>不校验密码</b>；正式版将接入学校统一身份认证。</p>
-
-        <div class="quick">
-          <div class="q-label">快速进入</div>
-          <div class="q-row">
-            <button class="q" @click="quick('student')"><i class="q-dot danger" />314 · 分闸中</button>
-            <button class="q" @click="quick('manager')"><i class="q-dot info" />宿管 · 申诉复核</button>
-            <button class="q" @click="quick('admin')"><i class="q-dot ok" />管理员 · 解锁</button>
-          </div>
-        </div>
+        <p class="note">账号由管理员分配；忘记密码请联系管理员重置。</p>
       </div>
 
-      <div class="foot">安宿 v1.0 · 仅用于教学演示</div>
+      <div class="foot">安宿 v1.0 · 学生社区用电安全平台</div>
     </section>
   </div>
 </template>
@@ -202,105 +159,38 @@ import LoginElectronBackground from '../components/LoginElectronBackground.vue'
 const router = useRouter()
 const auth = useAuthStore()
 
-const role = ref('student')
-const dormId = ref('314')
+const username = ref('')
+const password = ref('')
+const showPassword = ref(false)
 const loading = ref(false)
-const dormFocused = ref(false)
-const dormError = ref('')
 const loginError = ref('')
 const errorBanner = ref<HTMLElement | null>(null)
 
-const ROLE_HINTS: Record<string, string> = {
-  student: '看本宿舍告警、恢复倒计时、安全学习与报修',
-  manager: '处理申诉、接报修工单、查看大屏与通知',
-  admin: '安全大屏、规定库、出题与数据分析',
-  counselor: '重点宿舍、未闭环告警与学习情况，只读',
-  repair: '只看派给自己的工单，开始/完成处理',
-  guest: '只读大屏与统计，适合评委快速浏览',
-}
-const roleHint = computed(() => ROLE_HINTS[role.value] || '')
-const canSubmit = computed(() => role.value !== 'student' || !validateDorm())
+const canSubmit = computed(() => username.value.trim().length >= 2 && password.value.length >= 6)
 
-function validateDorm() {
-  if (role.value !== 'student') return ''
-  const value = dormId.value.trim()
-  if (!value) return '请填写宿舍号'
-  if (!/^\d{3,4}$/.test(value)) return '宿舍号为 3–4 位数字，例如 314'
-  return ''
+function homeForRole(role: string) {
+  if (role === 'student') return '/m/home'
+  if (role === 'manager') return '/admin/appeals'
+  if (role === 'repair') return '/repair/workbench'
+  if (role === 'counselor') return '/counselor/overview'
+  return '/admin/dashboard'
 }
 
-function onDormBlur() {
-  dormFocused.value = false
-  dormError.value = validateDorm()
-}
-
-const ROLE_ORDER = ['student', 'manager', 'admin', 'counselor', 'repair', 'guest']
-
-async function onRoleKey(event: KeyboardEvent) {
-  const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']
-  if (!keys.includes(event.key)) return
-  const target = event.target as HTMLElement | null
-  const current = target?.dataset?.role
-  if (!current) return
-  event.preventDefault()
-  const index = ROLE_ORDER.indexOf(current)
-  let next = index
-  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % ROLE_ORDER.length
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + ROLE_ORDER.length) % ROLE_ORDER.length
-  if (event.key === 'Home') next = 0
-  if (event.key === 'End') next = ROLE_ORDER.length - 1
-  selectRole(ROLE_ORDER[next])
-  await nextTick()
-  const btn = document.querySelector(`[data-role="${ROLE_ORDER[next]}"]`) as HTMLElement | null
-  btn?.focus()
-}
-
-function selectRole(next: string) {
-  role.value = next
+async function submit() {
+  if (loading.value || !canSubmit.value) return
   loginError.value = ''
-  dormError.value = next === 'student' ? validateDorm() : ''
-}
-
-const moreRoles = [
-  { label: '辅导员', value: 'counselor' },
-  { label: '维修工', value: 'repair' },
-  { label: '访客', value: 'guest' },
-]
-
-async function submit(target?: string) {
-  if (loading.value) return
-  loginError.value = ''
-  if (role.value === 'student') {
-    dormError.value = validateDorm()
-    if (dormError.value) return
-  }
   loading.value = true
   try {
-    const user = await auth.loginDemo(
-      role.value,
-      role.value === 'student' ? Number(dormId.value.trim()) : undefined,
-    )
-    ElMessage.success(`已进入：${user.display_name}`)
-    const path = target
-      || (user.role === 'student' ? '/m/home'
-        : user.role === 'manager' ? '/admin/appeals'
-          : user.role === 'repair' ? '/repair/workbench'
-            : user.role === 'counselor' ? '/counselor/overview'
-              : '/admin/dashboard')
-    await router.push(path)
+    const user = await auth.login(username.value.trim(), password.value)
+    ElMessage.success(`欢迎，${user.display_name}`)
+    await router.push(homeForRole(user.role))
   } catch (error: any) {
-    loginError.value = error?.response?.data?.message || '演示身份切换失败，请检查后端是否启动'
+    loginError.value = error?.response?.data?.message || '登录失败，请检查账号密码或稍后重试'
     await nextTick()
     errorBanner.value?.focus()
   } finally {
     loading.value = false
   }
-}
-
-async function quick(kind: 'student' | 'manager' | 'admin') {
-  selectRole(kind)
-  if (kind === 'student') dormId.value = '314'
-  await submit(kind === 'student' ? '/m/home' : kind === 'manager' ? '/admin/appeals' : '/admin/dashboard')
 }
 </script>
 
@@ -768,7 +658,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   color: #6f89a8;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.input.focus {
+.input:focus-within {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(23, 105, 255, 0.12);
 }
@@ -794,6 +684,58 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 }
 .input input::placeholder {
   color: var(--muted);
+}
+.input input.username {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.pw-toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pw-toggle:hover {
+  color: var(--blue);
+  background: rgba(23, 105, 255, 0.08);
+}
+.pw-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.input input.username {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.pw-toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pw-toggle:hover {
+  color: var(--blue);
+  background: rgba(23, 105, 255, 0.08);
+}
+.pw-toggle svg {
+  width: 16px;
+  height: 16px;
 }
 .input .hint {
   font-size: 9.5px;

@@ -54,9 +54,9 @@ ansu:
     chat-model: ${AI_CHAT_MODEL:glm-4-plus}
     embedding-model: bge-small-zh-v1.5
     rerank-model: bge-reranker-v2-m3-int8
-  demo:
-    enabled: ${DEMO_MODE:true}
-    seed: 20261110
+  telemetry:
+    enabled: ${TELEMETRY_ENABLED:true}
+    tick-ms: ${TELEMETRY_TICK_MS:5000}
   rag:
     enabled: ${RAG_ENABLED:true}
     llm-mode: ${RAG_LLM_MODE:api}
