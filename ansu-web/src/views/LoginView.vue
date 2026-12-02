@@ -1,5 +1,6 @@
 <template>
   <div class="login">
+    <LoginElectronBackground />
     <section class="brand-panel">
       <div class="brand-row">
         <div class="logo">
@@ -196,6 +197,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
+import LoginElectronBackground from '../components/LoginElectronBackground.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -314,10 +316,12 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   --blue-soft: #f0f6ff;
   --cyan: #6fd0ff;
   --danger: #b4232a;
+  position: relative;
+  overflow: hidden;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  background: #fbfdff;
+  background: #04152e;
 }
 
 /* ---------- 左侧：深电蓝品牌区 ---------- */
@@ -328,11 +332,9 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   flex-direction: column;
   padding: 46px 72px 28px 64px;
   color: #eaf4ff;
-  background:
-    radial-gradient(900px 640px at 18% -6%, #1d64cf 0%, rgba(29, 100, 207, 0) 58%),
-    radial-gradient(720px 620px at 92% 104%, rgba(56, 189, 248, 0.3), rgba(56, 189, 248, 0) 62%),
-    linear-gradient(158deg, #0f3f8c 0%, #0a2c66 46%, #071e46 100%);
-  border-right: 1px solid rgba(4, 19, 43, 0.5);
+  background: linear-gradient(90deg, rgba(3, 15, 32, 0.30) 0%, rgba(3, 15, 32, 0.06) 58%, rgba(3, 15, 32, 0) 100%);
+  border-right: 1px solid rgba(160, 210, 255, 0.12);
+  z-index: 1;
 }
 .brand-panel::before {
   content: '';
@@ -342,21 +344,13 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     linear-gradient(to right, rgba(140, 200, 255, 0.085) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(140, 200, 255, 0.085) 1px, transparent 1px);
   background-size: 72px 72px;
+  opacity: 0.45;
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25) 82%, transparent);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25) 82%, transparent);
   pointer-events: none;
 }
 .brand-panel::after {
-  content: '';
-  position: absolute;
-  right: -180px;
-  bottom: -220px;
-  width: 620px;
-  height: 620px;
-  border-radius: 50%;
-  border: 1px solid rgba(140, 200, 255, 0.16);
-  box-shadow: 0 0 0 90px rgba(120, 190, 255, 0.045), 0 0 0 180px rgba(120, 190, 255, 0.03);
-  pointer-events: none;
+  display: none;
 }
 .brand-row {
   position: relative;
@@ -569,9 +563,10 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   flex-direction: column;
   justify-content: center;
   padding: 36px clamp(24px, 3.4vw, 48px);
-  background:
-    radial-gradient(620px 520px at 54% 44%, rgba(23, 105, 255, 0.085), transparent 72%),
-    linear-gradient(180deg, #fbfdff 0%, #f2f7ff 100%);
+  z-index: 1;
+  background: rgba(244, 249, 255, 0.42);
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
 }
 .form-card {
   position: relative;
@@ -581,11 +576,13 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   margin: 0 auto;
   padding: 30px 32px 26px;
   border-radius: 18px;
-  background: #fff;
-  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
   box-shadow:
-    0 34px 70px -40px rgba(11, 37, 69, 0.4),
-    0 2px 6px rgba(11, 37, 69, 0.04);
+    0 34px 70px -34px rgba(4, 20, 44, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 .step-row {
   display: flex;
@@ -993,9 +990,9 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     min-height: 100dvh;
     justify-content: flex-start;
     padding: 0 16px 28px;
-    background:
-      radial-gradient(520px 420px at 50% 30%, rgba(23, 105, 255, 0.07), transparent 72%),
-      linear-gradient(180deg, #fbfdff 0%, #eef5ff 100%);
+    background: rgba(245, 250, 255, 0.62);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
   }
   .mobile-brand {
     display: flex;
