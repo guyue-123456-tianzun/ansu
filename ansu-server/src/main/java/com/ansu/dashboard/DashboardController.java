@@ -29,7 +29,8 @@ public class DashboardController {
     }
 
     @GetMapping("/buildings")
-    public Result<List<Map<String, Object>>> buildings() {
+    public Result<List<Map<String, Object>>> buildings(@AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
         return Result.ok(List.of(Map.of(
                 "id", 1,
                 "code", "B1",
@@ -39,18 +40,28 @@ public class DashboardController {
     }
 
     @GetMapping("/dorms")
-    public Result<List<Map<String, Object>>> dorms() {
+    public Result<List<Map<String, Object>>> dorms(@AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
         return Result.ok(queryService.dorms());
     }
 
     @GetMapping("/load")
     public Result<List<Map<String, Object>>> load(@RequestParam long dormId,
-                                                  @RequestParam(defaultValue = "60") int minutes) {
+                                                  @RequestParam(defaultValue = "60") int minutes,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+        if ("student".equals(principal.role())
+                && (principal.dormId() == null || principal.dormId() != dormId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "只能查看本宿舍负荷");
+        }
         return Result.ok(queryService.load(dormId, minutes));
     }
 
     @GetMapping("/dashboard/summary")
     public Result<Map<String, Object>> summary(@AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
         Map<String, Object> data = queryService.summary();
         if (principal != null) {
             data.put("unread_notifications", notificationService.unreadCount(principal.id()));
@@ -59,16 +70,29 @@ public class DashboardController {
     }
 
     @GetMapping("/alerts")
-    public Result<List<Map<String, Object>>> alerts(@RequestParam(defaultValue = "50") int limit) {
+    public Result<List<Map<String, Object>>> alerts(@RequestParam(defaultValue = "50") int limit,
+                                                     @AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
         return Result.ok(queryService.alerts(limit));
     }
 
     @GetMapping("/alerts/{id}")
-    public Result<Map<String, Object>> alertDetail(@PathVariable long id) {
+    public Result<Map<String, Object>> alertDetail(@PathVariable long id,
+                                                   @AuthenticationPrincipal UserPrincipal principal) {
+        requireStaff(principal);
         Map<String, Object> data = queryService.alertDetail(id, null);
         if (data == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "告警不存在");
         }
         return Result.ok(data);
+    }
+
+    private void requireStaff(UserPrincipal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
+        }
+        if ("student".equals(principal.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "仅宿管/管理员可访问");
+        }
     }
 }
