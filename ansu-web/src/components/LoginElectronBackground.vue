@@ -104,6 +104,7 @@ let raf = 0
 let width = 0
 let height = 0
 let dpr = 1
+let motionScale = 1
 
 type Particle = { seed: number; speed: number; lane: number; size: number; phase: number }
 const particles: Particle[] = Array.from({ length: 46 }, (_, i) => ({
@@ -187,15 +188,15 @@ function draw(t: number) {
 }
 
 function loop(now: number) {
-  draw(now / 1000)
+  draw((now / 1000) * motionScale)
   raf = requestAnimationFrame(loop)
 }
 
 onMounted(() => {
   resize()
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce) draw(0)
-  else raf = requestAnimationFrame(loop)
+  // 尊重“减少动态效果”，但不停帧：降到 0.55 倍速，保证仍能看出电子在流动
+  motionScale = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.55 : 1
+  raf = requestAnimationFrame(loop)
   window.addEventListener('resize', resize)
 })
 
