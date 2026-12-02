@@ -42,15 +42,6 @@
           <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66 L520 80 L0 80 Z" fill="url(#gw)" />
           <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#6fd0ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
           <line x1="300" y1="20" x2="300" y2="67" stroke="#6fd0ff" stroke-width="1" stroke-dasharray="3 4" opacity=".4" vector-effect="non-scaling-stroke" />
-          <path class="wave-scan" d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#bfe9ff" stroke-width="2" stroke-dasharray="5 16" fill="none" opacity=".85" vector-effect="non-scaling-stroke" />
-          <circle class="wave-pulse" cx="300" cy="20" r="4" fill="none" stroke="#9adcff" stroke-width="1.5">
-            <animate attributeName="r" values="3;9;3" dur="1.8s" repeatCount="indefinite" />
-            <animate attributeName="opacity" values=".9;0;.9" dur="1.8s" repeatCount="indefinite" />
-          </circle>
-          <circle class="wave-runner" r="3" fill="#d9f4ff">
-            <animateMotion dur="5.5s" repeatCount="indefinite"
-              path="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" />
-          </circle>
           <circle cx="300" cy="20" r="2.6" fill="#9adcff" />
         </svg>
         <div class="glass-cap"><span>负载曲线 · 最近 30 分钟</span><span>虚线为触发阈值</span></div>
@@ -506,15 +497,6 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   width: 100%;
   height: 80px;
   margin-top: 8px;
-}
-.wave-runner {
-  filter: drop-shadow(0 0 5px #7cdcff);
-}
-.wave-scan {
-  animation: wave-dash 2.6s linear infinite;
-}
-@keyframes wave-dash {
-  to { stroke-dashoffset: -84; }
 }
 .glass-cap {
   display: flex;
@@ -1057,7 +1039,6 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wave-runner, .wave-pulse, .wave-scan { display: none; }
   .role-cards button,
   .more button,
   .submit,
