@@ -633,13 +633,13 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   line-height: 1.25;
   letter-spacing: -0.9px;
   font-weight: 600;
-  color: var(--ink);
+  color: #12315a;
 }
 .sub {
   margin: 7px 0 0;
   font-size: 12px;
   line-height: 1.65;
-  color: var(--muted);
+  color: #5b7390;
 }
 .field {
   margin-top: 22px;
@@ -654,11 +654,11 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  color: var(--ink);
+  color: #2c4a72;
 }
 .field-label span {
   font-size: 9.5px;
-  color: var(--muted);
+  color: #7a8fa8;
 }
 .role-cards {
   display: grid;
@@ -772,7 +772,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   min-height: 15px;
   font-size: 10.5px;
   line-height: 1.5;
-  color: var(--muted);
+  color: #6b829d;
 }
 .input {
   display: flex;
@@ -905,7 +905,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   margin: 14px 0 0;
   font-size: 10px;
   line-height: 1.75;
-  color: var(--muted);
+  color: #6b829d;
 }
 .note b {
   color: var(--ink-2);
@@ -918,7 +918,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
 }
 .q-label {
   font-size: 9.5px;
-  color: var(--muted);
+  color: #7a8fa8;
 }
 .q-row {
   display: flex;
