@@ -90,11 +90,120 @@
         <circle cx="1200" cy="820" r="2" opacity=".4" />
       </g>
     </svg>
+    <canvas ref="canvasEl" class="electron-canvas" />
     <div class="vignette" />
   </div>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+const canvasEl = ref<HTMLCanvasElement | null>(null)
+let ctx: CanvasRenderingContext2D | null = null
+let raf = 0
+let width = 0
+let height = 0
+let dpr = 1
+
+type Particle = { seed: number; speed: number; lane: number; size: number; phase: number }
+const particles: Particle[] = Array.from({ length: 46 }, (_, i) => ({
+  seed: Math.random(),
+  speed: 0.018 + Math.random() * 0.035,
+  lane: Math.random(),
+  size: 2 + Math.random() * 3.2,
+  phase: Math.random() * Math.PI * 2,
+}))
+
+function resize() {
+  const canvas = canvasEl.value
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  dpr = Math.min(window.devicePixelRatio || 1, 2)
+  width = rect.width
+  height = rect.height
+  canvas.width = Math.max(1, Math.floor(width * dpr))
+  canvas.height = Math.max(1, Math.floor(height * dpr))
+  ctx = canvas.getContext('2d')
+  ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+
+function point(p: Particle, t: number) {
+  const progress = (p.seed + t * p.speed) % 1.08
+  const x = progress * width
+  const laneY = height * (0.16 + p.lane * 0.68)
+  const y = laneY
+    + Math.sin(x * 0.0045 + p.phase + t * 0.7) * 38
+    + Math.sin(x * 0.0012 + p.phase) * 22
+  return { x, y }
+}
+
+function draw(t: number) {
+  if (!ctx) return
+  ctx.clearRect(0, 0, width, height)
+  ctx.globalCompositeOperation = 'lighter'
+
+  for (let lane = 0; lane < 4; lane += 1) {
+    const base = height * (0.2 + lane * 0.2)
+    ctx.beginPath()
+    for (let x = -40; x <= width + 40; x += 16) {
+      const y = base
+        + Math.sin(x * 0.0038 + lane * 1.7) * 48
+        + Math.sin(x * 0.0011 + lane) * 18
+      if (x === -40) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.strokeStyle = 'rgba(111,208,255,.12)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.setLineDash([90, 240])
+    ctx.lineDashOffset = -(t * 120 + lane * 90)
+    ctx.strokeStyle = 'rgba(170,238,255,.36)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+
+  for (const p of particles) {
+    const { x, y } = point(p, t)
+    ctx.shadowBlur = 18
+    ctx.shadowColor = 'rgba(124,220,255,.9)'
+    ctx.fillStyle = 'rgba(225,249,255,.96)'
+    for (let k = 5; k >= 1; k -= 1) {
+      const q = point(p, t - k * 0.006)
+      ctx.globalAlpha = 0.24 * (1 - k / 6)
+      ctx.beginPath()
+      ctx.arc(q.x, q.y, Math.max(1, p.size * (1 - k / 8)), 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.beginPath()
+    ctx.arc(x, y, p.size, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  ctx.shadowBlur = 0
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+function loop(now: number) {
+  draw(now / 1000)
+  raf = requestAnimationFrame(loop)
+}
+
+onMounted(() => {
+  resize()
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce) draw(0)
+  else raf = requestAnimationFrame(loop)
+  window.addEventListener('resize', resize)
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  window.removeEventListener('resize', resize)
+})
+</script>
 
 <style scoped>
 .electron-bg {
@@ -106,9 +215,19 @@
   pointer-events: none;
 }
 .electron-bg svg {
+  position: relative;
+  z-index: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+.electron-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .flow {
   stroke-width: 1.8;
@@ -156,6 +275,8 @@
 .vignette {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  z-index: 2;
   background:
     linear-gradient(90deg, rgba(3, 16, 34, 0.72) 0%, rgba(4, 18, 38, 0.35) 48%, rgba(4, 18, 38, 0.1) 72%, rgba(4, 18, 38, 0.3) 100%),
     radial-gradient(900px 700px at 12% 0%, transparent 40%, rgba(3, 14, 30, 0.25) 100%);
