@@ -341,8 +341,8 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   flex-direction: column;
   padding: 46px 72px 28px 64px;
   color: #eaf4ff;
-  background: linear-gradient(90deg, rgba(3, 15, 32, 0.30) 0%, rgba(3, 15, 32, 0.06) 58%, rgba(3, 15, 32, 0) 100%);
-  border-right: 1px solid rgba(160, 210, 255, 0.12);
+  background: linear-gradient(90deg, rgba(3, 15, 32, 0.30) 0%, rgba(3, 15, 32, 0.12) 55%, rgba(3, 15, 32, 0) 100%);
+  border-right: none;
   z-index: 1;
 }
 .brand-panel::before {
@@ -582,9 +582,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   justify-content: center;
   padding: 36px clamp(24px, 3.4vw, 48px);
   z-index: 1;
-  background: rgba(244, 249, 255, 0.42);
-  backdrop-filter: blur(22px) saturate(125%);
-  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  background: transparent;
 }
 .form-card {
   position: relative;
@@ -594,10 +592,10 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   margin: 0 auto;
   padding: 30px 32px 26px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(30px) saturate(150%);
-  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
   box-shadow:
     0 34px 70px -34px rgba(4, 20, 44, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
@@ -962,160 +960,6 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   text-align: center;
 }
 
-/* ---------- 整页深蓝：登录卡深色磨砂嵌入背景 ---------- */
-.form-panel {
-  background: radial-gradient(700px 520px at 48% 42%, rgba(29, 100, 207, 0.22), rgba(4, 21, 46, 0.12) 70%);
-  backdrop-filter: blur(18px) saturate(120%);
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
-}
-.form-card {
-  --ink: #eaf4ff;
-  --ink-2: #cddff5;
-  --muted: #9db8d8;
-  --faint: #89a6c8;
-  --line: rgba(160, 210, 255, 0.22);
-  --blue-soft: rgba(111, 208, 255, 0.14);
-  background: rgba(8, 30, 58, 0.58);
-  border: 1px solid rgba(160, 215, 255, 0.24);
-  backdrop-filter: blur(30px) saturate(150%);
-  -webkit-backdrop-filter: blur(30px) saturate(150%);
-  box-shadow:
-    0 34px 80px -30px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-.env {
-  background: rgba(111, 208, 255, 0.14);
-  color: #bfe9ff;
-}
-.role-cards button,
-.more button,
-.q {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(160, 210, 255, 0.22);
-  color: var(--ink-2);
-}
-.role-cards button:hover,
-.more button:hover,
-.q:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(160, 210, 255, 0.48);
-}
-.role-cards b {
-  color: #eaf4ff;
-}
-.rc-ic {
-  color: #8fd2ff;
-}
-.more button.on {
-  background: rgba(111, 208, 255, 0.18);
-  border-color: rgba(111, 208, 255, 0.45);
-  color: #bfe9ff;
-}
-.input {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(160, 210, 255, 0.26);
-  color: var(--ink);
-}
-.input svg {
-  color: #8fd2ff;
-}
-.field-error {
-  color: #fca5a5;
-}
-.state-banner {
-  background: rgba(153, 27, 27, 0.2);
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fecaca;
-}
-.retry {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(248, 113, 113, 0.4);
-  color: #fecaca;
-}
-.quick {
-  border-top-color: rgba(160, 210, 255, 0.18);
-}
-.q-dot {
-  background: #8fd2ff;
-}
-
-/* ---------- 整页深蓝：登录卡深色磨砂嵌入背景 ---------- */
-.form-panel {
-  background: radial-gradient(700px 520px at 48% 42%, rgba(29, 100, 207, 0.22), rgba(4, 21, 46, 0.12) 70%);
-  backdrop-filter: blur(18px) saturate(120%);
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
-}
-.form-card {
-  --ink: #eaf4ff;
-  --ink-2: #cddff5;
-  --muted: #9db8d8;
-  --faint: #89a6c8;
-  --line: rgba(160, 210, 255, 0.22);
-  --blue-soft: rgba(111, 208, 255, 0.14);
-  background: rgba(8, 30, 58, 0.58);
-  border: 1px solid rgba(160, 215, 255, 0.24);
-  backdrop-filter: blur(30px) saturate(150%);
-  -webkit-backdrop-filter: blur(30px) saturate(150%);
-  box-shadow:
-    0 34px 80px -30px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-.env {
-  background: rgba(111, 208, 255, 0.14);
-  color: #bfe9ff;
-}
-.role-cards button,
-.more button,
-.q {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(160, 210, 255, 0.22);
-  color: var(--ink-2);
-}
-.role-cards button:hover,
-.more button:hover,
-.q:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(160, 210, 255, 0.48);
-}
-.role-cards b {
-  color: #eaf4ff;
-}
-.rc-ic {
-  color: #8fd2ff;
-}
-.more button.on {
-  background: rgba(111, 208, 255, 0.18);
-  border-color: rgba(111, 208, 255, 0.45);
-  color: #bfe9ff;
-}
-.input {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(160, 210, 255, 0.26);
-  color: var(--ink);
-}
-.input svg {
-  color: #8fd2ff;
-}
-.field-error {
-  color: #fca5a5;
-}
-.state-banner {
-  background: rgba(153, 27, 27, 0.2);
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fecaca;
-}
-.retry {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(248, 113, 113, 0.4);
-  color: #fecaca;
-}
-.quick {
-  border-top-color: rgba(160, 210, 255, 0.18);
-}
-.q-dot {
-  background: #8fd2ff;
-}
-
 /* ---------- 移动端品牌头 ---------- */
 .mobile-brand {
   display: none;
@@ -1162,9 +1006,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     min-height: 100dvh;
     justify-content: flex-start;
     padding: 0 16px 28px;
-    background: rgba(4, 21, 46, 0.18);
-    backdrop-filter: blur(16px) saturate(120%);
-    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    background: transparent;
   }
   .mobile-brand {
     display: flex;
