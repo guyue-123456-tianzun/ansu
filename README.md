@@ -277,7 +277,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 - 原创机器人 SVG（`Mascot.vue`）+ 文本问答，走 `/api/qa/stream`（SSE）逐段输出并显示光标；失败自动回退 `/api/qa`
 - 回答带条款引用、可展开原文
 - 首屏三张示例卡（违规判定 / 断电恢复 / 报修流程），顶栏「新对话 / 全屏 / 收起」是文字按钮
-- 全屏模式铺满窗口，Esc 先退出全屏、再按一次收起面板；全屏首屏额外展示能力卡与提问技巧
+- 顶栏「全屏」调用浏览器全屏 API，让**整个系统**进入全屏展示；Esc 退出全屏，再按一次收起面板
 - 桌面默认展开，移动端收起在底栏上方；关闭状态记在 localStorage，不反复打扰
 - 组件：`ansu-web/src/components/AssistantWidget.vue`、`Mascot.vue`
 - 截图：`docs/ui/screenshots-p3/assistant/07-assistant-live-dashboard.png`、`08-assistant-live-mobile.png`
