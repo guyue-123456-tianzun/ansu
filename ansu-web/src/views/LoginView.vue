@@ -42,6 +42,15 @@
           <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66 L520 80 L0 80 Z" fill="url(#gw)" />
           <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#6fd0ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
           <line x1="300" y1="20" x2="300" y2="67" stroke="#6fd0ff" stroke-width="1" stroke-dasharray="3 4" opacity=".4" vector-effect="non-scaling-stroke" />
+          <path class="wave-scan" d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#bfe9ff" stroke-width="2" stroke-dasharray="5 16" fill="none" opacity=".85" vector-effect="non-scaling-stroke" />
+          <circle class="wave-pulse" cx="300" cy="20" r="4" fill="none" stroke="#9adcff" stroke-width="1.5">
+            <animate attributeName="r" values="3;9;3" dur="1.8s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values=".9;0;.9" dur="1.8s" repeatCount="indefinite" />
+          </circle>
+          <circle class="wave-runner" r="3" fill="#d9f4ff">
+            <animateMotion dur="5.5s" repeatCount="indefinite"
+              path="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" />
+          </circle>
           <circle cx="300" cy="20" r="2.6" fill="#9adcff" />
         </svg>
         <div class="glass-cap"><span>负载曲线 · 最近 30 分钟</span><span>虚线为触发阈值</span></div>
@@ -498,6 +507,15 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   height: 80px;
   margin-top: 8px;
 }
+.wave-runner {
+  filter: drop-shadow(0 0 5px #7cdcff);
+}
+.wave-scan {
+  animation: wave-dash 2.6s linear infinite;
+}
+@keyframes wave-dash {
+  to { stroke-dashoffset: -84; }
+}
 .glass-cap {
   display: flex;
   justify-content: space-between;
@@ -944,6 +962,160 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   text-align: center;
 }
 
+/* ---------- 整页深蓝：登录卡深色磨砂嵌入背景 ---------- */
+.form-panel {
+  background: radial-gradient(700px 520px at 48% 42%, rgba(29, 100, 207, 0.22), rgba(4, 21, 46, 0.12) 70%);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+.form-card {
+  --ink: #eaf4ff;
+  --ink-2: #cddff5;
+  --muted: #9db8d8;
+  --faint: #89a6c8;
+  --line: rgba(160, 210, 255, 0.22);
+  --blue-soft: rgba(111, 208, 255, 0.14);
+  background: rgba(8, 30, 58, 0.58);
+  border: 1px solid rgba(160, 215, 255, 0.24);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    0 34px 80px -30px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.env {
+  background: rgba(111, 208, 255, 0.14);
+  color: #bfe9ff;
+}
+.role-cards button,
+.more button,
+.q {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(160, 210, 255, 0.22);
+  color: var(--ink-2);
+}
+.role-cards button:hover,
+.more button:hover,
+.q:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(160, 210, 255, 0.48);
+}
+.role-cards b {
+  color: #eaf4ff;
+}
+.rc-ic {
+  color: #8fd2ff;
+}
+.more button.on {
+  background: rgba(111, 208, 255, 0.18);
+  border-color: rgba(111, 208, 255, 0.45);
+  color: #bfe9ff;
+}
+.input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(160, 210, 255, 0.26);
+  color: var(--ink);
+}
+.input svg {
+  color: #8fd2ff;
+}
+.field-error {
+  color: #fca5a5;
+}
+.state-banner {
+  background: rgba(153, 27, 27, 0.2);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+.retry {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+.quick {
+  border-top-color: rgba(160, 210, 255, 0.18);
+}
+.q-dot {
+  background: #8fd2ff;
+}
+
+/* ---------- 整页深蓝：登录卡深色磨砂嵌入背景 ---------- */
+.form-panel {
+  background: radial-gradient(700px 520px at 48% 42%, rgba(29, 100, 207, 0.22), rgba(4, 21, 46, 0.12) 70%);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+.form-card {
+  --ink: #eaf4ff;
+  --ink-2: #cddff5;
+  --muted: #9db8d8;
+  --faint: #89a6c8;
+  --line: rgba(160, 210, 255, 0.22);
+  --blue-soft: rgba(111, 208, 255, 0.14);
+  background: rgba(8, 30, 58, 0.58);
+  border: 1px solid rgba(160, 215, 255, 0.24);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    0 34px 80px -30px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.env {
+  background: rgba(111, 208, 255, 0.14);
+  color: #bfe9ff;
+}
+.role-cards button,
+.more button,
+.q {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(160, 210, 255, 0.22);
+  color: var(--ink-2);
+}
+.role-cards button:hover,
+.more button:hover,
+.q:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(160, 210, 255, 0.48);
+}
+.role-cards b {
+  color: #eaf4ff;
+}
+.rc-ic {
+  color: #8fd2ff;
+}
+.more button.on {
+  background: rgba(111, 208, 255, 0.18);
+  border-color: rgba(111, 208, 255, 0.45);
+  color: #bfe9ff;
+}
+.input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(160, 210, 255, 0.26);
+  color: var(--ink);
+}
+.input svg {
+  color: #8fd2ff;
+}
+.field-error {
+  color: #fca5a5;
+}
+.state-banner {
+  background: rgba(153, 27, 27, 0.2);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+.retry {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+.quick {
+  border-top-color: rgba(160, 210, 255, 0.18);
+}
+.q-dot {
+  background: #8fd2ff;
+}
+
 /* ---------- 移动端品牌头 ---------- */
 .mobile-brand {
   display: none;
@@ -990,9 +1162,9 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
     min-height: 100dvh;
     justify-content: flex-start;
     padding: 0 16px 28px;
-    background: rgba(245, 250, 255, 0.62);
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    background: rgba(4, 21, 46, 0.18);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
   }
   .mobile-brand {
     display: flex;
@@ -1043,6 +1215,7 @@ async function quick(kind: 'student' | 'manager' | 'admin') {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .wave-runner, .wave-pulse, .wave-scan { display: none; }
   .role-cards button,
   .more button,
   .submit,

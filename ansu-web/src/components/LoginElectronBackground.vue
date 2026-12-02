@@ -26,7 +26,7 @@
       <circle cx="250" cy="180" r="520" fill="url(#ebCyan)" opacity=".55" />
       <circle cx="1540" cy="900" r="460" fill="url(#ebCyan)" opacity=".35" />
 
-      <g class="flows" fill="none" stroke="url(#ebFlow)" stroke-linecap="round">
+      <g class="flows" fill="none" stroke="url(#ebFlow)" stroke-linecap="round" opacity=".9">
         <path class="flow f1" d="M-120 760 C 330 700, 610 520, 980 560 S 1520 420, 2040 300" />
         <path class="flow f2" d="M-120 620 C 300 560, 700 700, 1100 520 S 1700 360, 2040 420" />
         <path class="flow f3" d="M-120 900 C 400 840, 800 760, 1200 820 S 1700 700, 2040 760" />
@@ -36,47 +36,47 @@
       </g>
 
       <g class="electrons" fill="#9fe8ff" filter="url(#ebGlow)">
-        <circle r="3" opacity=".95">
+        <circle r="4" opacity="1">
           <animateMotion dur="14s" repeatCount="indefinite" begin="-2s"
             path="M-120 760 C 330 700, 610 520, 980 560 S 1520 420, 2040 300" />
         </circle>
-        <circle r="2.2" opacity=".75">
+        <circle r="3" opacity=".85">
           <animateMotion dur="18s" repeatCount="indefinite" begin="-9s"
             path="M-120 760 C 330 700, 610 520, 980 560 S 1520 420, 2040 300" />
         </circle>
-        <circle r="2.6" opacity=".9">
+        <circle r="3.6" opacity="1">
           <animateMotion dur="16s" repeatCount="indefinite" begin="-5s"
             path="M-120 620 C 300 560, 700 700, 1100 520 S 1700 360, 2040 420" />
         </circle>
-        <circle r="2" opacity=".65">
+        <circle r="2.8" opacity=".8">
           <animateMotion dur="22s" repeatCount="indefinite" begin="-14s"
             path="M-120 620 C 300 560, 700 700, 1100 520 S 1700 360, 2040 420" />
         </circle>
-        <circle r="3.2" opacity=".9">
+        <circle r="4.2" opacity="1">
           <animateMotion dur="17s" repeatCount="indefinite" begin="-8s"
             path="M-120 900 C 400 840, 800 760, 1200 820 S 1700 700, 2040 760" />
         </circle>
-        <circle r="2" opacity=".6">
+        <circle r="2.8" opacity=".75">
           <animateMotion dur="24s" repeatCount="indefinite" begin="-17s"
             path="M-120 900 C 400 840, 800 760, 1200 820 S 1700 700, 2040 760" />
         </circle>
-        <circle r="2.8" opacity=".85">
+        <circle r="3.8" opacity="1">
           <animateMotion dur="19s" repeatCount="indefinite" begin="-11s"
             path="M-120 320 C 380 390, 720 240, 1100 340 S 1640 220, 2040 280" />
         </circle>
-        <circle r="1.8" opacity=".55">
+        <circle r="2.6" opacity=".7">
           <animateMotion dur="27s" repeatCount="indefinite" begin="-3s"
             path="M-120 320 C 380 390, 720 240, 1100 340 S 1640 220, 2040 280" />
         </circle>
-        <circle r="2.8" opacity=".85">
+        <circle r="3.6" opacity="1">
           <animateMotion dur="15s" repeatCount="indefinite" begin="-4s"
             path="M1080 1080 C 1220 920, 1380 820, 1620 700 S 1880 420, 2040 360" />
         </circle>
-        <circle r="2" opacity=".6">
+        <circle r="2.8" opacity=".75">
           <animateMotion dur="21s" repeatCount="indefinite" begin="-12s"
             path="M1080 1080 C 1220 920, 1380 820, 1620 700 S 1880 420, 2040 360" />
         </circle>
-        <circle r="2.6" opacity=".8">
+        <circle r="3.6" opacity=".95">
           <animateMotion dur="17s" repeatCount="indefinite" begin="-7s"
             path="M1080 -60 C 1240 120, 1440 220, 1660 360 S 1920 620, 2040 700" />
         </circle>
@@ -111,12 +111,12 @@
   display: block;
 }
 .flow {
-  stroke-width: 1.1;
-  stroke-dasharray: 2 18;
-  animation: eb-flow 18s linear infinite;
+  stroke-width: 1.8;
+  stroke-dasharray: 4 15;
+  animation: eb-flow 14s linear infinite;
 }
 .f2 {
-  stroke-width: 1.4;
+  stroke-width: 2;
   animation-duration: 24s;
   animation-direction: reverse;
   opacity: 0.75;
@@ -126,18 +126,18 @@
   opacity: 0.55;
 }
 .f4 {
-  stroke-width: 0.9;
+  stroke-width: 1.4;
   animation-duration: 22s;
   opacity: 0.45;
 }
 .f5 {
-  stroke-width: 1.3;
+  stroke-width: 2;
   animation-duration: 26s;
   animation-direction: reverse;
   opacity: 0.7;
 }
 .f6 {
-  stroke-width: 1.1;
+  stroke-width: 1.6;
   animation-duration: 20s;
   opacity: 0.6;
 }
@@ -145,6 +145,13 @@
   to {
     stroke-dashoffset: -400;
   }
+}
+.electrons {
+  animation: eb-glow 2.4s ease-in-out infinite;
+}
+@keyframes eb-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
 }
 .vignette {
   position: absolute;
@@ -158,7 +165,7 @@
   .flow {
     animation: none;
   }
-  .electrons {
+  .electrons, .nodes {
     display: none;
   }
 }
