@@ -12,26 +12,42 @@ class SafetyEngineTest {
     private final SafetyEngine engine = new SafetyEngine(new ThresholdService());
 
     @Test
-    void twoFourHundredWattAppliancesTripAsSevere() {
-        // 两台 400W 同时接入：总功率 800W，单次阶跃可能只有 400W
-        Decision d = engine.evaluate(800, 0.98, 400, 5, 5, 28.0, LocalTime.NOON);
+    void singleLargeResistiveStepTrips() {
+        // 一台 800W 阻性设备：新增负荷 800W
+        Decision d = engine.evaluate(800, 0.98, 800, 5, 5, 28.0, LocalTime.NOON);
         assertEquals("CUT_NOW", d.action());
         assertEquals("resistive_ge_severe_w", d.ruleRef());
     }
 
     @Test
-    void twoThreeHundredFiftyWattAppliancesWarn() {
-        // 两台 350W：700W，落在警告区，不立即断电
-        Decision d = engine.evaluate(700, 0.98, 100, 5, 5, 28.0, LocalTime.NOON);
-        assertEquals("WARN_LEARN", d.action());
-        assertEquals("resistive_warning_zone", d.ruleRef());
+    void twoFourHundredWattAppliancesTogetherTrip() {
+        // 两台 400W 同时接入：总功率 800W，新增阶跃也是 800W
+        Decision d = engine.evaluate(800, 0.98, 800, 5, 5, 28.0, LocalTime.NOON);
+        assertEquals("CUT_NOW", d.action());
     }
 
     @Test
-    void sequentialSmallStepsStillWarnAtTotalPower() {
-        // 先后接入两台 250W：第二次阶跃只有 250W，但总功率已到 500W
-        Decision d = engine.evaluate(500, 0.98, 250, 5, 5, 28.0, LocalTime.NOON);
+    void accumulatedNormalDevicesDoNotTrip() {
+        // 电脑 + 显示器 + 台灯等正常叠加到 1200W，但没有新增 500W 以上的单个阶跃
+        Decision d = engine.evaluate(1200, 0.98, 120, 5, 5, 28.0, LocalTime.NOON);
+        assertFalse(d.violation());
+        assertEquals("NONE", d.action());
+    }
+
+    @Test
+    void accumulatedLoadBeyondCircuitLimitOnlyNotifies() {
+        // 超过回路总功率策略线，提示过载，但不按违规电器直接分闸
+        Decision d = engine.evaluate(1600, 0.98, 100, 5, 5, 28.0, LocalTime.NOON);
+        assertEquals("overload", d.channel());
+        assertEquals("NOTIFY", d.action());
+    }
+
+    @Test
+    void singleMediumResistiveStepWarns() {
+        // 一台 600W 阻性设备：新增阶跃 600W，警告档
+        Decision d = engine.evaluate(600, 0.98, 600, 5, 5, 28.0, LocalTime.NOON);
         assertEquals("WARN_LEARN", d.action());
+        assertEquals("resistive_warning_zone", d.ruleRef());
     }
 
     @Test

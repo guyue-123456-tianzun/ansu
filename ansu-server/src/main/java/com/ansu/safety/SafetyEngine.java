@@ -30,22 +30,23 @@ public class SafetyEngine {
         int identify = thresholds.intValue("resistive.identify_w", 300);
 
         int severe = thresholds.intValue("resistive.severe_w", 800);
-        boolean sustained = pf >= pfMin && durationS >= durationMin && powerW >= identify;
+        // 违规电器看“新增负荷阶跃”，不是看宿舍总功率：
+        // 多个正常电器可以叠加到 800W 以上，但不能因为总功率高就判违规。
+        boolean sustained = pf >= pfMin && durationS >= durationMin && stepW >= identify;
 
-        // 以总功率为准：多台设备叠加时，单次阶跃可能不足 300W，但总功率已经越线。
-        if (sustained && powerW >= severe) {
+        if (sustained && stepW >= severe) {
             reasons.add("PF ≥ " + pfMin);
             reasons.add("持续时间 ≥ " + durationMin + "s");
-            reasons.add("总功率 ≥ " + severe + "W（严重违规）");
+            reasons.add("新增负荷 ≥ " + severe + "W（严重违规）");
             return new Decision(true, "urgent", "resistive", "CUT_NOW",
                     "resistive_ge_severe_w", reasons,
                     0, severe, powerW, stepW, pf, durationS, thresholds.version());
         }
 
-        if (sustained && powerW >= cutoff) {
+        if (sustained && stepW >= cutoff) {
             reasons.add("PF ≥ " + pfMin);
             reasons.add("持续时间 ≥ " + durationMin + "s");
-            reasons.add("总功率 ≥ " + cutoff + "W（警告区）");
+            reasons.add("新增负荷 ≥ " + cutoff + "W（警告区）");
             return new Decision(true, "warn", "resistive", "WARN_LEARN",
                     "resistive_warning_zone", reasons,
                     0, cutoff, powerW, stepW, pf, durationS, thresholds.version());

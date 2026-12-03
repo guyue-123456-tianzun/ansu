@@ -73,11 +73,18 @@ public class LoadEvaluator {
         int leakage = ((Number) latest.get("leakage_ma")).intValue();
         double temp = ((Number) latest.get("temp_c")).doubleValue();
 
-        // 30 秒窗口最低值当作背景负荷；多台设备叠加时，step 只是参考，不再作为唯一门槛
-        double baseKw = rows.stream()
-                .mapToDouble(r -> ((Number) r.get("p_active_kw")).doubleValue())
-                .min().orElse(0);
-        int stepW = Math.max(0, currentW - (int) Math.round(baseKw * 1000));
+        // 只看最近约 5 秒的增量：正常电器陆续接入不会被累加成一个“大阶跃”；
+        // 两台电器在同一采样周期内同时启动，才会形成叠加阶跃。
+        int baselineW = currentW;
+        LocalDateTime baselineTs = latestTs.minusSeconds(5);
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            LocalDateTime ts = TimeUtil.toLocal(rows.get(i).get("ts"));
+            if (ts != null && !ts.isAfter(baselineTs)) {
+                baselineW = (int) Math.round(((Number) rows.get(i).get("p_active_kw")).doubleValue() * 1000);
+                break;
+            }
+        }
+        int stepW = Math.max(0, currentW - baselineW);
 
         // 从最新往前找连续 ≥300W 的起点，得到持续时间
         int identifyW = 300;
