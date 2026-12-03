@@ -26,29 +26,26 @@ public class SafetyEngine {
                 ? thresholds.intValue("resistive.night_cutoff_w", 400)
                 : thresholds.intValue("resistive.cutoff_w", 500);
         double pfMin = thresholds.doubleValue("resistive.pf_min", 0.95);
-        int stepMin = thresholds.intValue("resistive.step_w", 300);
         double durationMin = thresholds.doubleValue("resistive.duration_s", 3);
         int identify = thresholds.intValue("resistive.identify_w", 300);
 
         int severe = thresholds.intValue("resistive.severe_w", 800);
+        boolean sustained = pf >= pfMin && durationS >= durationMin && powerW >= identify;
 
-        if (pf >= pfMin && stepW >= stepMin && durationS >= durationMin
-                && powerW >= identify && powerW >= severe) {
+        // 以总功率为准：多台设备叠加时，单次阶跃可能不足 300W，但总功率已经越线。
+        if (sustained && powerW >= severe) {
             reasons.add("PF ≥ " + pfMin);
-            reasons.add("阶跃 ≥ " + stepMin + "W");
-            reasons.add("持续 ≥ " + durationMin + "s");
-            reasons.add("功率 ≥ " + severe + "W（严重违规）");
+            reasons.add("持续时间 ≥ " + durationMin + "s");
+            reasons.add("总功率 ≥ " + severe + "W（严重违规）");
             return new Decision(true, "urgent", "resistive", "CUT_NOW",
                     "resistive_ge_severe_w", reasons,
                     0, severe, powerW, stepW, pf, durationS, thresholds.version());
         }
 
-        if (pf >= pfMin && stepW >= stepMin && durationS >= durationMin
-                && powerW >= identify && powerW >= cutoff) {
+        if (sustained && powerW >= cutoff) {
             reasons.add("PF ≥ " + pfMin);
-            reasons.add("阶跃 ≥ " + stepMin + "W");
-            reasons.add("持续 ≥ " + durationMin + "s");
-            reasons.add("功率 ≥ " + cutoff + "W（警告区）");
+            reasons.add("持续时间 ≥ " + durationMin + "s");
+            reasons.add("总功率 ≥ " + cutoff + "W（警告区）");
             return new Decision(true, "warn", "resistive", "WARN_LEARN",
                     "resistive_warning_zone", reasons,
                     0, cutoff, powerW, stepW, pf, durationS, thresholds.version());
