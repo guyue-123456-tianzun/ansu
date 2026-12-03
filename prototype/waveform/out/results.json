@@ -1,4 +1,60 @@
 {
+  "socket_demo": [
+    {
+      "name": "插座 A：电脑",
+      "features": {
+        "vrms": 230.0,
+        "irms": 2.582,
+        "p_w": 576.6,
+        "pf": 0.971,
+        "thd": 0.1238,
+        "h3": 0.0,
+        "h5": 0.0,
+        "h7": 0.0,
+        "crest": 1.329,
+        "step_w": 503.7,
+        "inrush": 2.02
+      },
+      "signature": "pc_pfc",
+      "decision": "正常（电脑）"
+    },
+    {
+      "name": "插座 B：热得快",
+      "features": {
+        "vrms": 230.0,
+        "irms": 3.482,
+        "p_w": 800.8,
+        "pf": 0.9999,
+        "thd": 0.0134,
+        "h3": 0.0,
+        "h5": 0.0,
+        "h7": 0.0,
+        "crest": 1.404,
+        "step_w": 800.8,
+        "inrush": 1.0
+      },
+      "signature": "resistive",
+      "decision": "严重档"
+    },
+    {
+      "name": "宿舍总表：叠加",
+      "features": {
+        "vrms": 230.0,
+        "irms": 6.022,
+        "p_w": 1377.4,
+        "pf": 0.9944,
+        "thd": 0.0581,
+        "h3": 0.0,
+        "h5": 0.0,
+        "h7": 0.0,
+        "crest": 1.366,
+        "step_w": 1304.5,
+        "inrush": 1.44
+      },
+      "signature": "mixed",
+      "decision": "混合/待复核"
+    }
+  ],
   "normal_multi": {
     "title": "正常多设备：电脑 + 显示器 + 台灯 + 第二台电脑",
     "expect": "不应误判违规；总功率约 1.1kW",

@@ -49,7 +49,19 @@
   <div class="card"><img src="out/03_scenario_power.png" alt="场景功率"></div>
   <div class="card" style="margin-top:16px"><img src="out/05_decision_table.png" alt="决策对比"></div>
 
-  <h2>3. 关键结果</h2>
+  <h2>3. 插座级 vs 单总表</h2>
+  <p>同一时刻，插座 A 接电脑 500W，插座 B 接热得快 800W：</p>
+  <table>
+    <thead><tr><th>观察点</th><th>阶跃</th><th>PF</th><th>THD</th><th>签名</th><th>判定</th></tr></thead>
+    <tbody>
+      <tr><td>插座 A · 电脑</td><td>504W</td><td>0.971</td><td>12.4%</td><td>pc_pfc</td><td class="ok">正常（电脑）</td></tr>
+      <tr><td>插座 B · 热得快</td><td>801W</td><td>0.9999</td><td>1.3%</td><td>resistive</td><td class="bad">严重档</td></tr>
+      <tr><td>宿舍总表 · 叠加</td><td>1305W</td><td>0.994</td><td>5.8%</td><td>mixed</td><td class="warn">混合/待复核</td></tr>
+    </tbody>
+  </table>
+  <div class="card" style="margin-top:14px"><img src="out/07_socket_vs_dorm.png" alt="插座级对比"></div>
+
+  <h2>4. 关键结果</h2>
   <table>
     <thead><tr><th>场景</th><th>只看阶跃</th><th>波形签名</th><th>说明</th></tr></thead>
     <tbody>
@@ -62,7 +74,7 @@
     </tbody>
   </table>
 
-  <h2>4. 获奖项目与开源方案（调研）</h2>
+  <h2>5. 获奖项目与开源方案（调研）</h2>
   <div class="two">
     <div>
       <h3 style="margin-top:0">获奖项目共同点</h3>
@@ -86,14 +98,14 @@
     </div>
   </div>
 
-  <h2>5. 推荐落地路线</h2>
+  <h2>6. 推荐落地路线</h2>
   <ul>
     <li><b>首选：插座/工位级计量</b>。每个床位或插排独立计量，直接消掉多设备混合的歧义；硬件可用 ESP32 + 计量 IC + MQTT。</li>
     <li><b>次选：单宿舍总表 + 事件波形</b>。只上传事件前后 2 秒波形和 PF/THD/涌流特征，单台违规可识别，混合负载标“待复核”。</li>
     <li><b>不建议：纯总功率阈值</b>。它只能做回路过载保护，不能做违规电器识别。</li>
   </ul>
 
-  <h2>6. 复现</h2>
+  <h2>7. 复现</h2>
   <pre style="background:#0f1e33;color:#dbeafe;padding:14px;border-radius:8px;overflow:auto"><code>cd prototype/waveform
 ../../ansu-ai/.venv/Scripts/python.exe prototype.py</code></pre>
   <p style="color:var(--muted)">数据：<code>data/baseline314.tsv</code>（现有 load_record 导出）。输出：<code>out/*.png</code>、<code>results.json</code>。</p>

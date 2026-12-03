@@ -284,6 +284,66 @@ def evaluate_scenario(name: str, spec: dict, seed: int = 7) -> dict:
             "events": events, "waveform": (t, v, i)}
 
 
+def evaluate_socket_demo():
+    """同一时刻：插座 A 接电脑，插座 B 接热得快；对比单总表与插座级。"""
+    t = np.arange(0, DURATION, 1 / FS)
+    rng = np.random.default_rng(21)
+    v = math.sqrt(2) * V_RMS * np.sin(2 * math.pi * F0 * t)
+    base = base_current(t)
+    i_pc = base + device_current(t, DEVICES["pc"], 8.0)
+    i_heater = device_current(t, DEVICES["heater"], 8.0)
+    i_total = i_pc + i_heater
+
+    def decision(f, step):
+        label = classify(f)
+        if label == "resistive" and step >= 500:
+            return label, "严重档" if step >= 800 else "警告档"
+        if label == "motor":
+            return label, "过载提示"
+        if label == "mixed":
+            return label, "混合/待复核"
+        if label == "pc_pfc":
+            return label, "正常（电脑）"
+        if label == "smps":
+            return label, "正常（小功率电源）"
+        return label, "待复核"
+
+    rows = []
+    for name, current in [("插座 A：电脑", i_pc), ("插座 B：热得快", i_heater),
+                          ("宿舍总表：叠加", i_total)]:
+        f = event_features(t, v, current, 8.0)
+        label, action = decision(f, f["step_w"])
+        rows.append({"name": name, "features": f, "signature": label, "decision": action})
+
+    fig, axes = plt.subplots(2, 1, figsize=(13, 6.2), sharex=True,
+                             gridspec_kw={"height_ratios": [1.25, 1]})
+    step = int(FS * 0.1)
+    for ax, name, current, color in [
+            (axes[0], "插座 A", i_pc, "#2f6fed"),
+            (axes[0], "插座 B", i_heater, "#d94841"),
+            (axes[1], "宿舍总表", i_total, "#7a5b12")]:
+        p = []
+        ts = []
+        for a in range(0, len(t) - step, step):
+            b = a + step
+            p.append(float(np.mean(v[a:b] * current[a:b])))
+            ts.append((t[a] + t[b]) / 2)
+        ax.plot(ts, p, color=color, lw=1.4, label=name)
+    axes[0].axvline(8.0, color="#555", ls="--", lw=1)
+    axes[0].set_title("插座级：A 电脑 500W、B 热得快 800W，各自事件签名清晰")
+    axes[1].axvline(8.0, color="#555", ls="--", lw=1)
+    axes[1].set_title("宿舍总表：同一时刻叠加成 1.3kW 混合事件，无法直接拆成两台")
+    for ax in axes:
+        ax.set_ylabel("功率 W")
+        ax.grid(alpha=0.2)
+        ax.legend(fontsize=8, loc="upper left")
+    axes[1].set_xlabel("时间（s）")
+    fig.tight_layout()
+    fig.savefig(OUT / "07_socket_vs_dorm.png", dpi=160)
+    plt.close(fig)
+    return rows
+
+
 def plot_device_signatures():
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
     keys = ["heater", "kettle", "pc", "monitor", "lamp", "dryer"]
@@ -431,7 +491,8 @@ def main():
     plot_feature_scatter(results)
     plot_decision_table(results)
 
-    payload = {}
+    socket_rows = evaluate_socket_demo()
+    payload = {"socket_demo": socket_rows}
     for name, r in results.items():
         payload[name] = {
             "title": r["title"],
