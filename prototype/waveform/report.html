@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安宿 · 负荷波形特征原型</title>
+<style>
+  :root { --ink:#10233f; --muted:#5d718a; --line:#dbe6f4; --blue:#1d4ed8; --red:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f3f7fc; color:var(--ink); font:14px/1.65 "Microsoft YaHei","PingFang SC",sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:36px 28px 60px; }
+  h1 { margin:0 0 6px; font-size:26px; letter-spacing:-.5px; }
+  h2 { margin:34px 0 12px; font-size:19px; border-left:4px solid var(--blue); padding-left:10px; }
+  p { color:#33475f; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .note { background:#fff8e6; border:1px solid #f0d9a8; padding:12px 14px; border-radius:8px; color:#7a5b12; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:0 8px 24px -18px rgba(16,35,63,.35); }
+  .card img { width:100%; display:block; border-radius:6px; }
+  .card h3 { font-size:13px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:12.5px; }
+  th,td { border:1px solid var(--line); padding:8px 9px; text-align:left; vertical-align:top; }
+  th { background:#eef5ff; color:#1b3b66; }
+  .ok { color:#1f7a4d; font-weight:600; }
+  .warn { color:#a86a00; font-weight:600; }
+  .bad { color:var(--red); font-weight:600; }
+  code { background:#eef3fa; padding:1px 5px; border-radius:4px; font-family:Consolas,monospace; }
+  ul { padding-left:20px; }
+  a { color:var(--blue); }
+  .two { display:grid; grid-template-columns:1.05fr .95fr; gap:20px; align-items:start; }
+  @media (max-width:800px) { .grid,.two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>负荷波形特征原型：把“总功率”换成“事件签名”</h1>
+  <p class="sub">基线来自现有 <code>load_record</code> 合成数据；10kHz 波形为物理模型合成，用于验证 PF / THD / 涌流 / V-I 轨迹的判别流程。</p>
+
+  <p class="note"><b>先说结论：</b>正常宿舍多台电器累计到 1.1kW 不应被判违规；单台热得快/电水壶可以靠阻性签名识别；同时接入电脑 + 热得快，单总表仍然存在歧义，必须“待复核”或上插座级计量。获奖项目也都是把电流指纹做到插座/终端侧，而不是盯宿舍总功率。</p>
+
+  <h2>1. 特征对比</h2>
+  <div class="grid">
+    <div class="card"><h3>PF 与 THD：阻性负载在左上角</h3><img src="out/01_pf_thd_signatures.png" alt="PF THD 签名"></div>
+    <div class="card"><h3>V-I 轨迹：阻性接近直线，开关电源/电机形成回环</h3><img src="out/06_vi_trajectory.png" alt="V-I 轨迹"></div>
+    <div class="card"><h3>电流波形：热得快平滑，PC/吹风机有明显畸变与涌流</h3><img src="out/02_current_waveforms.png" alt="电流波形"></div>
+    <div class="card"><h3>事件特征散点</h3><img src="out/04_feature_scatter.png" alt="特征散点"></div>
+  </div>
+
+  <h2>2. 场景功率与判定</h2>
+  <div class="card"><img src="out/03_scenario_power.png" alt="场景功率"></div>
+  <div class="card" style="margin-top:16px"><img src="out/05_decision_table.png" alt="决策对比"></div>
+
+  <h2>3. 关键结果</h2>
+  <table>
+    <thead><tr><th>场景</th><th>只看阶跃</th><th>波形签名</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>正常多设备 1.1kW</td><td class="warn">电脑 500W 误报警告</td><td class="ok">正常</td><td>没有单个 ≥500W 的违规签名，不能因总功率高就判</td></tr>
+      <tr><td>热得快 800W</td><td class="bad">严重档</td><td class="bad">严重档</td><td>PF≈1、THD≈1%、无涌流</td></tr>
+      <tr><td>电水壶 1500W</td><td class="bad">严重档</td><td class="bad">严重档</td><td>阻性签名稳定</td></tr>
+      <tr><td>吹风机 1800W</td><td class="bad">严重档</td><td class="warn">过载提示</td><td>电机签名，不按“阻性违规”直接分闸</td></tr>
+      <tr><td>先后两台 400W 热得快</td><td class="warn">单次都漏报</td><td class="bad">严重档（同签名累计）</td><td>同签名事件在 10s 内累计到 800W</td></tr>
+      <tr><td>电脑 500W + 热得快 800W 同时</td><td class="bad">严重档</td><td class="warn">混合/待复核</td><td>单总表无法可靠拆分，推荐插座级计量</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. 获奖项目与开源方案（调研）</h2>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">获奖项目共同点</h3>
+      <ul>
+        <li><b>东南大学校友赛一等奖 · 电流指纹</b>：芯片进插座，电流频谱 + 深度学习，公开报道 99.4%。</li>
+        <li><b>2024 贵州省科技进步一等奖 · 电力指纹</b>：1 秒识别，重点解决混合电流分离、相似电热设备、边缘算力。</li>
+        <li><b>i 创杯特等奖 · NILM 消防预警</b>：终端计算，服务 500+ 单位。</li>
+        <li><b>移远校园挑战赛 · 宿舍用电终端</b>：PZEM-004T + 继电器 + MQTT，工程完整，但只有标量，没有波形指纹。</li>
+      </ul>
+      <p>共同点：<b>插座/终端侧电流指纹</b>，不是单宿舍总功率阈值。</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">开源能不能直接用</h3>
+      <ul>
+        <li><b>NILMTK</b>（Apache-2.0）：低频负荷分解/指标/数据集；不做高频谐波，不能直接解决本问题。</li>
+        <li><b>PLAID 2018</b>（数据 CC BY 4.0，30kHz 电压/电流）：可训练 V-I 轨迹分类器；配套代码有 GPLv2，直接并入需开源。</li>
+        <li><b>xai-nilm</b>（MIT）：高频事件检测 + 傅里叶特征 + XGBoost；代码标注“接收后上传最终版”，目前不完整，适合参考。</li>
+        <li><b>ESPHome + PZEM-004T</b>：只有 RMS/PF/功率，不能做谐波/波形；需要 ADE9000/ATM90E32 或自建 ADC。</li>
+      </ul>
+      <p><b>没有一个可以直接 drop-in 的方案。</b>能直接复用的是 PLAID 数据集、NILMTK 评估框架、xai-nilm 的特征设计。</p>
+    </div>
+  </div>
+
+  <h2>5. 推荐落地路线</h2>
+  <ul>
+    <li><b>首选：插座/工位级计量</b>。每个床位或插排独立计量，直接消掉多设备混合的歧义；硬件可用 ESP32 + 计量 IC + MQTT。</li>
+    <li><b>次选：单宿舍总表 + 事件波形</b>。只上传事件前后 2 秒波形和 PF/THD/涌流特征，单台违规可识别，混合负载标“待复核”。</li>
+    <li><b>不建议：纯总功率阈值</b>。它只能做回路过载保护，不能做违规电器识别。</li>
+  </ul>
+
+  <h2>6. 复现</h2>
+  <pre style="background:#0f1e33;color:#dbeafe;padding:14px;border-radius:8px;overflow:auto"><code>cd prototype/waveform
+../../ansu-ai/.venv/Scripts/python.exe prototype.py</code></pre>
+  <p style="color:var(--muted)">数据：<code>data/baseline314.tsv</code>（现有 load_record 导出）。输出：<code>out/*.png</code>、<code>results.json</code>。</p>
+</main>
+</body>
+</html>

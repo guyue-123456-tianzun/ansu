@@ -1,0 +1,238 @@
+{
+  "normal_multi": {
+    "title": "正常多设备：电脑 + 显示器 + 台灯 + 第二台电脑",
+    "expect": "不应误判违规；总功率约 1.1kW",
+    "events": [
+      {
+        "start_s": 4.0,
+        "device": "显示器 120W",
+        "features": {
+          "vrms": 229.99,
+          "irms": 1.267,
+          "p_w": 220.0,
+          "pf": 0.7549,
+          "thd": 0.4728,
+          "h3": 0.0007,
+          "h5": 0.0002,
+          "h7": 0.0004,
+          "crest": 1.369,
+          "step_w": 150.1,
+          "inrush": 2.15
+        },
+        "signature": "smps",
+        "baseline_rule": "不判违规",
+        "signature_rule": "正常（小功率电源）"
+      },
+      {
+        "start_s": 8.0,
+        "device": "台式机 500W（PFC）",
+        "features": {
+          "vrms": 230.01,
+          "irms": 3.36,
+          "p_w": 720.6,
+          "pf": 0.9325,
+          "thd": 0.1591,
+          "h3": 0.0001,
+          "h5": 0.0002,
+          "h7": 0.0003,
+          "crest": 1.295,
+          "step_w": 503.9,
+          "inrush": 1.77
+        },
+        "signature": "pc_pfc",
+        "baseline_rule": "警告档",
+        "signature_rule": "正常（电脑）"
+      },
+      {
+        "start_s": 13.0,
+        "device": "台灯 20W",
+        "features": {
+          "vrms": 229.99,
+          "irms": 3.393,
+          "p_w": 726.7,
+          "pf": 0.9311,
+          "thd": 0.1622,
+          "h3": 0.0001,
+          "h5": 0.0002,
+          "h7": 0.0001,
+          "crest": 1.289,
+          "step_w": 13.5,
+          "inrush": 1.02
+        },
+        "signature": "pc_pfc",
+        "baseline_rule": "不判违规",
+        "signature_rule": "正常（电脑）"
+      },
+      {
+        "start_s": 18.0,
+        "device": "第二台电脑 450W（PFC）",
+        "features": {
+          "vrms": 230.01,
+          "irms": 5.377,
+          "p_w": 1175.1,
+          "pf": 0.95,
+          "thd": 0.1303,
+          "h3": 0.0001,
+          "h5": 0.0001,
+          "h7": 0.0001,
+          "crest": 1.303,
+          "step_w": 453.5,
+          "inrush": 1.44
+        },
+        "signature": "pc_pfc",
+        "baseline_rule": "不判违规",
+        "signature_rule": "正常（电脑）"
+      }
+    ]
+  },
+  "heater": {
+    "title": "违规电器：热得快 800W",
+    "expect": "阻性签名，严重档",
+    "events": [
+      {
+        "start_s": 8.0,
+        "device": "热得快 800W",
+        "features": {
+          "vrms": 230.01,
+          "irms": 3.82,
+          "p_w": 878.5,
+          "pf": 0.9998,
+          "thd": 0.0121,
+          "h3": 0.0001,
+          "h5": 0.0001,
+          "h7": 0.0002,
+          "crest": 1.413,
+          "step_w": 805.6,
+          "inrush": 1.0
+        },
+        "signature": "resistive",
+        "baseline_rule": "严重档",
+        "signature_rule": "严重档"
+      }
+    ]
+  },
+  "kettle": {
+    "title": "违规电器：电水壶 1500W",
+    "expect": "阻性签名，严重档",
+    "events": [
+      {
+        "start_s": 8.0,
+        "device": "电水壶 1500W",
+        "features": {
+          "vrms": 230.01,
+          "irms": 6.868,
+          "p_w": 1579.3,
+          "pf": 0.9997,
+          "thd": 0.0211,
+          "h3": 0.0001,
+          "h5": 0.0001,
+          "h7": 0.0002,
+          "crest": 1.407,
+          "step_w": 1506.5,
+          "inrush": 1.0
+        },
+        "signature": "resistive",
+        "baseline_rule": "严重档",
+        "signature_rule": "严重档"
+      }
+    ]
+  },
+  "dryer": {
+    "title": "大功率电机：吹风机 1800W",
+    "expect": "电机签名，回路过载提示，不按阻性违规",
+    "events": [
+      {
+        "start_s": 8.0,
+        "device": "吹风机 1800W",
+        "features": {
+          "vrms": 230.01,
+          "irms": 10.09,
+          "p_w": 1885.4,
+          "pf": 0.8124,
+          "thd": 0.1904,
+          "h3": 0.0001,
+          "h5": 0.0001,
+          "h7": 0.0002,
+          "crest": 1.296,
+          "step_w": 1812.6,
+          "inrush": 3.7
+        },
+        "signature": "motor",
+        "baseline_rule": "严重档",
+        "signature_rule": "过载提示"
+      }
+    ]
+  },
+  "two_heaters": {
+    "title": "先后两台 400W 热得快",
+    "expect": "单次阶跃 400W 不够，但同签名累计 800W 应升级",
+    "events": [
+      {
+        "start_s": 6.0,
+        "device": "热得快 400W",
+        "features": {
+          "vrms": 229.99,
+          "irms": 1.998,
+          "p_w": 459.2,
+          "pf": 0.9996,
+          "thd": 0.0118,
+          "h3": 0.0004,
+          "h5": 0.0002,
+          "h7": 0.0001,
+          "crest": 1.42,
+          "step_w": 394.5,
+          "inrush": 1.01
+        },
+        "signature": "resistive",
+        "baseline_rule": "不判违规",
+        "signature_rule": "严重档（同签名累计）"
+      },
+      {
+        "start_s": 11.0,
+        "device": "热得快 400W",
+        "features": {
+          "vrms": 230.01,
+          "irms": 3.777,
+          "p_w": 868.6,
+          "pf": 0.9998,
+          "thd": 0.0124,
+          "h3": 0.0002,
+          "h5": 0.0002,
+          "h7": 0.0002,
+          "crest": 1.416,
+          "step_w": 407.6,
+          "inrush": 0.99
+        },
+        "signature": "resistive",
+        "baseline_rule": "不判违规",
+        "signature_rule": "严重档（同签名累计）"
+      }
+    ]
+  },
+  "mixed": {
+    "title": "电脑 500W + 热得快 800W 同时接入",
+    "expect": "混合签名，单总表存在歧义，推荐插座级计量",
+    "events": [
+      {
+        "start_s": 8.0,
+        "device": "台式机 500W（PFC） + 热得快 800W",
+        "features": {
+          "vrms": 230.01,
+          "irms": 6.023,
+          "p_w": 1377.6,
+          "pf": 0.9944,
+          "thd": 0.0579,
+          "h3": 0.0001,
+          "h5": 0.0001,
+          "h7": 0.0002,
+          "crest": 1.376,
+          "step_w": 1304.8,
+          "inrush": 1.44
+        },
+        "signature": "mixed",
+        "baseline_rule": "严重档",
+        "signature_rule": "混合/待复核"
+      }
+    ]
+  }
+}
