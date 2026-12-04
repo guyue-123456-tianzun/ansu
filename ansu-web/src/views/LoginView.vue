@@ -20,32 +20,6 @@
         <p>实时感知、分级处置，把一次隐患处置变成可复盘的闭环。</p>
       </div>
 
-      <div class="glass">
-        <div class="glass-head">
-          <span class="live"><i class="pulse cyan" />实时监测中</span>
-          <span class="glass-tag">1 号楼 · 20 间宿舍</span>
-        </div>
-        <div class="glass-metrics">
-          <div><b class="num">20</b><span>间宿舍</span></div>
-          <div><b class="num">3<i>档</i></b><span>分级处置</span></div>
-          <div><b class="num">100<i>%</i></b><span>处置闭环</span></div>
-        </div>
-        <svg class="glass-wave" viewBox="0 0 520 80" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6fd0ff" stop-opacity=".32" />
-              <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          <line x1="0" y1="34" x2="520" y2="34" stroke="#8fbde7" stroke-width="1" stroke-dasharray="4 5" opacity=".42" vector-effect="non-scaling-stroke" />
-          <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66 L520 80 L0 80 Z" fill="url(#gw)" />
-          <path d="M0 67 L42 66 L74 67 L104 64 L136 66 L172 65 L206 67 L240 66 L268 67 L292 65 L300 20 L308 67 L338 66 L372 67 L406 66 L442 67 L478 65 L520 66" stroke="#6fd0ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-          <line x1="300" y1="20" x2="300" y2="67" stroke="#6fd0ff" stroke-width="1" stroke-dasharray="3 4" opacity=".4" vector-effect="non-scaling-stroke" />
-          <circle cx="300" cy="20" r="2.6" fill="#9adcff" />
-        </svg>
-        <div class="glass-cap"><span>负载曲线 · 最近 30 分钟</span><span>虚线为触发阈值</span></div>
-      </div>
-
       <div class="brand-foot">江西水利电力大学 · 学生社区 · 安宿 v1.0</div>
     </section>
 
@@ -132,7 +106,6 @@
         <p class="note">请使用学校分配的身份进入；如无法登录，请联系宿管或管理员。</p>
       </div>
 
-      <div class="foot">安宿 v1.0 · 学生社区用电安全平台</div>
     </section>
   </div>
 </template>
@@ -271,7 +244,7 @@ async function submit() {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 46px 72px 28px 64px;
+  padding: 52px 72px 30px 72px;
   color: #eaf4ff;
   background: linear-gradient(90deg, rgba(3, 15, 32, 0.30) 0%, rgba(3, 15, 32, 0.12) 55%, rgba(3, 15, 32, 0) 100%);
   border-right: none;
@@ -301,9 +274,9 @@ async function submit() {
   gap: 12px;
 }
 .logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.1);
@@ -315,7 +288,7 @@ async function submit() {
   height: 22px;
 }
 .name {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 600;
   letter-spacing: 2px;
   color: #f4faff;
@@ -323,8 +296,8 @@ async function submit() {
 .hero {
   position: relative;
   z-index: 1;
-  margin-top: 88px;
-  max-width: 512px;
+  margin-top: clamp(96px, 13vh, 150px);
+  max-width: 580px;
 }
 .eyebrow {
   display: inline-flex;
@@ -347,7 +320,7 @@ async function submit() {
 }
 .hero h1 {
   margin: 18px 0 0;
-  font-size: clamp(36px, 3.4vw, 48px);
+  font-size: clamp(44px, 4.1vw, 60px);
   line-height: 1.18;
   font-weight: 600;
   letter-spacing: -1.5px;
@@ -358,86 +331,11 @@ async function submit() {
   color: var(--cyan);
 }
 .hero p {
-  margin: 18px 0 0;
-  max-width: 400px;
-  font-size: 13.5px;
+  margin: 22px 0 0;
+  max-width: 470px;
+  font-size: 15px;
   line-height: 1.95;
   color: rgba(214, 234, 255, 0.78);
-}
-
-/* 监测条 */
-.glass {
-  position: relative;
-  z-index: 1;
-  margin-top: 34px;
-  max-width: 512px;
-  padding: 16px 0 12px;
-  border-top: 1px solid rgba(160, 210, 255, 0.22);
-  border-bottom: 1px solid rgba(160, 210, 255, 0.16);
-}
-.glass-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #9ddcff;
-}
-.glass-tag {
-  font-size: 10px;
-  color: rgba(200, 226, 255, 0.72);
-}
-.glass-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 12px;
-}
-.glass-metrics div {
-  padding-left: 18px;
-  border-left: 1px solid rgba(160, 210, 255, 0.16);
-}
-.glass-metrics div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.glass-metrics b {
-  display: block;
-  font-family: 'Cascadia Mono', Consolas, ui-monospace, monospace;
-  font-size: 27px;
-  font-weight: 500;
-  letter-spacing: -0.8px;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-.glass-metrics b i {
-  font-style: normal;
-  font-size: 10px;
-  margin-left: 3px;
-  color: rgba(200, 226, 255, 0.62);
-}
-.glass-metrics span {
-  display: block;
-  margin-top: 3px;
-  font-size: 10px;
-  color: rgba(200, 226, 255, 0.68);
-}
-.glass-wave {
-  display: block;
-  width: 100%;
-  height: 80px;
-  margin-top: 8px;
-}
-.glass-cap {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 3px;
-  font-size: 9.5px;
-  color: rgba(190, 220, 255, 0.72);
 }
 
 .brand-foot {
@@ -445,7 +343,7 @@ async function submit() {
   z-index: 1;
   margin-top: auto;
   padding-top: 20px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.3px;
   color: rgba(196, 222, 255, 0.72);
 }
@@ -464,17 +362,18 @@ async function submit() {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 434px;
+  max-width: 452px;
   margin: 0 auto;
-  padding: 30px 32px 26px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
+  padding: 34px 34px 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   box-shadow:
-    0 34px 70px -34px rgba(4, 20, 44, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    0 42px 80px -38px rgba(4, 20, 44, 0.55),
+    0 8px 24px -18px rgba(23, 105, 255, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 .step-row {
   display: flex;
@@ -505,20 +404,20 @@ async function submit() {
 }
 .form-card h2 {
   margin: 14px 0 0;
-  font-size: 28px;
-  line-height: 1.25;
+  font-size: 31px;
+  line-height: 1.22;
   letter-spacing: -0.9px;
   font-weight: 600;
   color: #12315a;
 }
 .sub {
-  margin: 7px 0 0;
-  font-size: 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
   line-height: 1.65;
   color: #5b7390;
 }
 .field {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .field-label {
   display: flex;
@@ -527,7 +426,7 @@ async function submit() {
   margin-bottom: 9px;
 }
 .field-label label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2px;
   color: #2c4a72;
@@ -548,8 +447,9 @@ async function submit() {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 12px 12px 11px;
-  border-radius: 11px;
+  min-height: 92px;
+  padding: 14px 14px 13px;
+  border-radius: 12px;
   border: 1px solid #e2eaf7;
   background: #fbfdff;
   text-align: left;
@@ -597,8 +497,8 @@ async function submit() {
   color: #d9ecff;
 }
 .role-cards b {
-  margin-top: 9px;
-  font-size: 12.5px;
+  margin-top: 10px;
+  font-size: 14px;
   font-weight: 600;
   color: #16304f;
 }
@@ -607,8 +507,8 @@ async function submit() {
 }
 .role-cards button > span:last-child {
   margin-top: 2px;
-  font-size: 9.5px;
-  line-height: 1.4;
+  font-size: 10.5px;
+  line-height: 1.45;
   color: var(--muted);
 }
 .role-cards button.on > span:last-child {
@@ -802,14 +702,14 @@ async function submit() {
   cursor: progress;
 }
 .submit {
-  margin-top: 22px;
+  margin-top: 24px;
   width: 100%;
-  height: 48px;
+  height: 50px;
   border: 0;
   border-radius: 10px;
   background: var(--blue);
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.5px;
   cursor: pointer;
@@ -847,9 +747,9 @@ async function submit() {
   to { transform: rotate(360deg); }
 }
 .note {
-  margin: 14px 0 0;
-  font-size: 10px;
-  line-height: 1.75;
+  margin: 15px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
   color: #6b829d;
 }
 .note b {
