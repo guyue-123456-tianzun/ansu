@@ -20,7 +20,6 @@
         <p>实时感知、分级处置，把一次隐患处置变成可复盘的闭环。</p>
       </div>
 
-      <div class="brand-foot">江西水利电力大学 · 学生社区 · 安宿 v1.0</div>
     </section>
 
     <section class="form-panel">
@@ -338,15 +337,6 @@ async function submit() {
   color: rgba(214, 234, 255, 0.78);
 }
 
-.brand-foot {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  padding-top: 20px;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  color: rgba(196, 222, 255, 0.72);
-}
 
 /* ---------- 右侧：白色表单区 ---------- */
 .form-panel {

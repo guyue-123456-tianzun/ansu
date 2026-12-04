@@ -26,6 +26,52 @@
           <stop offset="55%" stop-color="#6fd0ff" stop-opacity=".06" />
           <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
         </radialGradient>
+        <radialGradient id="ebAuroraA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4f7dff" stop-opacity=".26" />
+          <stop offset="60%" stop-color="#3157d6" stop-opacity=".08" />
+          <stop offset="100%" stop-color="#3157d6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="ebAuroraB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#19c6b3" stop-opacity=".16" />
+          <stop offset="65%" stop-color="#1496a0" stop-opacity=".04" />
+          <stop offset="100%" stop-color="#1496a0" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="ebRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="35%" stop-color="#7fb8ff" stop-opacity=".22" />
+          <stop offset="70%" stop-color="#b9a7ff" stop-opacity=".16" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="ebWave" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="20%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="50%" stop-color="#c4b5ff" stop-opacity=".9" />
+          <stop offset="80%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="ebAuroraA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4f7dff" stop-opacity=".26" />
+          <stop offset="60%" stop-color="#3157d6" stop-opacity=".08" />
+          <stop offset="100%" stop-color="#3157d6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="ebAuroraB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#19c6b3" stop-opacity=".16" />
+          <stop offset="65%" stop-color="#1496a0" stop-opacity=".04" />
+          <stop offset="100%" stop-color="#1496a0" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="ebRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="35%" stop-color="#7fb8ff" stop-opacity=".22" />
+          <stop offset="70%" stop-color="#b9a7ff" stop-opacity=".16" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="ebWave" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="20%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="50%" stop-color="#c4b5ff" stop-opacity=".9" />
+          <stop offset="80%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
         <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
           <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
         </pattern>
@@ -39,6 +85,52 @@
           <stop offset="55%" stop-color="#6fd0ff" stop-opacity=".06" />
           <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
         </radialGradient>
+        <radialGradient id="ebAuroraA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4f7dff" stop-opacity=".26" />
+          <stop offset="60%" stop-color="#3157d6" stop-opacity=".08" />
+          <stop offset="100%" stop-color="#3157d6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="ebAuroraB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#19c6b3" stop-opacity=".16" />
+          <stop offset="65%" stop-color="#1496a0" stop-opacity=".04" />
+          <stop offset="100%" stop-color="#1496a0" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="ebRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="35%" stop-color="#7fb8ff" stop-opacity=".22" />
+          <stop offset="70%" stop-color="#b9a7ff" stop-opacity=".16" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="ebWave" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="20%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="50%" stop-color="#c4b5ff" stop-opacity=".9" />
+          <stop offset="80%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="ebAuroraA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4f7dff" stop-opacity=".26" />
+          <stop offset="60%" stop-color="#3157d6" stop-opacity=".08" />
+          <stop offset="100%" stop-color="#3157d6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="ebAuroraB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#19c6b3" stop-opacity=".16" />
+          <stop offset="65%" stop-color="#1496a0" stop-opacity=".04" />
+          <stop offset="100%" stop-color="#1496a0" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="ebRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="35%" stop-color="#7fb8ff" stop-opacity=".22" />
+          <stop offset="70%" stop-color="#b9a7ff" stop-opacity=".16" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="ebWave" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="20%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="50%" stop-color="#c4b5ff" stop-opacity=".9" />
+          <stop offset="80%" stop-color="#6fd0ff" stop-opacity=".7" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
         <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
           <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
         </pattern>
@@ -52,8 +144,12 @@
       <circle cx="250" cy="180" r="520" fill="url(#ebCyan)" opacity=".55" />
       <circle cx="1540" cy="900" r="460" fill="url(#ebCyan)" opacity=".35" />
       <circle cx="440" cy="620" r="430" fill="url(#ebHalo)" />
+      <ellipse cx="1560" cy="150" rx="640" ry="430" fill="url(#ebAuroraA)" />
+      <ellipse cx="260" cy="960" rx="600" ry="360" fill="url(#ebAuroraB)" />
       <rect width="1920" height="1080" fill="url(#ebDots)" opacity=".34" />
-      <path d="M-80 980 L760 120 L1030 120 L140 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+      <path d="M-120 1040 L720 60 L900 60 L60 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+      <path d="M420 1080 L1240 40 L1280 40 L500 1080 Z" fill="url(#ebBeam)" opacity=".32" />
+      <path d="M980 1080 L1760 120 L1810 120 L1060 1080 Z" fill="url(#ebBeam)" opacity=".24" />
 
       <g class="orbits" fill="none" stroke="#6fd0ff" opacity=".22">
         <ellipse cx="430" cy="610" rx="390" ry="250" transform="rotate(-18 430 610)" stroke-dasharray="1 11" />
@@ -68,8 +164,12 @@
         <path d="M-80 1010 C 340 970, 460 900, 650 905 S 940 955, 1180 910 S 1570 835, 1980 890" />
       </g>
       <circle cx="440" cy="620" r="430" fill="url(#ebHalo)" />
+      <ellipse cx="1560" cy="150" rx="640" ry="430" fill="url(#ebAuroraA)" />
+      <ellipse cx="260" cy="960" rx="600" ry="360" fill="url(#ebAuroraB)" />
       <rect width="1920" height="1080" fill="url(#ebDots)" opacity=".34" />
-      <path d="M-80 980 L760 120 L1030 120 L140 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+      <path d="M-120 1040 L720 60 L900 60 L60 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+      <path d="M420 1080 L1240 40 L1280 40 L500 1080 Z" fill="url(#ebBeam)" opacity=".32" />
+      <path d="M980 1080 L1760 120 L1810 120 L1060 1080 Z" fill="url(#ebBeam)" opacity=".24" />
 
       <g class="orbits" fill="none" stroke="#6fd0ff" opacity=".22">
         <ellipse cx="430" cy="610" rx="390" ry="250" transform="rotate(-18 430 610)" stroke-dasharray="1 11" />
@@ -84,6 +184,62 @@
         <path d="M-80 1010 C 340 970, 460 900, 650 905 S 940 955, 1180 910 S 1570 835, 1980 890" />
       </g>
 
+      <g class="ribbons" fill="none" stroke="url(#ebRibbon)" stroke-linecap="round">
+        <path d="M-180 700 C 240 560, 520 700, 860 560 S 1420 380, 2100 470" stroke-width="12" opacity=".34" />
+        <path d="M-180 820 C 260 700, 560 840, 920 690 S 1460 520, 2100 590" stroke-width="7" opacity=".26" />
+        <path d="M-160 420 C 280 330, 600 470, 930 330 S 1420 180, 2100 260" stroke-width="5" opacity=".22" />
+      </g>
+
+      <g class="network" fill="none" stroke="#8fdcff" stroke-width="1" opacity=".28">
+        <path d="M1010 120 L1140 190 L1290 150 L1440 230 L1600 170" />
+        <path d="M1140 190 L1180 320 L1290 150" />
+        <path d="M1290 150 L1350 300 L1440 230" />
+        <path d="M1440 230 L1540 340 L1600 170" />
+      </g>
+      <g class="network-nodes" fill="#bff0ff" filter="url(#ebGlow)" opacity=".8">
+        <circle cx="1010" cy="120" r="3" /><circle cx="1140" cy="190" r="3.4" />
+        <circle cx="1290" cy="150" r="3" /><circle cx="1440" cy="230" r="3.6" />
+        <circle cx="1600" cy="170" r="3" /><circle cx="1180" cy="320" r="2.6" />
+        <circle cx="1350" cy="300" r="2.6" /><circle cx="1540" cy="340" r="2.8" />
+      </g>
+
+      <g class="floor" fill="none" stroke="#6fd0ff" opacity=".10">
+        <path d="M0 760 H1920 M0 820 H1920 M0 900 H1920 M0 1000 H1920" />
+        <path d="M960 620 L-260 1080 M960 620 L120 1080 M960 620 L520 1080 M960 620 L960 1080 M960 620 L1400 1080 M960 620 L1800 1080 M960 620 L2180 1080" />
+      </g>
+
+      <g class="wave" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-40 948 L180 948 L250 940 L330 948 L430 946 L500 948 L560 936 L610 948 L700 948 L760 942 L830 948 L900 946 L960 948 L1010 920 L1050 948 L1120 948 L1190 940 L1260 948 L1360 948 L1430 944 L1500 948 L1600 946 L1700 948 L1960 948" stroke="url(#ebWave)" stroke-width="2.4" filter="url(#ebGlow)" opacity=".85" />
+      </g>
+
+      <g class="ribbons" fill="none" stroke="url(#ebRibbon)" stroke-linecap="round">
+        <path d="M-180 700 C 240 560, 520 700, 860 560 S 1420 380, 2100 470" stroke-width="12" opacity=".34" />
+        <path d="M-180 820 C 260 700, 560 840, 920 690 S 1460 520, 2100 590" stroke-width="7" opacity=".26" />
+        <path d="M-160 420 C 280 330, 600 470, 930 330 S 1420 180, 2100 260" stroke-width="5" opacity=".22" />
+      </g>
+
+      <g class="network" fill="none" stroke="#8fdcff" stroke-width="1" opacity=".28">
+        <path d="M1010 120 L1140 190 L1290 150 L1440 230 L1600 170" />
+        <path d="M1140 190 L1180 320 L1290 150" />
+        <path d="M1290 150 L1350 300 L1440 230" />
+        <path d="M1440 230 L1540 340 L1600 170" />
+      </g>
+      <g class="network-nodes" fill="#bff0ff" filter="url(#ebGlow)" opacity=".8">
+        <circle cx="1010" cy="120" r="3" /><circle cx="1140" cy="190" r="3.4" />
+        <circle cx="1290" cy="150" r="3" /><circle cx="1440" cy="230" r="3.6" />
+        <circle cx="1600" cy="170" r="3" /><circle cx="1180" cy="320" r="2.6" />
+        <circle cx="1350" cy="300" r="2.6" /><circle cx="1540" cy="340" r="2.8" />
+      </g>
+
+      <g class="floor" fill="none" stroke="#6fd0ff" opacity=".10">
+        <path d="M0 760 H1920 M0 820 H1920 M0 900 H1920 M0 1000 H1920" />
+        <path d="M960 620 L-260 1080 M960 620 L120 1080 M960 620 L520 1080 M960 620 L960 1080 M960 620 L1400 1080 M960 620 L1800 1080 M960 620 L2180 1080" />
+      </g>
+
+      <g class="wave" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-40 948 L180 948 L250 940 L330 948 L430 946 L500 948 L560 936 L610 948 L700 948 L760 942 L830 948 L900 946 L960 948 L1010 920 L1050 948 L1120 948 L1190 940 L1260 948 L1360 948 L1430 944 L1500 948 L1600 946 L1700 948 L1960 948" stroke="url(#ebWave)" stroke-width="2.4" filter="url(#ebGlow)" opacity=".85" />
+      </g>
+
       <g class="flows" fill="none" stroke="url(#ebFlow)" stroke-linecap="round" opacity=".9">
         <path class="flow f1" d="M-120 760 C 330 700, 610 520, 980 560 S 1520 420, 2040 300" />
         <path class="flow f2" d="M-120 620 C 300 560, 700 700, 1100 520 S 1700 360, 2040 420" />
@@ -91,6 +247,18 @@
         <path class="flow f4" d="M-120 320 C 380 390, 720 240, 1100 340 S 1640 220, 2040 280" />
         <path class="flow f5" d="M1080 1080 C 1220 920, 1380 820, 1620 700 S 1880 420, 2040 360" />
         <path class="flow f6" d="M1080 -60 C 1240 120, 1440 220, 1660 360 S 1920 620, 2040 700" />
+      </g>
+
+      <g class="trails" fill="none" stroke="#8fdcff" stroke-linecap="round" opacity=".34">
+        <path d="M230 724 L260 720" /><path d="M400 614 L430 610" /><path d="M620 564 L650 560" />
+        <path d="M790 474 L820 470" /><path d="M980 544 L1010 540" /><path d="M1180 434 L1210 430" />
+        <path d="M1400 504 L1430 500" /><path d="M1610 384 L1640 380" /><path d="M1150 804 L1180 800" />
+      </g>
+
+      <g class="trails" fill="none" stroke="#8fdcff" stroke-linecap="round" opacity=".34">
+        <path d="M230 724 L260 720" /><path d="M400 614 L430 610" /><path d="M620 564 L650 560" />
+        <path d="M790 474 L820 470" /><path d="M980 544 L1010 540" /><path d="M1180 434 L1210 430" />
+        <path d="M1400 504 L1430 500" /><path d="M1610 384 L1640 380" /><path d="M1150 804 L1180 800" />
       </g>
 
       <g class="particles" fill="#bff0ff" filter="url(#ebGlow)">
@@ -181,8 +349,8 @@
   inset: 0;
   z-index: 2;
   background:
-    linear-gradient(90deg, rgba(3, 16, 34, 0.72) 0%, rgba(4, 18, 38, 0.35) 48%, rgba(4, 18, 38, 0.1) 72%, rgba(4, 18, 38, 0.3) 100%),
-    radial-gradient(900px 700px at 12% 0%, transparent 40%, rgba(3, 14, 30, 0.25) 100%);
+    linear-gradient(90deg, rgba(3, 16, 34, 0.56) 0%, rgba(4, 18, 38, 0.26) 48%, rgba(4, 18, 38, 0.08) 72%, rgba(4, 18, 38, 0.24) 100%),
+    radial-gradient(1000px 760px at 10% 0%, transparent 42%, rgba(3, 14, 30, 0.18) 100%);
   pointer-events: none;
 }
 </style>
