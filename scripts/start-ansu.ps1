@@ -11,6 +11,22 @@ $root = Split-Path -Parent $scriptDir
 $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 
+# 读取项目根目录 .env（KEY=VALUE），让后端/AI 子进程继承；没有 .env 时使用 application.yml 默认值。
+$envFile = Join-Path $root ".env"
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile -Encoding UTF8) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith("#")) { continue }
+        $idx = $trimmed.IndexOf("=")
+        if ($idx -lt 1) { continue }
+        $key = $trimmed.Substring(0, $idx).Trim()
+        $value = $trimmed.Substring($idx + 1).Trim().Trim('"').Trim("'")
+        if ($key -match '^[A-Za-z_][A-Za-z0-9_]*$') {
+            [Environment]::SetEnvironmentVariable($key, $value, "Process")
+        }
+    }
+}
+
 # Windows PowerShell 5.1: Start-Process fails if both HTTPS_PROXY and https_proxy exist.
 # Use .NET APIs (not the Env: provider) to collapse them to one uppercase key.
 foreach ($name in @("http_proxy", "https_proxy", "no_proxy", "all_proxy")) {
