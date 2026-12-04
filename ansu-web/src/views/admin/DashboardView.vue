@@ -193,7 +193,7 @@
           </div>
           <div class="alert-list">
             <div v-if="alerts.length === 0" class="empty">暂无告警</div>
-            <div v-for="a in alerts.slice(0, 3)" :key="a.id" class="alert-item" :class="{ hot: a.level === 'urgent' || a.status === 'reviewing' }">
+            <div v-for="a in alerts.slice(0, 3)" :key="a.id" class="alert-item" :class="{ hot: a.level === 'urgent' || a.status === 'reviewing' }" role="button" tabindex="0" @click="router.push(`/admin/alerts/${a.id}`)" @keydown.enter="router.push(`/admin/alerts/${a.id}`)">
               <div class="a-top">
                 <span class="a-tag" :class="alertTagClass(a)">{{ alertTagText(a) }}</span>
                 <span class="a-title">{{ a.room_no }} · {{ alertTypeText(a.type) }}</span>
@@ -202,7 +202,7 @@
               <div class="a-desc">{{ alertDesc(a) }}</div>
               <div class="a-foot">
                 <span class="who2">阈值 {{ Math.round(a.threshold) }}W · 触发 {{ Math.round(a.trigger_value) }}W</span>
-                <span class="act">查看详情 →</span>
+                <button class="act" type="button" @click.stop="router.push(`/admin/alerts/${a.id}`)">查看详情 →</button>
               </div>
             </div>
           </div>
@@ -1187,6 +1187,7 @@ function resizeChart() {
   gap: 8px;
 }
 .alert-item {
+  cursor: pointer;
   border: 1px solid var(--line-soft);
   border-radius: 12px;
   padding: 12px;
@@ -1241,6 +1242,11 @@ function resizeChart() {
   color: var(--faint);
 }
 .a-foot .act {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
   font-size: 11px;
   color: var(--accent);
   font-weight: 500;

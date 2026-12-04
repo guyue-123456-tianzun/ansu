@@ -1,0 +1,219 @@
+<template>
+  <AdminShell active="dashboard">
+    <div class="detail">
+      <button class="back" type="button" @click="router.push('/admin/dashboard')">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        返回安全大屏
+      </button>
+
+      <div v-if="error" class="state-banner" role="alert">
+        <span>详情加载失败：{{ error }}</span>
+        <button class="retry" @click="load">重试</button>
+      </div>
+      <div v-else-if="!detail" class="loading">加载中…</div>
+
+      <template v-else>
+        <header class="hero">
+          <div>
+            <div class="tags">
+              <span class="tag" :class="detail.alert.tier">{{ tierText }}</span>
+              <span class="tag outline">{{ alertStatusText(detail.alert.status) }}</span>
+            </div>
+            <h1>{{ detail.alert.room_no }} 宿舍 · 疑似{{ alertTypeText(detail.alert.type) }}负载</h1>
+            <p>{{ fullTime(detail.alert.created_at) }} · 1 号楼 · 智能电表 {{ detail.alert.room_no }}-01</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn" type="button" @click="router.push('/admin/appeals')">申诉工作台</button>
+          </div>
+        </header>
+
+        <div class="stats">
+          <div><span>触发功率</span><b>{{ Math.round(detail.alert.trigger_value) }}<small>W</small></b></div>
+          <div><span>安全阈值</span><b>{{ Math.round(detail.alert.threshold) }}<small>W</small></b></div>
+          <div><span>超阈</span><b>{{ overValue }}<small>W</small></b></div>
+          <div><span>信用影响</span><b>{{ detail.penalty ? `−${Math.abs(detail.penalty)}` : '—' }}<small v-if="detail.penalty">分</small></b></div>
+        </div>
+
+        <div class="grid">
+          <section class="card evidence">
+            <div class="card-head">
+              <h2>功率证据 · 最近 60 分钟</h2>
+              <span class="chip">{{ detail.evidence?.points?.length || 0 }} 条</span>
+            </div>
+            <div ref="chartRef" class="chart" />
+            <div v-if="!detail.evidence?.points?.length" class="empty">暂无证据曲线</div>
+          </section>
+
+          <section v-if="detail.signature" class="card signature">
+            <div class="card-head">
+              <h2>事件签名 · 电表标量</h2>
+              <span class="chip" :class="signatureMeta.tone">{{ signatureMeta.label }}</span>
+            </div>
+            <div class="sig-grid">
+              <div><span>新增负荷</span><b>+{{ Math.round(detail.signature.delta_p_w) }}<small>W</small></b></div>
+              <div><span>功率因数</span><b>{{ Number(detail.signature.pf).toFixed(3) }}</b></div>
+              <div><span>持续时间</span><b>{{ Number(detail.signature.duration_s).toFixed(1) }}<small>s</small></b></div>
+              <div><span>同签名累计</span><b>{{ Math.round(detail.signature.cumulative_w || 0) }}<small>W</small></b></div>
+            </div>
+            <p class="note">当前为电表标量签名；THD、涌流、V-I 轨迹未采集。</p>
+          </section>
+
+          <section class="card explain">
+            <div class="card-head"><h2>判定说明</h2></div>
+            <div class="kv"><span>现象</span><p>{{ detail.explain?.what || '检测到异常负荷事件。' }}</p></div>
+            <div class="kv"><span>依据</span><p>{{ detail.explain?.why || '新增负荷与阻性负载特征一致。' }}</p></div>
+            <div class="kv"><span>建议</span><p>{{ detail.explain?.action || '查看证据并联系学生确认。' }}</p></div>
+          </section>
+
+          <section class="card timeline">
+            <div class="card-head"><h2>处置时间线</h2></div>
+            <div v-for="(t, i) in detail.alert.timeline || []" :key="i" class="tl">
+              <i />
+              <div><b>{{ t.event }}</b><span>{{ fullTime(t.at) }}</span></div>
+            </div>
+            <div v-if="!detail.alert.timeline?.length" class="empty">暂无时间线</div>
+          </section>
+        </div>
+      </template>
+    </div>
+  </AdminShell>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AdminShell from '../../components/AdminShell.vue'
+import http from '../../api/http'
+import { init, type EChartsType } from '../../utils/echarts'
+import { alertStatusText, alertTypeText } from '../../utils/labels'
+
+const route = useRoute()
+const router = useRouter()
+const detail = ref<any>(null)
+const error = ref('')
+const chartRef = ref<HTMLDivElement | null>(null)
+let chart: EChartsType | null = null
+
+const overValue = computed(() => Math.max(0, Math.round((detail.value?.alert?.trigger_value || 0) - (detail.value?.alert?.threshold || 0))))
+const tierText = computed(() => detail.value?.alert?.tier === 'severe' ? '严重档' : detail.value?.alert?.tier === 'warning' ? '警告档' : '提示')
+const signatureMeta = computed(() => {
+  const type = detail.value?.signature?.signature
+  if (type === 'resistive_like') return { label: '阻性负荷', tone: 'warn' }
+  if (type === 'pc_like') return { label: '电脑 / 开关电源', tone: 'ok' }
+  if (type === 'motor_like') return { label: '电机类', tone: 'info' }
+  return { label: '未知签名', tone: 'muted' }
+})
+
+function fullTime(value: string | null | undefined) {
+  if (!value) return '—'
+  return String(value).replace('T', ' ').slice(0, 19)
+}
+
+async function load() {
+  error.value = ''
+  detail.value = null
+  try {
+    const res: any = await http.get(`/alerts/${route.params.id}`)
+    detail.value = res.data
+    await nextTick()
+    drawChart()
+  } catch (e: any) {
+    error.value = e?.response?.data?.message || '告警不存在'
+  }
+}
+
+function drawChart() {
+  if (!chartRef.value) return
+  const points = detail.value?.evidence?.points || []
+  if (!points.length) return
+  chart = init(chartRef.value)
+  chart.setOption({
+    animationDuration: 260,
+    grid: { left: 42, right: 16, top: 18, bottom: 28 },
+    tooltip: { trigger: 'axis' },
+    xAxis: {
+      type: 'category',
+      data: points.map((p: any) => String(p.ts || '').slice(11, 19)),
+      axisLabel: { fontSize: 10, color: '#7189a6' },
+      axisLine: { lineStyle: { color: '#dfe9f8' } },
+    },
+    yAxis: {
+      type: 'value',
+      name: 'W',
+      nameTextStyle: { color: '#7189a6', fontSize: 10 },
+      axisLabel: { fontSize: 10, color: '#7189a6' },
+      splitLine: { lineStyle: { color: '#eef3fa' } },
+    },
+    series: [{
+      type: 'line',
+      data: points.map((p: any) => Math.round(Number(p.p_w) || 0)),
+      smooth: true,
+      symbol: 'none',
+      lineStyle: { color: '#175cd3', width: 2 },
+      areaStyle: { color: 'rgba(23,92,211,.10)' },
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        lineStyle: { color: '#d97706', type: 'dashed' },
+        label: { formatter: `阈值 ${Math.round(detail.value.alert.threshold)}W`, color: '#a16207', fontSize: 10 },
+        data: [{ yAxis: Math.round(detail.value.alert.threshold) }],
+      },
+    }],
+  })
+}
+
+onMounted(load)
+onBeforeUnmount(() => chart?.dispose())
+</script>
+
+<style scoped>
+.detail { padding: 22px 26px 40px; max-width: 1180px; }
+.back { border: 0; background: transparent; color: #5d718a; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; padding: 0 0 14px; }
+.back svg { width: 14px; height: 14px; }
+.hero { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.tags { display: flex; gap: 6px; margin-bottom: 8px; }
+.tag { font-size: 11px; border-radius: 999px; padding: 3px 9px; background: #eef5ff; color: #175cd3; }
+.tag.severe { background: #fdecec; color: #b42318; }
+.tag.warning { background: #fff7e6; color: #a16207; }
+.tag.outline { background: #fff; border: 1px solid #dfe9f8; color: #5d718a; }
+.hero h1 { font-size: 22px; margin: 0 0 6px; color: #10233f; }
+.hero p { margin: 0; color: #7189a6; font-size: 12px; }
+.btn { height: 34px; padding: 0 14px; border: 1px solid #dfe9f8; border-radius: 8px; background: #fff; color: #334b6b; font-size: 12px; cursor: pointer; }
+.btn:hover { border-color: #b5d4f4; color: #175cd3; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+.stats div { background: #fff; border: 1px solid #dfe9f8; border-radius: 12px; padding: 12px 14px; }
+.stats span { display: block; font-size: 11px; color: #7189a6; }
+.stats b { display: block; margin-top: 4px; font-size: 20px; color: #10233f; }
+.stats b small { font-size: 10px; color: #7189a6; margin-left: 2px; font-weight: 400; }
+.grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 14px; }
+.card { background: #fff; border: 1px solid #dfe9f8; border-radius: 14px; padding: 14px 16px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.card-head h2 { font-size: 13px; margin: 0; color: #10233f; }
+.chip { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: #eef5ff; color: #175cd3; }
+.chip.warn { background: #fff7e6; color: #a16207; }
+.chip.ok { background: #eaf3de; color: #3b6d11; }
+.chip.info { background: #e6f1fb; color: #185fa5; }
+.chip.muted { background: #eef2f7; color: #5f6f83; }
+.evidence { grid-row: span 2; }
+.chart { height: 300px; }
+.sig-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sig-grid div { background: #f5f9ff; border-radius: 9px; padding: 9px 10px; }
+.sig-grid span { display: block; font-size: 10px; color: #7189a6; }
+.sig-grid b { display: block; margin-top: 3px; font-size: 16px; color: #10233f; }
+.sig-grid b small { font-size: 9px; margin-left: 2px; color: #7189a6; font-weight: 400; }
+.note { margin: 10px 0 0; font-size: 10px; color: #7189a6; line-height: 1.6; }
+.kv { margin-top: 10px; }
+.kv span { font-size: 10px; color: #7189a6; }
+.kv p { margin: 3px 0 0; font-size: 12px; color: #334b6b; line-height: 1.7; }
+.tl { display: flex; gap: 9px; padding: 7px 0; border-bottom: 1px solid #f1f5fb; }
+.tl:last-child { border-bottom: 0; }
+.tl i { width: 7px; height: 7px; border-radius: 50%; background: #175cd3; margin-top: 5px; flex: none; }
+.tl b { display: block; font-size: 12px; color: #334b6b; }
+.tl span { font-size: 10px; color: #7189a6; }
+.empty, .loading { color: #7189a6; font-size: 12px; padding: 20px 0; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .evidence { grid-row: auto; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>

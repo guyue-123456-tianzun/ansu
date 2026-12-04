@@ -188,10 +188,7 @@ function truncate(value?: string) {
 }
 
 onMounted(() => {
-  const seen = localStorage.getItem('ansu_assistant_closed') === '1'
-  if (!seen && window.innerWidth >= 900) {
-    open.value = true
-  }
+  // 默认收起，避免面板遮挡页面右侧的告警/详情入口；点击悬浮球再展开。
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
   window.addEventListener('keydown', onGlobalKey)
