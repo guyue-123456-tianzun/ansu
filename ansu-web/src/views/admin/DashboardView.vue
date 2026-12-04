@@ -13,6 +13,18 @@
         </span>
       </h1>
       <div class="head-actions">
+        <div v-if="canInject" class="test-inject">
+          <select v-model="injectScenario" aria-label="选择合成数据场景">
+            <option value="normal">正常多设备</option>
+            <option value="heater">热得快 800W</option>
+            <option value="two_heaters">两台 500W 先后</option>
+            <option value="mixed">电脑+热得快混合</option>
+            <option value="motor">吹风机 1800W</option>
+          </select>
+          <button class="btn" :disabled="injecting" @click="injectTest">
+            {{ injecting ? '注入中…' : '注入合成数据' }}
+          </button>
+        </div>
         <button class="btn" @click="router.push('/admin/appeals')">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           申诉工作台
@@ -248,6 +260,8 @@ const selectedDorm = ref(314)
 const loading = ref(true)
 const error = ref('')
 const unlocking = ref(false)
+const injecting = ref(false)
+const injectScenario = ref('heater')
 const dormFilter = ref<'all' | 'abnormal' | 'locked'>('all')
 const clock = ref('')
 const chartRef = ref<HTMLDivElement | null>(null)
@@ -256,6 +270,7 @@ let timer: number | undefined
 let clockTimer: number | undefined
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
+const canInject = computed(() => auth.user?.role === 'admin' || auth.user?.role === 'manager')
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
 const abnormalCount = computed(() => dorms.value.filter((d) => d.status === 'warned' || d.status === 'cut_off').length)
 const lockedDorm = computed(() => dorms.value.find((d) => d.status === 'locked'))
@@ -464,6 +479,22 @@ function selectDorm(id: number) {
   refresh()
 }
 
+async function injectTest() {
+  injecting.value = true
+  try {
+    await http.post('/admin/test/inject', {
+      dormId: selectedDorm.value,
+      scenario: injectScenario.value,
+    })
+    ElMessage.success('已注入合成数据，约 2–5 秒后生成事件签名')
+    window.setTimeout(() => refresh(), 3000)
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '注入失败')
+  } finally {
+    injecting.value = false
+  }
+}
+
 async function unlockSelected() {
   const dorm = selectedDormData.value
   if (!dorm) return
@@ -553,6 +584,34 @@ function resizeChart() {
   width: 1px;
   height: 12px;
   background: var(--line);
+}
+.test-inject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.test-inject select {
+  height: 32px;
+  border: 1px solid #dfe9f8;
+  border-radius: 8px;
+  background: #fff;
+  color: #334b6b;
+  font-size: 12px;
+  padding: 0 8px;
+}
+.test-inject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.test-inject select {
+  height: 32px;
+  border: 1px solid #dfe9f8;
+  border-radius: 8px;
+  background: #fff;
+  color: #334b6b;
+  font-size: 12px;
+  padding: 0 8px;
 }
 .head-actions {
   display: flex;
@@ -1320,7 +1379,35 @@ function resizeChart() {
   .page-head h1 {
     font-size: 20px;
   }
-  .head-actions {
+  .test-inject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.test-inject select {
+  height: 32px;
+  border: 1px solid #dfe9f8;
+  border-radius: 8px;
+  background: #fff;
+  color: #334b6b;
+  font-size: 12px;
+  padding: 0 8px;
+}
+.test-inject {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.test-inject select {
+  height: 32px;
+  border: 1px solid #dfe9f8;
+  border-radius: 8px;
+  background: #fff;
+  color: #334b6b;
+  font-size: 12px;
+  padding: 0 8px;
+}
+.head-actions {
     width: 100%;
   }
   .kpis {

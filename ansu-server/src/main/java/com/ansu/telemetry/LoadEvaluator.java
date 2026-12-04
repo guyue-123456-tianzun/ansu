@@ -16,6 +16,7 @@ import com.ansu.alert.AlertService;
 import com.ansu.common.TimeUtil;
 import com.ansu.safety.Decision;
 import com.ansu.safety.SafetyEngine;
+import com.ansu.safety.ThresholdService;
 
 /**
  * 采样评估：每 2 秒取每间宿舍最近 30 秒的聚合负荷。
@@ -32,13 +33,15 @@ public class LoadEvaluator {
     private final SafetyEngine engine;
     private final AlertService alertService;
     private final EventSignatureService signatures;
+    private final ThresholdService thresholds;
 
     public LoadEvaluator(JdbcTemplate jdbc, SafetyEngine engine, AlertService alertService,
-                         EventSignatureService signatures) {
+                         EventSignatureService signatures, ThresholdService thresholds) {
         this.jdbc = jdbc;
         this.engine = engine;
         this.alertService = alertService;
         this.signatures = signatures;
+        this.thresholds = thresholds;
     }
 
     @Scheduled(fixedDelayString = "${ansu.telemetry.evaluate-ms:2000}")
@@ -100,10 +103,22 @@ public class LoadEvaluator {
         }
         double durationS = Math.max(0, java.time.Duration.between(start, latestTs).toMillis() / 1000.0);
 
+        // 第一层：总功率/回路兜底。先于签名，避免混合签名把大功率事件放过去。
+        int limit = circuitLimit(now.toLocalTime());
+        if (currentW >= limit) {
+            if (!recentlyAlerted(dormId, "overload", now)) {
+                Decision overload = new Decision(false, "warn", "overload", "NOTIFY", "power_policy",
+                        List.of("当前时段总功率 ≥ " + limit + "W"), 0, limit,
+                        currentW, stepW, pf, durationS, thresholds.version());
+                createAlert(dormId, overload, rows, latestTs);
+            }
+            return;
+        }
+
         Decision raw = engine.evaluate(currentW, pf, stepW, durationS,
                 leakage, temp, now.toLocalTime());
 
-        // 回路过载/漏电/温度：和“违规电器”分开，先处理
+        // 漏电/温度仍要独立处理
         if (isCircuitEvent(raw) && !"NONE".equals(raw.action())) {
             if (!recentlyAlerted(dormId, raw.channel(), now)) {
                 createAlert(dormId, raw, rows, latestTs);
@@ -152,9 +167,20 @@ public class LoadEvaluator {
                 dormId, alertId, signature.type(), stepW, pf, cumulative);
     }
 
+    private int circuitLimit(java.time.LocalTime time) {
+        boolean night = !time.isBefore(java.time.LocalTime.of(23, 0))
+                || time.isBefore(java.time.LocalTime.of(6, 0));
+        boolean wash = !time.isBefore(java.time.LocalTime.of(19, 0))
+                && time.isBefore(java.time.LocalTime.of(23, 0));
+        return night
+                ? thresholds.intValue("power_policy.night_limit_w", 400)
+                : wash
+                    ? thresholds.intValue("power_policy.wash_limit_w", 2000)
+                    : thresholds.intValue("power_policy.non_wash_limit_w", 1500);
+    }
+
     private boolean isCircuitEvent(Decision decision) {
-        return "overload".equals(decision.channel())
-                || "leakage".equals(decision.channel())
+        return "leakage".equals(decision.channel())
                 || "temp".equals(decision.channel());
     }
 
