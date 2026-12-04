@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +35,13 @@ public class RoleAuthController {
     }
 
     public record RoleLoginRequest(String role, Long dormId) {
+    }
+
+    @GetMapping("/dorms")
+    public Result<List<Map<String, Object>>> dorms() {
+        return Result.ok(jdbc.queryForList("""
+                SELECT id, room_no, status FROM dorm ORDER BY id
+                """));
     }
 
     @PostMapping("/role")

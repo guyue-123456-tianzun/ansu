@@ -120,19 +120,21 @@
           <div class="field-label"><label for="dorm-input">宿舍号</label><span>1 号楼</span></div>
           <div class="input" :class="{ focus: dormFocused, invalid: dormError }">
             <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-            <input
+            <select
               id="dorm-input"
               v-model="dormId"
-              class="val num"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="314"
+              class="val"
               :aria-invalid="!!dormError"
               aria-describedby="dorm-error"
               @focus="dormFocused = true"
               @blur="onDormBlur"
-              @input="dormError = ''; loginError = ''"
-            />
+              @change="dormError = ''; loginError = ''"
+            >
+              <option value="" disabled>请选择宿舍</option>
+              <option v-for="d in dorms" :key="d.id" :value="String(d.id)">
+                {{ d.room_no }} 宿舍
+              </option>
+            </select>
             <span class="hint">间</span>
           </div>
           <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
@@ -158,10 +160,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
+import http from '../api/http'
 import LoginElectronBackground from '../components/LoginElectronBackground.vue'
 
 const router = useRouter()
@@ -174,6 +177,22 @@ const dormFocused = ref(false)
 const dormError = ref('')
 const loginError = ref('')
 const errorBanner = ref<HTMLElement | null>(null)
+const dorms = ref<Array<{ id: number; room_no: string }>>([])
+
+async function loadDorms() {
+  try {
+    const res: any = await http.get('/auth/dorms')
+    dorms.value = res.data || []
+    if (!dorms.value.some((d) => String(d.id) === dormId.value)) {
+      dormId.value = dorms.value.length ? String(dorms.value[0].id) : ''
+    }
+  } catch {
+    dorms.value = [
+      { id: 314, room_no: '314' },
+      { id: 315, room_no: '315' },
+    ]
+  }
+}
 
 const ROLE_HINTS: Record<string, string> = {
   student: '查看本宿舍告警、恢复进度、安全学习与报修',
@@ -185,8 +204,10 @@ const canSubmit = computed(() => role.value !== 'student' || !validateDorm())
 function validateDorm() {
   if (role.value !== 'student') return ''
   const value = dormId.value.trim()
-  if (!value) return '请填写宿舍号'
-  if (!/^\d{3,4}$/.test(value)) return '宿舍号为 3–4 位数字，例如 314'
+  if (!value) return '请选择宿舍'
+  if (dorms.value.length && !dorms.value.some((d) => String(d.id) === value)) {
+    return '该宿舍暂无学生身份'
+  }
   return ''
 }
 
@@ -220,6 +241,8 @@ function selectRole(next: string) {
   loginError.value = ''
   dormError.value = next === 'student' ? validateDorm() : ''
 }
+
+onMounted(loadDorms)
 
 async function submit() {
   if (loading.value) return
@@ -735,6 +758,20 @@ async function submit() {
   letter-spacing: 2px;
   color: var(--ink);
 }
+.input select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  appearance: none;
+  cursor: pointer;
+}
+.input select option { color: #10233f; background: #fff; }
 .input input::placeholder {
   color: var(--muted);
 }

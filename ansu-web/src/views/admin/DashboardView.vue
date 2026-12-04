@@ -14,6 +14,9 @@
       </h1>
       <div class="head-actions">
         <div v-if="canInject" class="test-inject">
+          <select v-model.number="injectDormId" aria-label="选择注入宿舍">
+            <option v-for="d in dorms" :key="d.id" :value="d.id">{{ d.room_no }} 宿舍</option>
+          </select>
           <select v-model="injectScenario" aria-label="选择合成数据场景">
             <option value="normal">正常多设备</option>
             <option value="heater">热得快 800W</option>
@@ -262,6 +265,7 @@ const error = ref('')
 const unlocking = ref(false)
 const injecting = ref(false)
 const injectScenario = ref('heater')
+const injectDormId = ref(314)
 const dormFilter = ref<'all' | 'abnormal' | 'locked'>('all')
 const clock = ref('')
 const chartRef = ref<HTMLDivElement | null>(null)
@@ -486,7 +490,7 @@ async function injectTest() {
   injecting.value = true
   try {
     await http.post('/admin/test/inject', {
-      dormId: selectedDorm.value,
+      dormId: injectDormId.value,
       scenario: injectScenario.value,
     })
     ElMessage.success('已注入合成数据，约 2–5 秒后生成事件签名')
