@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>获奖/参赛项目登录与界面参考</title>
+<style>
+  :root { --ink:#10233f; --muted:#647a94; --line:#dbe6f4; --blue:#1d4ed8; --bg:#f3f7fc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.65 "Microsoft YaHei","PingFang SC",sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:34px 26px 56px; }
+  h1 { margin:0 0 6px; font-size:25px; letter-spacing:-.4px; }
+  .sub { margin:0 0 18px; color:var(--muted); }
+  .notice { background:#fff8e6; border:1px solid #efd8a6; border-radius:10px; padding:12px 14px; color:#7a5b12; margin-bottom:22px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 10px 30px -24px rgba(16,35,63,.45); }
+  .shot { background:#eef4fb; aspect-ratio:16/10; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .shot img { width:100%; height:100%; object-fit:cover; display:block; }
+  .body { padding:13px 15px 16px; }
+  .kind { display:inline-block; font-size:10px; border-radius:999px; padding:2px 8px; margin-bottom:7px; }
+  .kind.login { background:#eaf3de; color:#3b6d11; }
+  .kind.monitor { background:#e6f1fb; color:#185fa5; }
+  .kind.own { background:#fff7e6; color:#a16207; }
+  h2 { margin:0 0 5px; font-size:15px; }
+  .desc { margin:0 0 8px; font-size:12px; color:#445c77; line-height:1.7; }
+  .src { font-size:10.5px; color:var(--muted); word-break:break-all; }
+  .src a { color:var(--blue); text-decoration:none; }
+  .takeaways { margin-top:24px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .takeaways h2 { font-size:16px; margin:0 0 8px; }
+  .takeaways ul { margin:6px 0 0; padding-left:20px; }
+  .takeaways li { margin:4px 0; font-size:12.5px; color:#33475f; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>获奖 / 参赛项目登录与界面参考</h1>
+  <p class="sub">只放公开可查的实图，并标明“登录页”还是“监控页”。</p>
+  <div class="notice"><b>先说结论：</b>获奖项目的登录页基本不公开，公开作品页大多只放云平台监控界面。下面第 1 张是公开可访问的同类平台登录页；第 2、3 张是获奖/参赛项目的监控界面；第 4 张是我们当前登录页。</div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="shot"><img src="acrel-login.png" alt="安科瑞能源物联网云平台登录页"></div>
+      <div class="body">
+        <span class="kind login">真实登录页</span>
+        <h2>安科瑞 · 能源物联网云平台</h2>
+        <p class="desc">左侧深蓝系统插画，右侧账号 / 密码 / 验证码；单列窄表单，工业蓝主色。属于商业校园安全用电平台，不是学生获奖作品，但登录页可直接访问，适合参考。</p>
+        <div class="src">来源：<a href="http://iot.acrel.cn/" target="_blank">http://iot.acrel.cn/</a></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="shot"><img src="challenge-cup-nilm-cloud.png" alt="挑战杯 NILM 云组态界面"></div>
+      <div class="body">
+        <span class="kind monitor">监控页 · 非登录页</span>
+        <h2>挑战杯 · NILM 宿舍违禁电器识别</h2>
+        <p class="desc">清华电机系获奖作品。青色工业风，左侧功能菜单 + 右侧电参量卡片；公开页只给了云组态 PC/手机截图，没有登录页。它的重点是“相电压 / 电流 / 谐波 / 负荷分解”这些数据入口。</p>
+        <div class="src">来源：<a href="https://tiaozhanbei.net/d1713/kezhan/projects/381/" target="_blank">tiaozhanbei.net/d1713/kezhan/projects/381</a></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="shot"><img src="quectel-dashboard.jpg" alt="移远校园挑战赛宿舍用电看板"></div>
+      <div class="body">
+        <span class="kind monitor">监控页 · 非登录页</span>
+        <h2>移远校园挑战赛 · 宿舍用电终端</h2>
+        <p class="desc">深色看板：超大实时功率数字、单条功率曲线、右侧设备状态/电气参数。公开材料是本地 HTML 看板，没有登录页。它的视觉方向适合“安全大屏”，不适合登录页。</p>
+        <div class="src">来源：<a href="https://forumschinese.quectel.com/t/topic/16878" target="_blank">forumschinese.quectel.com/t/topic/16878</a></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="shot"><img src="ansu-login.png" alt="安宿双身份登录页"></div>
+      <div class="body">
+        <span class="kind own">我们的登录页</span>
+        <h2>安宿 · 学生 / 宿管双身份</h2>
+        <p class="desc">深蓝静态背景 + 白色磨砂卡，两张身份卡，学生选宿舍、宿管直接进入；没有“演示”字样。相比上面的商业登录页，去掉了验证码/注册，适合校内活动。</p>
+        <div class="src">当前实现：<code>/login</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaways">
+    <h2>看完这四张图，我的判断</h2>
+    <ul>
+      <li><b>获奖项目公开的是“结果界面”，不是登录页。</b>不要指望找到它们的账号密码页；能参考的是信息架构和视觉方向。</li>
+      <li><b>商业校园平台的登录页很统一：</b>左侧品牌图，右侧账号/密码/验证码，窄表单，蓝色主色。我们的双身份卡更轻，但少了“机构感”。</li>
+      <li><b>竞赛项目的大屏偏工业风：</b>深色、大数字、单曲线、状态列表。我们的安全大屏已经是这个方向，可以继续强化“告警流 + 处置动作”。</li>
+      <li><b>不建议为了像获奖项目而加验证码/注册：</b>校内活动账号由管理员分配，加验证码只会增加演示负担；如果评委质疑安全，讲“内网部署 + 角色隔离”即可。</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
