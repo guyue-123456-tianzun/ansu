@@ -11,7 +11,6 @@
         </div>
         <div>
           <div class="name">安宿</div>
-          <div class="en">ANSU · CAMPUS ENERGY SAFETY</div>
         </div>
       </div>
 
@@ -45,27 +44,6 @@
           <circle cx="300" cy="20" r="2.6" fill="#9adcff" />
         </svg>
         <div class="glass-cap"><span>负载曲线 · 最近 30 分钟</span><span>虚线为触发阈值</span></div>
-      </div>
-
-      <div class="features">
-        <div class="feature">
-          <span class="fi">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M3 15.5 8 10l4 4 5-6 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M3 20h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".5" /></svg>
-          </span>
-          <div><b>异常负载自动撤除</b><span>严重违规立即分闸，完成学习或申诉后恢复。</span></div>
-        </div>
-        <div class="feature">
-          <span class="fi">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M14 3.8v5h5M9 13h6M9 16.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          </span>
-          <div><b>证据与学习形成闭环</b><span>告警可追溯、可申诉，也能转化为一次安全学习。</span></div>
-        </div>
-        <div class="feature">
-          <span class="fi">
-            <svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="9" r="2.6" stroke="currentColor" stroke-width="1.7" /><circle cx="16.5" cy="10.5" r="2.2" stroke="currentColor" stroke-width="1.7" /><path d="M3 19c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M13 19c.3-2.2 1.8-3.5 3.7-3.5 2 0 3.5 1.3 3.8 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          </span>
-          <div><b>三方协同处置</b><span>宿管复核、维修接单、辅导员关注，职责清晰不越位。</span></div>
-        </div>
       </div>
 
       <div class="brand-foot">江西水利电力大学 · 学生社区 · 安宿 v1.0</div>
@@ -342,17 +320,10 @@ async function submit() {
   letter-spacing: 2px;
   color: #f4faff;
 }
-.en {
-  margin-top: 3px;
-  font-size: 8.5px;
-  letter-spacing: 2.4px;
-  font-weight: 500;
-  color: #dfeeff;
-}
 .hero {
   position: relative;
   z-index: 1;
-  margin-top: 66px;
+  margin-top: 88px;
   max-width: 512px;
 }
 .eyebrow {
@@ -469,46 +440,6 @@ async function submit() {
   color: rgba(190, 220, 255, 0.72);
 }
 
-/* 能力行 */
-.features {
-  position: relative;
-  z-index: 1;
-  margin-top: 24px;
-  max-width: 512px;
-}
-.feature {
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 13px;
-  padding: 12px 0;
-  border-top: 1px solid rgba(160, 210, 255, 0.13);
-}
-.feature:first-child {
-  border-top: 0;
-  padding-top: 2px;
-}
-.fi {
-  display: block;
-  color: #7fd2ff;
-  margin-top: 1px;
-}
-.fi svg {
-  width: 18px;
-  height: 18px;
-}
-.feature b {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(244, 250, 255, 0.94);
-}
-.feature span {
-  display: block;
-  margin-top: 4px;
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: rgba(206, 228, 255, 0.72);
-}
 .brand-foot {
   position: relative;
   z-index: 1;

@@ -16,6 +16,32 @@
           <stop offset="45%" stop-color="#8fdcff" stop-opacity=".38" />
           <stop offset="100%" stop-color="#6fd0ff" stop-opacity=".04" />
         </linearGradient>
+        <linearGradient id="ebBeam" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="45%" stop-color="#6fd0ff" stop-opacity=".10" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="ebHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#9fe6ff" stop-opacity=".20" />
+          <stop offset="55%" stop-color="#6fd0ff" stop-opacity=".06" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </radialGradient>
+        <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
+          <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
+        </pattern>
+        <linearGradient id="ebBeam" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6fd0ff" stop-opacity="0" />
+          <stop offset="45%" stop-color="#6fd0ff" stop-opacity=".10" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="ebHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#9fe6ff" stop-opacity=".20" />
+          <stop offset="55%" stop-color="#6fd0ff" stop-opacity=".06" />
+          <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
+        </radialGradient>
+        <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
+          <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
+        </pattern>
         <filter id="ebGlow" x="-200%" y="-200%" width="500%" height="500%">
           <feGaussianBlur stdDeviation="4" result="b" />
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
@@ -25,6 +51,38 @@
       <rect width="1920" height="1080" fill="url(#ebDeep)" />
       <circle cx="250" cy="180" r="520" fill="url(#ebCyan)" opacity=".55" />
       <circle cx="1540" cy="900" r="460" fill="url(#ebCyan)" opacity=".35" />
+      <circle cx="440" cy="620" r="430" fill="url(#ebHalo)" />
+      <rect width="1920" height="1080" fill="url(#ebDots)" opacity=".34" />
+      <path d="M-80 980 L760 120 L1030 120 L140 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+
+      <g class="orbits" fill="none" stroke="#6fd0ff" opacity=".22">
+        <ellipse cx="430" cy="610" rx="390" ry="250" transform="rotate(-18 430 610)" stroke-dasharray="1 11" />
+        <ellipse cx="430" cy="610" rx="290" ry="185" transform="rotate(-18 430 610)" stroke-dasharray="1 8" opacity=".7" />
+        <ellipse cx="430" cy="610" rx="520" ry="330" transform="rotate(-18 430 610)" stroke-dasharray="1 16" opacity=".45" />
+      </g>
+
+      <g class="contours" fill="none" stroke="#8fdcff" opacity=".16" stroke-width="1">
+        <path d="M-80 890 C 230 840, 330 760, 520 760 S 830 840, 1080 790 S 1450 700, 1980 760" />
+        <path d="M-80 930 C 260 880, 370 800, 560 805 S 860 880, 1100 825 S 1480 745, 1980 800" />
+        <path d="M-80 970 C 300 920, 410 850, 600 850 S 900 915, 1140 865 S 1520 790, 1980 845" />
+        <path d="M-80 1010 C 340 970, 460 900, 650 905 S 940 955, 1180 910 S 1570 835, 1980 890" />
+      </g>
+      <circle cx="440" cy="620" r="430" fill="url(#ebHalo)" />
+      <rect width="1920" height="1080" fill="url(#ebDots)" opacity=".34" />
+      <path d="M-80 980 L760 120 L1030 120 L140 1080 Z" fill="url(#ebBeam)" opacity=".55" />
+
+      <g class="orbits" fill="none" stroke="#6fd0ff" opacity=".22">
+        <ellipse cx="430" cy="610" rx="390" ry="250" transform="rotate(-18 430 610)" stroke-dasharray="1 11" />
+        <ellipse cx="430" cy="610" rx="290" ry="185" transform="rotate(-18 430 610)" stroke-dasharray="1 8" opacity=".7" />
+        <ellipse cx="430" cy="610" rx="520" ry="330" transform="rotate(-18 430 610)" stroke-dasharray="1 16" opacity=".45" />
+      </g>
+
+      <g class="contours" fill="none" stroke="#8fdcff" opacity=".16" stroke-width="1">
+        <path d="M-80 890 C 230 840, 330 760, 520 760 S 830 840, 1080 790 S 1450 700, 1980 760" />
+        <path d="M-80 930 C 260 880, 370 800, 560 805 S 860 880, 1100 825 S 1480 745, 1980 800" />
+        <path d="M-80 970 C 300 920, 410 850, 600 850 S 900 915, 1140 865 S 1520 790, 1980 845" />
+        <path d="M-80 1010 C 340 970, 460 900, 650 905 S 940 955, 1180 910 S 1570 835, 1980 890" />
+      </g>
 
       <g class="flows" fill="none" stroke="url(#ebFlow)" stroke-linecap="round" opacity=".9">
         <path class="flow f1" d="M-120 760 C 330 700, 610 520, 980 560 S 1520 420, 2040 300" />
@@ -48,6 +106,22 @@
         <circle cx="1420" cy="690" r="3.2" opacity=".85" />
         <circle cx="1700" cy="650" r="2.2" opacity=".65" />
         <circle cx="300" cy="260" r="2" opacity=".55" />
+      </g>
+
+      <g class="diamonds" fill="#8fdcff" opacity=".5">
+        <path d="M520 760 l5 5 -5 5 -5 -5Z" />
+        <path d="M980 560 l4 4 -4 4 -4 -4Z" />
+        <path d="M1500 408 l5 5 -5 5 -5 -5Z" />
+        <path d="M1200 820 l4 4 -4 4 -4 -4Z" />
+        <path d="M760 640 l3 3 -3 3 -3 -3Z" opacity=".7" />
+      </g>
+
+      <g class="diamonds" fill="#8fdcff" opacity=".5">
+        <path d="M520 760 l5 5 -5 5 -5 -5Z" />
+        <path d="M980 560 l4 4 -4 4 -4 -4Z" />
+        <path d="M1500 408 l5 5 -5 5 -5 -5Z" />
+        <path d="M1200 820 l4 4 -4 4 -4 -4Z" />
+        <path d="M760 640 l3 3 -3 3 -3 -3Z" opacity=".7" />
       </g>
 
       <g class="nodes" fill="#8fdcff">
