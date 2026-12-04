@@ -68,6 +68,21 @@
         </div>
       </section>
 
+      <!-- 事件签名 -->
+      <section v-if="detail.signature" class="sig-card">
+        <div class="ev-h">
+          <h3>事件签名 · 电表标量</h3>
+          <span class="chip small" :class="signatureMeta.tone">{{ signatureMeta.label }}</span>
+        </div>
+        <div class="sig-grid">
+          <div><span>新增负荷</span><b class="num">+{{ Math.round(detail.signature.delta_p_w) }}<small>W</small></b></div>
+          <div><span>功率因数 PF</span><b class="num">{{ Number(detail.signature.pf).toFixed(3) }}</b></div>
+          <div><span>持续时间</span><b class="num">{{ Number(detail.signature.duration_s).toFixed(1) }}<small>s</small></b></div>
+          <div><span>同签名累计</span><b class="num">{{ Math.round(detail.signature.cumulative_w || 0) }}<small>W</small></b></div>
+        </div>
+        <p class="sig-note">当前接入的是电表标量签名（ΔP / PF / 持续时间）；THD、涌流、V-I 轨迹需要波形采集，暂未纳入。</p>
+      </section>
+
       <!-- 判定说明 -->
       <section class="explain">
         <div class="eh">
@@ -188,6 +203,14 @@ const progress = computed(() => {
   return Math.min(100, Math.max(0, Math.round((done / recoverTotal.value) * 100)))
 })
 const countdownText = computed(() => `00:${String(recoveryRemaining.value).padStart(2, '0')}`)
+
+const signatureMeta = computed(() => {
+  const type = detail.value?.signature?.signature
+  if (type === 'resistive_like') return { label: '阻性负荷', tone: 'warn' }
+  if (type === 'pc_like') return { label: '电脑 / 开关电源', tone: 'ok' }
+  if (type === 'motor_like') return { label: '电机类', tone: 'info' }
+  return { label: '未知签名', tone: 'muted' }
+})
 const eventId = computed(() => `#A-${String(detail.value?.alert?.id ?? 0).padStart(6, '0')}`)
 const penalty = computed(() => {
   const v = Math.abs(detail.value?.penalty ?? 0)
@@ -701,6 +724,96 @@ onUnmounted(() => {
 .dot-line.amber { background: #d97706; }
 
 /* ---------- 判定说明 ---------- */
+.sig-card {
+  margin: 12px 16px 0;
+  background: #fff;
+  border: 1px solid #dfe9f8;
+  border-radius: 14px;
+  padding: 14px;
+}
+.sig-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.sig-grid div {
+  background: #f5f9ff;
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.sig-grid span {
+  display: block;
+  font-size: 10px;
+  color: #7189a6;
+}
+.sig-grid b {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: #10233f;
+}
+.sig-grid b small {
+  font-size: 9px;
+  margin-left: 2px;
+  color: #7189a6;
+  font-weight: 400;
+}
+.sig-note {
+  margin: 10px 0 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #7189a6;
+}
+.chip.muted { color: #5f6f83; background: #eef2f7; }
+@media (max-width: 420px) {
+  .sig-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.sig-card {
+  margin: 12px 16px 0;
+  background: #fff;
+  border: 1px solid #dfe9f8;
+  border-radius: 14px;
+  padding: 14px;
+}
+.sig-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.sig-grid div {
+  background: #f5f9ff;
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.sig-grid span {
+  display: block;
+  font-size: 10px;
+  color: #7189a6;
+}
+.sig-grid b {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: #10233f;
+}
+.sig-grid b small {
+  font-size: 9px;
+  margin-left: 2px;
+  color: #7189a6;
+  font-weight: 400;
+}
+.sig-note {
+  margin: 10px 0 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #7189a6;
+}
+.chip.muted { color: #5f6f83; background: #eef2f7; }
+@media (max-width: 420px) {
+  .sig-grid { grid-template-columns: repeat(2, 1fr); }
+}
 .explain {
   margin-top: 10px;
   border-radius: 16px;

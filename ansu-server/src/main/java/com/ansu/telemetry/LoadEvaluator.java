@@ -18,8 +18,10 @@ import com.ansu.safety.Decision;
 import com.ansu.safety.SafetyEngine;
 
 /**
- * 采样评估：每 2 秒取每间宿舍最近 30 秒的聚合负荷，按总功率 + PF + 持续时间判定。
- * 多台电器同时/先后接入都会体现在总功率上，不依赖单设备识别。
+ * 采样评估：每 2 秒取每间宿舍最近 30 秒的聚合负荷。
+ *
+ * 软件版事件签名只用现有电表标量：ΔP、PF、持续时间；
+ * 没有波形，THD/涌流/V-I 轨迹明确标记为未采集，不伪造。
  */
 @Service
 public class LoadEvaluator {
@@ -29,11 +31,14 @@ public class LoadEvaluator {
     private final JdbcTemplate jdbc;
     private final SafetyEngine engine;
     private final AlertService alertService;
+    private final EventSignatureService signatures;
 
-    public LoadEvaluator(JdbcTemplate jdbc, SafetyEngine engine, AlertService alertService) {
+    public LoadEvaluator(JdbcTemplate jdbc, SafetyEngine engine, AlertService alertService,
+                         EventSignatureService signatures) {
         this.jdbc = jdbc;
         this.engine = engine;
         this.alertService = alertService;
+        this.signatures = signatures;
     }
 
     @Scheduled(fixedDelayString = "${ansu.telemetry.evaluate-ms:2000}")
@@ -73,8 +78,7 @@ public class LoadEvaluator {
         int leakage = ((Number) latest.get("leakage_ma")).intValue();
         double temp = ((Number) latest.get("temp_c")).doubleValue();
 
-        // 只看最近约 5 秒的增量：正常电器陆续接入不会被累加成一个“大阶跃”；
-        // 两台电器在同一采样周期内同时启动，才会形成叠加阶跃。
+        // 只看最近约 5 秒的增量：正常电器陆续接入不会被累加成一个“大阶跃”
         int baselineW = currentW;
         LocalDateTime baselineTs = latestTs.minusSeconds(5);
         for (int i = rows.size() - 1; i >= 0; i--) {
@@ -86,22 +90,83 @@ public class LoadEvaluator {
         }
         int stepW = Math.max(0, currentW - baselineW);
 
-        // 从最新往前找连续 ≥300W 的起点，得到持续时间
-        int identifyW = 300;
+        // 连续 ≥300W 的持续时间
         LocalDateTime start = latestTs;
         for (int i = rows.size() - 1; i >= 0; i--) {
             double kw = ((Number) rows.get(i).get("p_active_kw")).doubleValue() * 1000;
-            if (kw < identifyW) break;
+            if (kw < 300) break;
             LocalDateTime ts = TimeUtil.toLocal(rows.get(i).get("ts"));
             if (ts != null) start = ts;
         }
         double durationS = Math.max(0, java.time.Duration.between(start, latestTs).toMillis() / 1000.0);
 
-        Decision decision = engine.evaluate(currentW, pf, stepW, durationS,
+        Decision raw = engine.evaluate(currentW, pf, stepW, durationS,
                 leakage, temp, now.toLocalTime());
-        if ("NONE".equals(decision.action())) return;
-        if (recentlyAlerted(dormId, decision.channel(), now)) return;
 
+        // 回路过载/漏电/温度：和“违规电器”分开，先处理
+        if (isCircuitEvent(raw) && !"NONE".equals(raw.action())) {
+            if (!recentlyAlerted(dormId, raw.channel(), now)) {
+                createAlert(dormId, raw, rows, latestTs);
+            }
+            return;
+        }
+
+        if (stepW < 300 || durationS < 3) return;
+
+        EventSignatureService.Signature signature = EventSignatureService.classify(stepW, pf);
+        if (signatures.recentlySignedAtLevel(dormId, signature.type(), currentW, latestTs)) return;
+
+        int prior = EventSignatureService.RESISTIVE_LIKE.equals(signature.type())
+                ? signatures.recentResistiveSum(dormId, latestTs)
+                : 0;
+        int cumulative = EventSignatureService.RESISTIVE_LIKE.equals(signature.type())
+                ? prior + stepW
+                : 0;
+
+        Decision decision = null;
+        if (EventSignatureService.RESISTIVE_LIKE.equals(signature.type())) {
+            if (cumulative >= 800 && stepW < 800) {
+                decision = new Decision(true, "urgent", "resistive", "CUT_NOW",
+                        "resistive_cumulative", List.of("同签名累计 ≥ 800W"),
+                        0, 800, currentW, cumulative, pf, durationS, raw.thresholdVersion());
+            } else if (stepW >= 500 && "resistive".equals(raw.channel())) {
+                decision = raw;
+            }
+        }
+
+        String decisionText = decision == null ? "none" : decision.action();
+        long signatureId = signatures.record(dormId, latestTs, stepW, currentW, pf,
+                durationS, signature, cumulative, decisionText);
+
+        if (decision == null) {
+            log.info("事件签名 dorm={} type={} step={}W pf={} cumulative={}W decision=none",
+                    dormId, signature.type(), stepW, pf, cumulative);
+            return;
+        }
+
+        if (recentlyAlerted(dormId, "resistive", now)) return;
+        long alertId = alertService.createResistiveAlert(dormId, null, decision,
+                points(rows), latestTs);
+        signatures.attachAlert(signatureId, alertId);
+        log.info("生成签名告警 dorm={} alert={} type={} step={}W pf={} cumulative={}W",
+                dormId, alertId, signature.type(), stepW, pf, cumulative);
+    }
+
+    private boolean isCircuitEvent(Decision decision) {
+        return "overload".equals(decision.channel())
+                || "leakage".equals(decision.channel())
+                || "temp".equals(decision.channel());
+    }
+
+    private void createAlert(long dormId, Decision decision, List<Map<String, Object>> rows,
+                             LocalDateTime eventTime) {
+        long alertId = alertService.createAlert(dormId, null, decision,
+                points(rows), eventTime, decision.channel());
+        log.info("生成回路告警 dorm={} alert={} type={} rule={}",
+                dormId, alertId, decision.channel(), decision.ruleRef());
+    }
+
+    private List<Map<String, Object>> points(List<Map<String, Object>> rows) {
         List<Map<String, Object>> points = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             Map<String, Object> point = new LinkedHashMap<>();
@@ -112,12 +177,7 @@ public class LoadEvaluator {
             point.put("temp_c", r.get("temp_c"));
             points.add(point);
         }
-
-        long alertId = "resistive".equals(decision.channel())
-                ? alertService.createResistiveAlert(dormId, null, decision, points, latestTs)
-                : alertService.createAlert(dormId, null, decision, points, latestTs, decision.channel());
-        log.info("生成告警 dorm={} alert={} rule={} power={}W step={}W duration={}s",
-                dormId, alertId, decision.ruleRef(), currentW, stepW, durationS);
+        return points;
     }
 
     private boolean recentlyAlerted(long dormId, String type, LocalDateTime now) {

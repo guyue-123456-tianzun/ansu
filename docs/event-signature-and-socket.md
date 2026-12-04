@@ -213,3 +213,27 @@ waveform_snippet(event_id, fs, v_json, i_json, before_ms, after_ms)
 - NILMTK：<https://github.com/nilmtk/nilmtk>（Apache-2.0）
 - PLAID 数据集：<https://figshare.com/articles/dataset/PLAID_-_A_Voltage_and_Current_Measurement_Dataset_for_Plug_Load_Appliance_Identification_in_Households/10084619/2>（CC BY 4.0）
 - xai-nilm：<https://github.com/arx7ti/xai-nilm>（MIT，代码未完整）
+
+## 11. 当前软件版实现（无硬件）
+
+暂不接硬件时，系统先落地“电表标量签名”：
+
+| 字段 | 来源 |
+|---|---|
+| `delta_p_w` | 最近约 5 秒功率增量 |
+| `steady_p_w` | 当前总功率 |
+| `pf` | 电表功率因数 |
+| `duration_s` | 连续 ≥300W 的持续时间 |
+| `signature` | `resistive_like` / `pc_like` / `motor_like` / `unknown` |
+| `cumulative_w` | 10 秒内同签名事件累计 |
+| `confidence` | 规则置信度，不等于模型准确率 |
+
+分类规则：
+
+- PF ≥ 0.985 且 ΔP ≥ 300W → `resistive_like`；
+- PF < 0.90 且 ΔP ≥ 300W → `motor_like`；
+- PF ≥ 0.90 且 ΔP ≥ 300W → `pc_like`；
+- 其余 → `unknown`。
+
+数据表：`event_signature`（V10）；学生告警详情展示 `事件签名 · 电表标量` 面板。
+THD、涌流、V-I 轨迹字段为 `null`，明确标注“未采集”，不伪造。

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.ansu.ai.AiClient;
 import com.ansu.common.TimeUtil;
 import com.ansu.safety.ThresholdService;
+import com.ansu.telemetry.EventSignatureService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -25,15 +26,17 @@ public class QueryService {
     private final ObjectMapper json;
     private final ThresholdService thresholds;
     private final AiClient aiClient;
+    private final EventSignatureService eventSignatures;
     /** 告警内容不变，AI 解释按告警缓存，避免每次打开详情都调用模型。 */
     private final Map<Long, Map<String, Object>> explainCache = new ConcurrentHashMap<>();
 
     public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds,
-                        AiClient aiClient) {
+                        AiClient aiClient, EventSignatureService eventSignatures) {
         this.jdbc = jdbc;
         this.json = json;
         this.thresholds = thresholds;
         this.aiClient = aiClient;
+        this.eventSignatures = eventSignatures;
     }
 
     /** 恢复倒计时：从学生“已撤除”那一刻开始算 restore_s 秒。 */
@@ -447,6 +450,8 @@ public class QueryService {
         data.put("restore_mode", restoreMode);
         data.put("recovery", recovery);
         data.put("penalty", penalty);
+        List<Map<String, Object>> signatures = eventSignatures.latestForAlert(alertId);
+        data.put("signature", signatures.isEmpty() ? null : signatures.get(0));
         data.put("available_actions", List.of("remove", "appeal", "learn"));
         return data;
     }
