@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,8 @@ public class TelemetryService {
     private boolean enabled;
 
     private int tickCount = 0;
+    /** 每间宿舍的慢漂移，避免曲线变成完全规则的 sine。 */
+    private final Map<Long, Double> drift = new ConcurrentHashMap<>();
 
     public TelemetryService(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
@@ -51,7 +54,13 @@ public class TelemetryService {
             String status = String.valueOf(row.get("status"));
             boolean quiet = "cut_off".equals(status) || "locked".equals(status);
             double base = 0.03 + ((dormId * 7) % 40) / 1000.0;
-            double kw = quiet ? 0.032 : Math.max(0.02, base + Math.sin(phase + dormId / 3.0) * 0.01);
+            double d = drift.getOrDefault(dormId, 0.0);
+            d = Math.max(-0.018, Math.min(0.024, d + java.util.concurrent.ThreadLocalRandom.current().nextGaussian() * 0.003));
+            drift.put(dormId, d);
+            double wave = Math.sin(phase + dormId / 3.0) * 0.006
+                    + Math.sin(phase * 0.37 + dormId) * 0.003;
+            double noise = java.util.concurrent.ThreadLocalRandom.current().nextGaussian() * 0.0015;
+            double kw = quiet ? 0.032 : Math.max(0.02, base + d + wave + noise);
             batch.add(new Object[]{dormId, now, kw, 0.98, 5, 28.0, "mock_event"});
         }
         jdbc.batchUpdate("""
@@ -70,22 +79,27 @@ public class TelemetryService {
     @EventListener(ApplicationReadyEvent.class)
     public void seedOnStartup() {
         if (!enabled) return;
-        LocalDateTime latest = jdbc.queryForObject("SELECT MAX(ts) FROM load_record", LocalDateTime.class);
-        if (latest != null && latest.isAfter(LocalDateTime.now(TimeUtil.ZONE).minusMinutes(10))) {
-            return;
-        }
-        seedRecentLoad();
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
+        // 按宿舍补齐，而不是看全局 MAX：某间宿舍被清空后仍能恢复曲线。
+        List<Long> missing = jdbc.query("""
+                SELECT d.id FROM dorm d
+                LEFT JOIN (SELECT dorm_id, MAX(ts) AS latest, COUNT(*) AS cnt FROM load_record GROUP BY dorm_id) l
+                  ON l.dorm_id = d.id
+                WHERE l.latest IS NULL OR l.latest < ? OR l.cnt < 50
+                ORDER BY d.id
+                """, (rs, rowNum) -> rs.getLong(1), now.minusMinutes(10));
+        if (!missing.isEmpty()) seedRecentLoad(missing);
     }
 
-    private void seedRecentLoad() {
-        List<Long> dormIds = jdbc.query("SELECT id FROM dorm ORDER BY id",
-                (rs, rowNum) -> rs.getLong(1));
+    private void seedRecentLoad(List<Long> dormIds) {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Object[]> batch = new ArrayList<>();
         for (Long dormId : dormIds) {
             double base = 0.03 + ((dormId * 7) % 40) / 1000.0;
             for (int i = 60; i >= 0; i--) {
-                double wave = Math.sin((i + dormId) / 9.0) * 0.011;
+                double wave = Math.sin((i + dormId) / 9.0) * 0.008
+                        + Math.sin((i * 0.37 + dormId) / 5.0) * 0.004
+                        + java.util.concurrent.ThreadLocalRandom.current().nextGaussian() * 0.002;
                 double kw = Math.max(0.02, base + wave);
                 batch.add(new Object[]{dormId, now.minusMinutes(i), kw, 0.98, 5, 28.0, "seed"});
             }

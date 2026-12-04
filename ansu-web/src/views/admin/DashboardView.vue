@@ -431,6 +431,8 @@ function renderChart() {
   }
   const peak = Math.max(...points.map((p: any) => p.p_w))
   const peakIndex = points.findIndex((p: any) => p.p_w === peak)
+  const threshold = thresholdValue.value
+  const yMax = Math.ceil(Math.max(peak * 1.18, threshold * 1.18, 100) / 100) * 100
   chart.setOption({
     grid: { left: 48, right: 72, top: 26, bottom: 30 },
     tooltip: { trigger: 'axis' },
@@ -443,6 +445,7 @@ function renderChart() {
     },
     yAxis: {
       type: 'value',
+      max: yMax,
       axisLabel: { color: '#8a99ad', fontSize: 11 },
       splitLine: { lineStyle: { color: '#eef2f7' } },
     },
@@ -458,9 +461,9 @@ function renderChart() {
           silent: true,
           symbol: 'none',
           data: [{
-            yAxis: thresholdValue.value,
-            label: { formatter: `阈值 ${thresholdValue.value}W`, color: '#b45309', position: 'insideEndTop' },
-            lineStyle: { color: '#d97706', type: 'dashed' },
+            yAxis: threshold,
+            label: { formatter: `安全阈值 ${threshold}W`, color: '#b45309', position: 'insideEndTop' },
+            lineStyle: { color: '#d97706', type: 'dashed', width: 1.2 },
           }],
         },
         markPoint: {
