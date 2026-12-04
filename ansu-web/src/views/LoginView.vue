@@ -86,7 +86,7 @@
                 {{ d.room_no }} 宿舍
               </option>
             </select>
-            <span class="hint">间</span>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </div>
           <p v-if="dormError" id="dorm-error" class="field-error" role="alert">{{ dormError }}</p>
         </div>
@@ -593,6 +593,20 @@ async function submit() {
   cursor: pointer;
 }
 .input select option { color: #10233f; background: #fff; }
+.input .select-chevron {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #7d93ad;
+  pointer-events: none;
+}
+.input .select-chevron {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #7d93ad;
+  pointer-events: none;
+}
 .input input::placeholder {
   color: var(--muted);
 }

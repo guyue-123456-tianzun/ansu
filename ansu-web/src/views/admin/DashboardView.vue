@@ -601,10 +601,16 @@ function resizeChart() {
   height: 32px;
   border: 1px solid #dfe9f8;
   border-radius: 8px;
-  background: #fff;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  appearance: none;
   color: #334b6b;
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 26px 0 9px;
+  cursor: pointer;
 }
 .test-inject {
   display: flex;
@@ -615,10 +621,16 @@ function resizeChart() {
   height: 32px;
   border: 1px solid #dfe9f8;
   border-radius: 8px;
-  background: #fff;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  appearance: none;
   color: #334b6b;
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 26px 0 9px;
+  cursor: pointer;
 }
 .head-actions {
   display: flex;
@@ -1401,10 +1413,16 @@ function resizeChart() {
   height: 32px;
   border: 1px solid #dfe9f8;
   border-radius: 8px;
-  background: #fff;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  appearance: none;
   color: #334b6b;
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 26px 0 9px;
+  cursor: pointer;
 }
 .test-inject {
   display: flex;
@@ -1415,10 +1433,16 @@ function resizeChart() {
   height: 32px;
   border: 1px solid #dfe9f8;
   border-radius: 8px;
-  background: #fff;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  appearance: none;
   color: #334b6b;
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 26px 0 9px;
+  cursor: pointer;
 }
 .head-actions {
     width: 100%;
