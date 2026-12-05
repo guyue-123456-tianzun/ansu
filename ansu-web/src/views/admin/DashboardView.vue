@@ -1,5 +1,8 @@
 <template>
   <div class="command-page">
+    <div class="bg-radar" aria-hidden="true" />
+    <div class="bg-sweep" aria-hidden="true" />
+    <div class="bg-grain" aria-hidden="true" />
     <aside class="side">
       <div class="brand">
         <div class="brand-mark">
@@ -614,14 +617,58 @@ onUnmounted(() => {
 
 <style scoped>
 .command-page {
-  --bg: #06172d; --panel: #0b2445; --panel-2: #0e2b51; --line: rgba(111,208,255,.15);
+  --bg: #05121f; --panel: rgba(8, 28, 50, .62); --panel-2: rgba(12, 38, 66, .55); --line: rgba(111,208,255,.16);
   --line-strong: rgba(111,208,255,.28); --text: #edf6ff; --muted: #8ca9c9; --faint: #7f9bbd;
   --accent: #6fd0ff; --blue: #2f7bff; --green: #3ddc97; --amber: #ffb74d; --red: #ff6b6b; --violet: #a99bff;
-  min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0,1fr); background: var(--bg); color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  position: relative; isolation: isolate;
+  min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0,1fr);
+  background: var(--bg); color: var(--text);
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
 }
+
+/* 背景：雷达图 → 模糊、压暗、加颗粒，形成磨砂底 */
+.bg-radar {
+  position: fixed; inset: -30px; z-index: 0; pointer-events: none;
+  background: url('../../assets/bg-radar.svg') center / cover no-repeat;
+  filter: blur(1.6px) saturate(1.25) brightness(1.02);
+  transform: scale(1.04);
+  opacity: 1;
+}
+.bg-radar::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(1280px 820px at 52% 44%, rgba(5, 18, 31, 0) 26%, rgba(5, 18, 31, .40) 84%),
+    linear-gradient(180deg, rgba(5, 18, 31, .34) 0%, rgba(5, 18, 31, .08) 46%, rgba(5, 18, 31, .48) 100%);
+}
+/* 雷达扫掠：很慢的锥形高光，关闭动效时不显示 */
+.bg-sweep {
+  position: fixed; left: 50%; top: 44%; width: 1120px; height: 1120px;
+  margin: -560px 0 0 -560px; z-index: 0; pointer-events: none;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(111, 208, 255, .16) 0deg, rgba(111, 208, 255, 0) 26deg, rgba(111, 208, 255, 0) 360deg);
+  mask-image: radial-gradient(circle, #000 12%, rgba(0,0,0,.75) 44%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, rgba(0,0,0,.75) 44%, transparent 72%);
+  opacity: .55;
+  animation: radar-sweep 46s linear infinite;
+}
+@keyframes radar-sweep { to { transform: rotate(360deg); } }
+/* 细颗粒，避免大面积渐变出现色带 */
+.bg-grain {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.side, .console-main { position: relative; z-index: 1; }
 .command-page *, .command-page *::before, .command-page *::after { box-sizing: border-box; }
 button, select { font: inherit; color: inherit; }
-.side { position: sticky; top: 0; height: 100vh; padding: 20px 14px 16px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; z-index: 3; }
+.side {
+  position: sticky; top: 0; height: 100vh; padding: 20px 14px 16px;
+  background: rgba(7, 24, 43, .72);
+  border-right: 1px solid rgba(111, 208, 255, .14);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  display: flex; flex-direction: column; gap: 16px; z-index: 3;
+}
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border-bottom: 1px solid var(--line); }
 .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, rgba(111,208,255,.24), rgba(47,123,255,.12)); border: 1px solid rgba(111,208,255,.35); color: var(--accent); }
 .brand-mark svg { width: 19px; height: 19px; }
@@ -642,7 +689,12 @@ button, select { font: inherit; color: inherit; }
 .side-foot .online { display: inline-flex; align-items: center; gap: 5px; color: var(--green); }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; }
 .console-main { min-width: 0; }
-.topbar { height: 62px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(6,23,45,.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 2; }
+.topbar {
+  height: 62px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line); background: rgba(6, 23, 45, .62);
+  backdrop-filter: blur(18px) saturate(135%); -webkit-backdrop-filter: blur(18px) saturate(135%);
+  position: sticky; top: 0; z-index: 4;
+}
 .crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
 .crumb b { color: var(--text); font-size: 13px; }
 .top-actions { display: flex; align-items: center; gap: 14px; }
@@ -673,7 +725,16 @@ button, select { font: inherit; color: inherit; }
 .ghost, .primary { height: 29px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
 .primary { border-color: rgba(111,208,255,.45); background: rgba(47,123,255,.20); color: var(--accent); }
 .kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 14px; }
-.kpi { padding: 13px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kpi {
+  padding: 13px 15px;
+  background-color: var(--panel);
+  background-image: linear-gradient(158deg, rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .012) 40%, rgba(255, 255, 255, 0) 66%);
+  border: 1px solid rgba(126, 190, 240, .18); border-radius: 12px;
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
 .kpi-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(111,208,255,.10); color: var(--accent); flex: none; }
 .kpi-ico.amber { background: rgba(255,183,77,.10); color: var(--amber); }.kpi-ico.green { background: rgba(61,220,151,.10); color: var(--green); }.kpi-ico.violet { background: rgba(169,155,255,.10); color: var(--violet); }
 .kpi-ico svg { width: 16px; height: 16px; }
@@ -685,7 +746,15 @@ button, select { font: inherit; color: inherit; }
 .loading { padding: 40px; color: var(--muted); font-size: 12px; }
 .command-grid { display: grid; grid-template-columns: 282px minmax(0,1fr) 310px; gap: 14px; align-items: stretch; }
 .left-stack, .center-stack, .right-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 22px 50px -34px rgba(0,0,0,.65); min-width: 0; }
+.panel {
+  background-color: var(--panel);
+  background-image: linear-gradient(158deg, rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .015) 34%, rgba(255, 255, 255, 0) 62%);
+  border: 1px solid rgba(126, 190, 240, .20); border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 26px 60px -36px rgba(0, 0, 0, .8);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  min-width: 0;
+}
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; }
 .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .panel-head .more { border: 0; background: transparent; color: var(--muted); font-size: 9.5px; cursor: pointer; padding: 0; }
