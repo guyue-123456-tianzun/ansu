@@ -127,7 +127,6 @@
       @click="openPanel"
     >
       <span class="aw-launcher-avatar"><Mascot /></span>
-      <span class="aw-dot" />
       <span class="aw-tip">有问题？问小安</span>
     </button>
   </div>
@@ -752,37 +751,43 @@ async function scrollToBottom() {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 64px;
-  height: 64px;
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
-  border: 1px solid rgba(29, 78, 216, 0.26);
-  background: linear-gradient(160deg, #ffffff 0%, #e8f3ff 52%, #cfe4fc 100%);
-  box-shadow: 0 14px 30px rgba(11, 37, 69, 0.20), 0 2px 6px rgba(11, 37, 69, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
   display: grid;
   place-items: center;
   padding: 0;
+  transition: transform 0.18s ease;
 }
-.aw-launcher-avatar {
-  width: 58px;
-  height: 58px;
-  display: block;
-}
-.aw-dot {
+.aw-launcher::before {
+  content: '';
   position: absolute;
-  right: 2px;
-  top: 2px;
-  width: 10px;
-  height: 10px;
+  inset: 2px;
   border-radius: 50%;
-  background: #22c55e;
-  border: 2px solid #fff;
+  background: radial-gradient(circle at 50% 58%, rgba(111, 208, 255, 0.34), rgba(111, 208, 255, 0) 68%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.aw-launcher:hover { transform: translateY(-1px) scale(1.02); }
+.aw-launcher:hover::before,
+.aw-launcher:focus-visible::before { opacity: 1; }
+.aw-launcher:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }
+.aw-launcher-avatar {
+  width: 62px;
+  height: 62px;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(6, 24, 43, 0.28));
+  position: relative;
+  z-index: 1;
 }
 .aw-tip {
   position: absolute;
-  right: 76px;
-  bottom: 17px;
+  right: 78px;
+  bottom: 20px;
   white-space: nowrap;
   padding: 6px 9px;
   border-radius: 7px;
