@@ -684,19 +684,20 @@ onMounted(load)
   color: var(--ink-2);
   min-width: 0;
 }
-.opt.correct { border-color: #9fceb0; background: var(--success-soft); color: #14532d; }
+.opt.correct { border-color: rgba(74, 222, 128, .35); background: rgba(74, 222, 128, .14); color: #d7fbe4; }
 .opt-letter {
+  background: rgba(255, 255, 255, .08);
+  color: var(--ink-2);
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  background: #f1f5f9;
   display: grid;
   place-items: center;
   font-size: 10px;
   font-weight: 600;
   flex: none;
 }
-.opt.correct .opt-letter { background: #fff; color: var(--success); }
+.opt.correct .opt-letter { background: rgba(74, 222, 128, .22); color: #a7f3c6; }
 .opt-text { flex: 1; min-width: 0; }
 .opt-flag { font-size: 9.5px; color: var(--success); flex: none; }
 .q-exp { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--muted); }

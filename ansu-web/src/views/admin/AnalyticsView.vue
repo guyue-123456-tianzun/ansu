@@ -206,24 +206,24 @@ function renderChart() {
   chart.setOption({
     grid: { left: 42, right: 46, top: 34, bottom: 28 },
     tooltip: { trigger: 'axis' },
-    legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 8, textStyle: { color: '#8a99ad', fontSize: 11 } },
+    legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 8, textStyle: { color: '#a9c1d8', fontSize: 11 } },
     xAxis: {
       type: 'category',
       data: daily.map((d: any) => d.date.slice(5)),
-      axisLabel: { color: '#8a99ad', fontSize: 11 },
-      axisLine: { lineStyle: { color: '#e6edf6' } },
+      axisLabel: { color: '#a9c1d8', fontSize: 11 },
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,.16)' } },
       axisTick: { show: false },
     },
     yAxis: [
       {
         type: 'value', name: '条', nameTextStyle: { color: '#8a99ad', fontSize: 10 },
-        axisLabel: { color: '#8a99ad', fontSize: 11 },
+        axisLabel: { color: '#a9c1d8', fontSize: 11 },
         splitLine: { lineStyle: { color: '#eef2f7' } }, minInterval: 1,
       },
       {
         type: 'value', name: '%', max: 100, min: 0,
         nameTextStyle: { color: '#8a99ad', fontSize: 10 },
-        axisLabel: { color: '#8a99ad', fontSize: 11, formatter: '{value}' },
+        axisLabel: { color: '#a9c1d8', fontSize: 11, formatter: '{value}' },
         splitLine: { show: false },
       },
     ],

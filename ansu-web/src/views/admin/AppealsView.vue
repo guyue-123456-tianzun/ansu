@@ -735,9 +735,9 @@ onMounted(load)
 }
 .ab-tags span {
   font-size: 10px;
-  color: var(--faint);
-  background: #fff;
-  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(122, 180, 240, .20);
   border-radius: 5px;
   padding: 1px 6px;
 }

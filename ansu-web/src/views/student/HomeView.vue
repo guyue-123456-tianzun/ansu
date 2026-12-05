@@ -1660,8 +1660,9 @@ onUnmounted(() => {
 /* ---------- 2026-12 student skin: light service desk ---------- */
 .m-page {
   background:
-    radial-gradient(900px 500px at 8% -10%, rgba(111, 208, 255, .12), transparent 60%),
-    var(--bg);
+    radial-gradient(900px 520px at 8% -10%, rgba(59, 141, 255, .16), transparent 60%),
+    radial-gradient(700px 460px at 100% 100%, rgba(29, 78, 216, .08), transparent 66%),
+    linear-gradient(135deg, #f8fcff 0%, #eef6ff 52%, #eaf2fd 100%);
 }
 .m-page .m-appbar {
   height: 64px;

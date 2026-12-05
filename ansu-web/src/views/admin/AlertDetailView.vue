@@ -161,14 +161,14 @@ function drawChart() {
     xAxis: {
       type: 'category',
       data: points.map((p: any) => String(p.ts || '').slice(11, 19)),
-      axisLabel: { fontSize: 10, color: '#7189a6' },
-      axisLine: { lineStyle: { color: '#dfe9f8' } },
+      axisLabel: { fontSize: 10, color: '#a9c1d8' },
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,.16)' } },
     },
     yAxis: {
       type: 'value',
       name: 'W',
       nameTextStyle: { color: '#7189a6', fontSize: 10 },
-      axisLabel: { fontSize: 10, color: '#7189a6' },
+      axisLabel: { fontSize: 10, color: '#a9c1d8' },
       splitLine: { lineStyle: { color: '#eef3fa' } },
     },
     series: [{
@@ -310,4 +310,92 @@ onBeforeUnmount(() => chart?.dispose())
   .alert-side { display: none; }
   .detail-layout { padding: 18px; }
 }
+
+/* ---- 深蓝色工作台适配 ---- */
+.hero h1 { color: var(--ink); }
+.hero .sub, .hero p { color: var(--muted); }
+.btn {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(122, 180, 240, .20);
+  color: #dbeaff;
+}
+.btn:hover { border-color: rgba(140, 196, 255, .40); color: #fff; }
+.stats div {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.stats b { color: var(--ink); }
+.card {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.card-head h2 { color: var(--ink); }
+.sig-grid b { color: var(--ink); }
+.kv p, .tl b { color: var(--muted); }
+.tag { background: rgba(77, 157, 255, .16); color: #8cc4ff; }
+.tag.warning { background: rgba(245, 158, 11, .16); color: #fbbf24; }
+.tag.outline { background: transparent; border-color: rgba(122, 180, 240, .30); color: var(--muted); }
+.chip { background: rgba(77, 157, 255, .16); color: #8cc4ff; }
+.chip.warn { background: rgba(245, 158, 11, .16); color: #fbbf24; }
+.chip.info { background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+.alert-side {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.side-head { color: var(--muted); border-bottom-color: rgba(122, 180, 240, .12); }
+.side-head b { background: rgba(77, 157, 255, .18); color: #8cc4ff; }
+.side-row { border-bottom-color: rgba(122, 180, 240, .10); }
+.side-row:hover { background: rgba(77, 157, 255, .10); }
+.side-row.on { background: rgba(77, 157, 255, .18); }
+.side-main b { color: var(--ink); }
+.side-main span { color: var(--muted); }
+.side-empty { color: var(--faint); }
+
+/* ---- 深蓝色工作台适配 ---- */
+.hero h1 { color: var(--ink); }
+.hero .sub, .hero p { color: var(--muted); }
+.btn {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(122, 180, 240, .20);
+  color: #dbeaff;
+}
+.btn:hover { border-color: rgba(140, 196, 255, .40); color: #fff; }
+.stats div {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.stats b { color: var(--ink); }
+.card {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.card-head h2 { color: var(--ink); }
+.sig-grid b { color: var(--ink); }
+.kv p, .tl b { color: var(--muted); }
+.tag { background: rgba(77, 157, 255, .16); color: #8cc4ff; }
+.tag.warning { background: rgba(245, 158, 11, .16); color: #fbbf24; }
+.tag.outline { background: transparent; border-color: rgba(122, 180, 240, .30); color: var(--muted); }
+.chip { background: rgba(77, 157, 255, .16); color: #8cc4ff; }
+.chip.warn { background: rgba(245, 158, 11, .16); color: #fbbf24; }
+.chip.info { background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+.alert-side {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+}
+.side-head { color: var(--muted); border-bottom-color: rgba(122, 180, 240, .12); }
+.side-head b { background: rgba(77, 157, 255, .18); color: #8cc4ff; }
+.side-row { border-bottom-color: rgba(122, 180, 240, .10); }
+.side-row:hover { background: rgba(77, 157, 255, .10); }
+.side-row.on { background: rgba(77, 157, 255, .18); }
+.side-main b { color: var(--ink); }
+.side-main span { color: var(--muted); }
+.side-empty { color: var(--faint); }
+.sig-grid div { background: rgba(255, 255, 255, .05); }
+.sig-grid span, .sig-grid b small, .note, .kv span, .tl span { color: var(--muted); }
+.tl { border-bottom-color: rgba(122, 180, 240, .10); }
+.tl i { background: #6cb0ff; }
+.sig-grid div { background: rgba(255, 255, 255, .05); }
+.sig-grid span, .sig-grid b small, .note, .kv span, .tl span { color: var(--muted); }
+.tl { border-bottom-color: rgba(122, 180, 240, .10); }
+.tl i { background: #6cb0ff; }
 </style>
