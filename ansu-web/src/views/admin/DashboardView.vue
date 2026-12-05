@@ -643,8 +643,8 @@ onUnmounted(() => {
 
 <style scoped>
 .command-page {
-  --bg: #05121f; --panel: rgba(8, 28, 50, .62); --panel-2: rgba(12, 38, 66, .55); --line: rgba(111,208,255,.16);
-  --line-strong: rgba(111,208,255,.28); --text: #edf6ff; --muted: #8ca9c9; --faint: #7f9bbd;
+  --bg: #081d30; --panel: rgba(20, 52, 84, .66); --panel-2: rgba(26, 62, 98, .58); --line: rgba(126,186,246,.22);
+  --line-strong: rgba(126,186,246,.34); --text: #f4f9ff; --muted: #a8c2dc; --faint: #94b0cc;
   --accent: #6fd0ff; --blue: #2f7bff; --green: #3ddc97; --amber: #ffb74d; --red: #ff6b6b; --violet: #a99bff;
   position: relative; isolation: isolate;
   min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0,1fr);
@@ -656,15 +656,15 @@ onUnmounted(() => {
 .bg-radar {
   position: fixed; inset: -30px; z-index: 0; pointer-events: none;
   background: url('../../assets/bg-radar.svg') center / cover no-repeat;
-  filter: blur(1.6px) saturate(1.25) brightness(1.02);
+  filter: blur(1.6px) saturate(1.25) brightness(1.22);
   transform: scale(1.04);
   opacity: 1;
 }
 .bg-radar::after {
   content: ''; position: absolute; inset: 0;
   background:
-    radial-gradient(1280px 820px at 52% 44%, rgba(5, 18, 31, 0) 26%, rgba(5, 18, 31, .40) 84%),
-    linear-gradient(180deg, rgba(5, 18, 31, .34) 0%, rgba(5, 18, 31, .08) 46%, rgba(5, 18, 31, .48) 100%);
+    radial-gradient(1280px 820px at 52% 44%, rgba(5, 18, 31, 0) 26%, rgba(6, 22, 38, .30) 84%),
+    linear-gradient(180deg, rgba(6, 22, 38, .26) 0%, rgba(6, 22, 38, .04) 46%, rgba(6, 22, 38, .36) 100%);
 }
 /* 雷达扫掠：很慢的锥形高光，关闭动效时不显示 */
 .bg-sweep {
@@ -730,7 +730,7 @@ button, select { font: inherit; color: inherit; }
 .console-main { min-width: 0; }
 .topbar {
   height: 62px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between;
-  border-bottom: 1px solid var(--line); background: rgba(6, 23, 45, .62);
+  border-bottom: 1px solid var(--line); background: rgba(11, 35, 58, .66);
   backdrop-filter: blur(18px) saturate(135%); -webkit-backdrop-filter: blur(18px) saturate(135%);
   position: sticky; top: 0; z-index: 4;
 }

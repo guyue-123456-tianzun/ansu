@@ -187,14 +187,14 @@ onUnmounted(() => {
   grid-template-columns: 224px minmax(0, 1fr);
   color-scheme: dark;
   /* 深蓝色板：宿舍电力管理端 */
-  --bg: #06182b;
-  --surface: #0f2a4a;
-  --ink: #e9f2fc;
-  --ink-2: #cbdcf0;
-  --muted: #a3bcd6;
-  --faint: #89a6c2;
-  --line: rgba(122, 180, 240, .18);
-  --line-soft: rgba(122, 180, 240, .10);
+  --bg: #0a2137;
+  --surface: #173a5e;
+  --ink: #f2f8ff;
+  --ink-2: #d9e8f8;
+  --muted: #b6cbe1;
+  --faint: #9ab5cf;
+  --line: rgba(126, 186, 246, .24);
+  --line-soft: rgba(126, 186, 246, .14);
   --accent: #6cb0ff;
   --accent-strong: #8cc4ff;
   --accent-soft: rgba(77, 157, 255, .16);
@@ -218,8 +218,8 @@ onUnmounted(() => {
 .side {
   height: 100dvh; padding: 20px 14px 14px;
   background:
-    radial-gradient(420px 260px at 50% -8%, rgba(77, 157, 255, .22), transparent 70%),
-    linear-gradient(180deg, #071c33 0%, #0a2a4a 54%, #07203a 100%);
+    radial-gradient(420px 260px at 50% -8%, rgba(92, 172, 255, .28), transparent 70%),
+    linear-gradient(180deg, #0b2a44 0%, #11405f 54%, #0b2d49 100%);
   border-right: 1px solid rgba(111, 180, 255, .14);
   display: flex; flex-direction: column; gap: 16px; overflow: auto;
 }
@@ -265,7 +265,7 @@ onUnmounted(() => {
 .topbar {
   position: relative; z-index: 50;
   height: 62px; flex: none; padding: 0 24px;
-  background: rgba(6, 22, 40, .92);
+  background: rgba(10, 32, 54, .92);
   border-bottom: 1px solid rgba(111, 180, 255, .14);
   backdrop-filter: blur(10px);
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -300,13 +300,13 @@ onUnmounted(() => {
 .content {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px;
   padding: 20px 24px 26px; overflow: auto;
-  background-color: #06182b;
+  background-color: #0b2740;
   background-image:
-    radial-gradient(900px 500px at 92% -10%, rgba(59, 141, 255, .26), transparent 60%),
-    radial-gradient(720px 460px at -6% 104%, rgba(29, 78, 216, .22), transparent 62%),
-    linear-gradient(rgba(120, 180, 255, .055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 180, 255, .055) 1px, transparent 1px),
-    linear-gradient(180deg, #071b31 0%, #061627 100%);
+    radial-gradient(900px 500px at 92% -10%, rgba(80, 160, 255, .30), transparent 60%),
+    radial-gradient(720px 460px at -6% 104%, rgba(46, 110, 230, .24), transparent 62%),
+    linear-gradient(rgba(140, 195, 255, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 195, 255, .07) 1px, transparent 1px),
+    linear-gradient(180deg, #0c2b45 0%, #081e32 100%);
   background-size: auto, auto, 36px 36px, 36px 36px, auto;
 }
 /* 内容区是纵向 flex，禁止子块被压缩，否则长页面会把页头挤扁 */
@@ -316,8 +316,8 @@ onUnmounted(() => {
   padding: 18px 22px;
   color: #eaf3ff;
   background:
-    radial-gradient(560px 220px at 88% -30%, rgba(97, 178, 255, .40), transparent 70%),
-    linear-gradient(105deg, #113f6e 0%, #1a578f 58%, #123f6c 100%);
+    radial-gradient(560px 220px at 88% -30%, rgba(120, 195, 255, .46), transparent 70%),
+    linear-gradient(105deg, #17548a 0%, #2273ad 58%, #18547f 100%);
   border: 1px solid rgba(126, 196, 255, .34);
   border-radius: 16px;
   box-shadow: 0 22px 44px -34px rgba(8, 36, 66, .85);
@@ -366,14 +366,14 @@ onUnmounted(() => {
 }
 .console-shell :deep(.card) {
   border-radius: 16px;
-  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
-  border-color: rgba(122, 180, 240, .16);
+  background: linear-gradient(160deg, rgba(34, 74, 114, .96), rgba(20, 50, 84, .98));
+  border-color: rgba(126, 186, 246, .24);
   box-shadow: 0 26px 52px -34px rgba(1, 8, 18, .9);
 }
 .console-shell :deep(.kpi) {
   border-radius: 14px;
-  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
-  border-color: rgba(122, 180, 240, .16);
+  background: linear-gradient(160deg, rgba(34, 74, 114, .96), rgba(20, 50, 84, .98));
+  border-color: rgba(126, 186, 246, .24);
   box-shadow: 0 22px 44px -32px rgba(1, 8, 18, .85);
 }
 .console-shell :deep(.thead) { background: rgba(255, 255, 255, .04); }

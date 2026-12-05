@@ -126,7 +126,7 @@ watch(() => route.path, sync, { immediate: true })
   align-items: center;
   gap: 8px;
   padding: 7px 24px 0;
-  background: rgba(6, 22, 40, .46);
+  background: rgba(11, 35, 58, .52);
   border-bottom: 1px solid rgba(111, 180, 255, .12);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -148,8 +148,8 @@ watch(() => route.path, sync, { immediate: true })
   border: 1px solid rgba(111, 180, 255, .14);
   border-bottom-color: transparent;
   border-radius: 8px 8px 0 0;
-  background: rgba(255, 255, 255, .035);
-  color: #9fbcd9;
+  background: rgba(255, 255, 255, .06);
+  color: #b6cee6;
   font-size: 11px;
   white-space: nowrap;
   transition: color .15s, background .15s, border-color .15s;
@@ -169,7 +169,7 @@ watch(() => route.path, sync, { immediate: true })
 .tab-main:focus-visible { outline: 2px solid #4d9dff; outline-offset: 1px; border-radius: 5px; }
 .tab:hover { color: #d6e9ff; background: rgba(77, 157, 255, .10); }
 .tab.on {
-  background: rgba(77, 157, 255, .16);
+  background: rgba(77, 157, 255, .22);
   border-color: rgba(120, 190, 250, .38);
   border-bottom-color: transparent;
   color: #eaf5ff;

@@ -876,4 +876,61 @@ async function scrollToBottom() {
   .aw-panel-leave-active { transition: none; }
   .aw-typing i, .aw-spin, .aw-cursor { animation: none; }
 }
+/* ---- 深色玻璃主题（与安宿深蓝界面统一） ---- */
+.aw-panel {
+  background:
+    radial-gradient(520px 260px at 88% -10%, rgba(77, 157, 255, .18), transparent 66%),
+    linear-gradient(160deg, rgba(16, 42, 71, .96), rgba(8, 24, 42, .97));
+  border-color: rgba(126, 190, 240, .24);
+  color: #eaf4ff;
+  box-shadow: 0 28px 70px -22px rgba(0, 0, 0, .78), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.aw-id b { color: #f2f8ff; }
+.aw-status { color: #9fbcd9; }
+.aw-textbtn {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(126, 190, 240, .20);
+  color: #c3d6ea;
+}
+.aw-textbtn:hover { color: #8cc4ff; border-color: rgba(140, 200, 255, .45); }
+.aw-lead,
+.aw-note,
+.aw-quick-label,
+.aw-tipbox,
+.aw-cite,
+.aw-cite-preview,
+.aw-cite-body,
+.aw-feature-list span,
+.aw-starter-q { color: #a3bdd8; }
+.aw-caps span { background: rgba(77, 157, 255, .14); color: #8cc4ff; }
+.aw-feature-list div { background: rgba(77, 157, 255, .08); border-color: rgba(126, 190, 240, .16); }
+.aw-feature-list b { color: #8cc4ff; }
+.aw-starters button {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(126, 190, 240, .16);
+  color: #eaf4ff;
+}
+.aw-starters button:hover { background: rgba(255, 255, 255, .10); border-color: rgba(140, 200, 255, .45); }
+.aw-msg.user {
+  background: rgba(77, 157, 255, .20);
+  border-color: rgba(111, 180, 255, .32);
+  color: #eaf4ff;
+}
+.aw-msg.bot {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(126, 190, 240, .16);
+  color: #eaf4ff;
+}
+.aw-cite { background: rgba(77, 157, 255, .10); }
+.aw-cite-body { background: rgba(255, 255, 255, .05); }
+.aw-cite-body b { color: #eaf4ff; }
+.aw-quick button {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(126, 190, 240, .18);
+  color: #b6cbe1;
+}
+.aw-form { background: rgba(255, 255, 255, .06); border-color: rgba(126, 190, 240, .20); }
+.aw-form input { color: #eaf4ff; }
+.aw-form input::placeholder { color: #8fabca; }
+.aw-tip { background: #0d2745; border-color: rgba(126, 190, 240, .24); color: #eaf4ff; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7); }
 </style>
