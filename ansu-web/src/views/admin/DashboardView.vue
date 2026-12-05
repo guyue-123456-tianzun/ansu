@@ -65,9 +65,9 @@
       </div>
 
       <div class="side-foot">
-        <div class="row"><span>值班宿管</span><b>{{ auth.user?.display_name || '宿管 01' }}</b></div>
+        <div class="row"><span>值班账号</span><b>{{ auth.user?.display_name || '宿管 01' }}</b></div>
+        <div class="row"><span>登录角色</span><b>宿管</b></div>
         <div class="row"><span>在线状态</span><span class="online"><i class="dot" />正常</span></div>
-        <div class="row"><span>版本</span><span>v1.0 · 1号楼</span></div>
       </div>
     </aside>
 
@@ -689,10 +689,10 @@ onUnmounted(() => {
 button, select { font: inherit; color: inherit; }
 .side {
   position: sticky; top: 0; height: 100vh; padding: 20px 14px 16px;
-  background: rgba(7, 24, 43, .72);
-  border-right: 1px solid rgba(111, 208, 255, .14);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  background:
+    radial-gradient(420px 260px at 50% -8%, rgba(77, 157, 255, .22), transparent 70%),
+    linear-gradient(180deg, #071c33 0%, #0a2a4a 54%, #07203a 100%);
+  border-right: 1px solid rgba(111, 180, 255, .14);
   display: flex; flex-direction: column; gap: 16px; z-index: 3;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border-bottom: 1px solid var(--line); }
@@ -701,18 +701,31 @@ button, select { font: inherit; color: inherit; }
 .brand b { display: block; font-size: 15px; letter-spacing: 1.2px; }
 .brand span { display: block; margin-top: 2px; font-size: 8px; letter-spacing: 1.3px; color: var(--muted); }
 .nav-group { display: flex; flex-direction: column; gap: 3px; }
-.nav-label { padding: 7px 9px 3px; font-size: 9px; letter-spacing: 1.2px; color: var(--faint); }
-.nav-item { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; text-decoration: none; font-size: 12px; }
+.nav-label { padding: 7px 9px 3px; font-size: 9px; letter-spacing: 1.2px; color: #7d9fc2; }
+.nav-item { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: #a8c3de; text-align: left; cursor: pointer; text-decoration: none; font-size: 12px; transition: background .16s, color .16s; }
 .nav-item svg { width: 15px; height: 15px; flex: none; opacity: .8; }
-.nav-item:hover { background: rgba(111,208,255,.08); color: var(--text); }
-.nav-item.on { background: rgba(47,123,255,.18); color: var(--accent); font-weight: 600; }
-.nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 9px; background: rgba(255,183,77,.18); color: var(--amber); }
-.nav-item.on .nav-badge { background: rgba(111,208,255,.16); color: var(--accent); }
-.side-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; }
-.side-foot .row { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
+.nav-item:hover { background: rgba(77, 157, 255, .12); color: #d3e8ff; }
+.nav-item.on { background: linear-gradient(90deg, rgba(77, 157, 255, .24), rgba(77, 157, 255, .07)); color: #8cc4ff; font-weight: 600; box-shadow: inset 3px 0 0 #4d9dff; }
+.nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 9px; background: rgba(245, 158, 11, .18); color: #fbbf24; }
+.nav-item.on .nav-badge { background: rgba(77, 157, 255, .2); color: #8cc4ff; }
+.side-foot {
+  margin-top: auto;
+  border: 1px solid rgba(111, 180, 255, .16);
+  border-radius: 12px;
+  padding: 10px 10px 9px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .07), rgba(77, 157, 255, .05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.side-foot::after {
+  content: '让每一度电，都有迹可循';
+  display: block; margin-top: 8px; padding-top: 7px;
+  border-top: 1px solid rgba(111, 180, 255, .14);
+  color: #7395b8; font-size: 8px; letter-spacing: .2px;
+}
+.side-foot .row { display: flex; align-items: center; justify-content: space-between; color: #9db8d4; font-size: 10px; }
 .side-foot .row + .row { margin-top: 8px; }
-.side-foot b { color: var(--text); font-weight: 500; }
-.side-foot .online { display: inline-flex; align-items: center; gap: 5px; color: var(--green); }
+.side-foot b { color: #e4f0ff; font-weight: 500; }
+.side-foot .online { display: inline-flex; align-items: center; gap: 5px; color: #4ade80; }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; }
 .console-main { min-width: 0; }
 .topbar {

@@ -206,7 +206,7 @@ async function submit() {
     const user = await auth.loginByRole(role.value,
       role.value === 'student' ? Number(dormId.value.trim()) : undefined)
     ElMessage.success(`欢迎，${user.display_name}`)
-    await router.push(user.role === 'manager' ? '/admin/appeals' : '/m/home')
+    await router.push(user.role === 'manager' ? '/admin/dashboard' : '/m/home')
   } catch (error: any) {
     loginError.value = error?.response?.data?.message || '登录失败，请检查身份或稍后重试'
     await nextTick()
