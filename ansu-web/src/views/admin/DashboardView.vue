@@ -1,421 +1,431 @@
 <template>
-  <AdminShell
-    active="dashboard"
-    :appeal-count="summary?.pending_appeals || 0"
-    :unread-count="summary?.unread_notifications || 0"
-  >
-    <div class="page-head">
-      <h1>
-        安全大屏
-        <span class="meta">
-          <span>1 号楼</span><span class="sep" /><span>{{ dorms.length }} 间宿舍</span>
-          <span class="sep" /><span>更新于 {{ clock }}</span>
-        </span>
-      </h1>
-      <div class="head-actions">
-        <div v-if="canInject" class="test-inject">
-          <select v-model.number="injectDormId" aria-label="选择注入宿舍">
-            <option v-for="d in dorms" :key="d.id" :value="d.id">{{ d.room_no }} 宿舍</option>
-          </select>
-          <select v-model="injectScenario" aria-label="选择合成数据场景">
-            <option value="normal">正常多设备</option>
-            <option value="heater">热得快 800W</option>
-            <option value="two_heaters">两台 500W 先后</option>
-            <option value="mixed">电脑+热得快混合</option>
-            <option value="motor">吹风机 1800W</option>
-          </select>
-          <button class="btn" :disabled="injecting" @click="injectTest">
-            {{ injecting ? '注入中…' : '注入合成数据' }}
-          </button>
+  <div class="command-page">
+    <aside class="side">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="currentColor" /></svg>
         </div>
-        <button class="btn" @click="router.push('/admin/appeals')">
-          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          申诉工作台
-        </button>
+        <div><b>安宿</b><span>SAFETY CONSOLE</span></div>
       </div>
-    </div>
 
-    <div v-if="error" class="state-banner" role="alert">
-      <span>数据加载失败：{{ error }}</span>
-      <button class="btn sm" @click="refresh">重试</button>
-    </div>
+      <div class="nav-group">
+        <div class="nav-label">监控中心</div>
+        <RouterLink class="nav-item on" to="/admin/dashboard">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /></svg>
+          安全大屏
+        </RouterLink>
+        <a class="nav-item" href="#alerts" @click.prevent="scrollAlerts">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          实时告警<span class="nav-badge">{{ openAlerts.length }}</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">处置中心</div>
+        <RouterLink class="nav-item" to="/admin/appeals">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          申诉工作台<span class="nav-badge">{{ summary?.pending_appeals || 0 }}</span>
+        </RouterLink>
+        <RouterLink class="nav-item" to="/admin/repairs">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-1.8-1.8a3.5 3.5 0 0 0-4.7-4.7L4.7 12.7 3 11l8-8 1.8 1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="m6 18 2.5-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          报修工单
+        </RouterLink>
+        <RouterLink class="nav-item" to="/admin/notifications">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          通知
+        </RouterLink>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">内容与规则</div>
+        <RouterLink class="nav-item" to="/admin/regulations">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M14 3.8v5h5M9 13h6M9 16.4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          规定库
+        </RouterLink>
+        <RouterLink class="nav-item" to="/admin/quizzes">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><path d="m8.5 17 1.6 1.6L13 15.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          出题工作台
+        </RouterLink>
+        <RouterLink class="nav-item" to="/admin/briefings">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8.4L19 8.4v11.8H6V3.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M14 3.8v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          简报中心
+        </RouterLink>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">运营分析</div>
+        <RouterLink class="nav-item" to="/admin/analytics">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          数据分析
+        </RouterLink>
+        <RouterLink class="nav-item" to="/admin/provenance">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 8h14M7 14h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          数据凭证
+        </RouterLink>
+      </div>
 
-    <div class="kpis">
-      <div class="kpi">
-        <div class="k-label"><span class="dot ok" />正常</div>
-        <div class="k-value num">{{ summary ? summary.counts.normal : '—' }}</div>
-        <div class="trend">{{ dorms.length }} 间中</div>
+      <div class="side-foot">
+        <div class="row"><span>值班宿管</span><b>{{ auth.user?.display_name || '宿管 01' }}</b></div>
+        <div class="row"><span>在线状态</span><span class="online"><i class="dot" />正常</span></div>
+        <div class="row"><span>版本</span><span>v1.0 · 1号楼</span></div>
       </div>
-      <div class="kpi warn">
-        <div class="k-label"><span class="dot warn" />提醒</div>
-        <div class="k-value num">{{ summary ? summary.counts.warned : '—' }}</div>
-        <div class="trend">{{ summary?.counts.warned ? '待学生确认' : '无待确认' }}</div>
-      </div>
-      <div class="kpi danger">
-        <div class="k-label"><span class="dot danger" />分闸</div>
-        <div class="k-value num">{{ summary ? summary.counts.cut_off : '—' }}</div>
-        <div class="trend">{{ cutOffText }}</div>
-      </div>
-      <div class="kpi">
-        <div class="k-label"><span class="dot info" />锁定</div>
-        <div class="k-value num">{{ summary ? summary.counts.locked : '—' }}</div>
-        <div class="trend">{{ lockedText }}</div>
-      </div>
-      <div class="kpi ok">
-        <div class="k-label"><span class="dot ok" />闭环率</div>
-        <div class="k-value num">{{ summary ? Math.round(summary.closure_rate * 100) : '—' }}<small>%</small></div>
-        <div class="trend">近 7 日</div>
-      </div>
-      <div class="kpi">
-        <div class="k-label">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="color: var(--accent-2)"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-          总功率
+    </aside>
+
+    <main class="console-main">
+      <header class="topbar">
+        <div class="crumb"><b>1 号楼</b><span>/</span><span>学生社区</span><span>/</span><span>安全大屏</span></div>
+        <div class="top-actions">
+          <button class="mode-btn" @click="router.push('/admin/appeals')">工作台</button>
+          <span class="live-pill"><i />{{ dorms.length || 0 }} 间在线</span>
+          <span class="clock num">{{ clock }}</span>
+          <div class="user"><span class="avatar">宿</span><div><b>{{ auth.user?.display_name || '宿管 01' }}</b><span>值班中</span></div></div>
         </div>
-        <div class="k-value num">{{ summary ? summary.total_power_w : '—' }}<small> W</small></div>
-        <div class="trend">全楼合计</div>
-      </div>
-    </div>
+      </header>
 
-    <div class="grid">
-      <!-- 左：宿舍状态 -->
-      <aside class="card dorms">
-        <div class="head">
-          <div class="section-title"><h3>宿舍状态</h3><span class="count">{{ dorms.length }} 间</span></div>
-          <div class="filter">
-            <button :class="{ on: dormFilter === 'all' }" @click="dormFilter = 'all'">全部</button>
-            <button :class="{ on: dormFilter === 'abnormal' }" @click="dormFilter = 'abnormal'">异常 {{ abnormalCount }}</button>
-            <button :class="{ on: dormFilter === 'locked' }" @click="dormFilter = 'locked'">锁定</button>
+      <section class="view">
+        <div v-if="error" class="state-banner" role="alert"><span>数据加载失败：{{ error }}</span><button @click="refresh">重试</button></div>
+        <div class="screen-head">
+          <div><h1>安全大屏</h1><p class="sub">1 号楼 · {{ dorms.length || 20 }} 间宿舍 · 每 5 秒刷新 · 最近同步 {{ lastSync }}</p></div>
+          <div class="head-right">
+            <button class="ghost" @click="router.push('/admin/briefings')">导出值班记录</button>
+            <button v-if="canInject" class="primary" @click="openInject">+ 注入测试数据</button>
           </div>
         </div>
-        <div class="dorm-list">
-          <button
-            v-for="d in filteredDorms"
-            :key="d.id"
-            class="dorm"
-            :class="[{ active: selectedDorm === d.id }, d.status]"
-            @click="selectDorm(d.id)"
-          >
-            <span class="dot" :class="dotClass(d.status)" />
-            <div class="info">
-              <div class="id num">{{ d.room_no }}</div>
-              <div class="st" :class="statusClass(d.status)">
-                <template v-if="d.status === 'locked'">
-                  <span class="lock-mini">
-                    <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.8" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.8" /></svg>
-                    {{ lockRemainingText(d.lock_until) }}
-                  </span>
-                </template>
-                <template v-else-if="d.status === 'cut_off' && d.recover_in_s != null">恢复中 · {{ d.recover_in_s }}s</template>
-                <template v-else>{{ dormStatusText(d.status) }}</template>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg></div>
+            <div><span>在线电表</span><b class="num">{{ dorms.length || '—' }}<small>/ 20</small></b></div>
+            <span class="trend">全部在线</span>
+          </div>
+          <div class="kpi">
+            <div class="kpi-ico amber"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></div>
+            <div><span>今日告警</span><b class="num">{{ summary?.today?.alerts ?? '—' }}<small>条</small></b></div>
+            <span class="trend amber-text">{{ openAlerts.length }} 条待处理</span>
+          </div>
+          <div class="kpi">
+            <div class="kpi-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 6.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+            <div><span>今日已闭环</span><b class="num">{{ summary?.today?.closed ?? '—' }}<small>条</small></b></div>
+            <span class="trend">{{ closedRate }}</span>
+          </div>
+          <div class="kpi">
+            <div class="kpi-ico violet"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></div>
+            <div><span>平均响应</span><b class="num">{{ summary?.today?.avg_response_s ?? '—' }}<small>s</small></b></div>
+            <span class="trend">近 7 日闭环 {{ closurePct }}%</span>
+          </div>
+        </div>
+
+        <div v-if="loading && !summary" class="loading">正在加载安全大屏…</div>
+        <div v-else class="command-grid">
+          <div class="left-stack">
+            <div class="panel">
+              <div class="panel-head"><h2>今日待办</h2><span class="count-pill">{{ todoCount }}</span></div>
+              <div class="todo-list">
+                <button class="todo" @click="router.push('/admin/appeals')"><b>{{ summary?.pending_appeals || 0 }}</b><div><strong>待复核申诉</strong><small>{{ summary?.pending_appeals ? '请及时核对证据' : '暂无待复核' }}</small></div><span class="arrow">›</span></button>
+                <button class="todo" @click="scrollAlerts"><b>{{ openAlerts.length }}</b><div><strong>待处理告警</strong><small>{{ openAlerts.length ? '点击查看告警流' : '暂无待处理' }}</small></div><span class="arrow">›</span></button>
+                <button class="todo" @click="focusLockedDorm"><b>{{ summary?.counts?.locked || 0 }}</b><div><strong>锁定宿舍</strong><small>{{ lockedText }}</small></div><span class="arrow">›</span></button>
               </div>
             </div>
-            <div class="w num">{{ d.power_w }}<i>W</i></div>
-          </button>
+
+            <div id="alerts" class="panel">
+              <div class="panel-head"><h2>最近告警</h2><button class="more" @click="router.push('/admin/notifications')">查看全部 →</button></div>
+              <div class="alert-list">
+                <button v-for="a in alerts.slice(0, 4)" :key="a.id" class="alert-row" @click="router.push(`/admin/alerts/${a.id}`)">
+                  <i class="sev" :class="alertTone(a)" />
+                  <div class="alert-main"><b>{{ a.room_no }} · {{ alertTypeText(a.type) }}</b><span>{{ Math.round(a.trigger_value) }}W · {{ alertStatusText(a.status) }}</span></div>
+                  <time>{{ alertTime(a.created_at) }}</time>
+                </button>
+                <div v-if="alerts.length === 0" class="empty">暂无告警</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="center-stack">
+            <div class="panel floor-panel">
+              <div class="panel-head">
+                <h2>楼层态势 · 1 号楼</h2>
+                <div class="legend"><span><i class="ok" />正常</span><span><i class="warn" />提醒</span><span><i class="danger" />严重</span><span><i class="lock" />锁定</span></div>
+              </div>
+              <div class="floor-wrap">
+                <div v-for="floor in floors" :key="floor" class="floor-row">
+                  <div class="floor-label">{{ floor }}F</div>
+                  <div class="rooms">
+                    <button v-for="d in roomsForFloor(floor)" :key="d.id" class="room" :class="[roomTone(d), { selected: selectedDorm === d.id }]" @click="selectDorm(d.id)">
+                      <b>{{ d.room_no }}</b><small>{{ d.power_w }}W <i /></small>
+                    </button>
+                  </div>
+                </div>
+                <div v-if="floors.length === 0" class="empty">暂无宿舍数据</div>
+              </div>
+            </div>
+
+            <div class="panel trend-panel">
+              <div class="trend-head">
+                <div><h2>{{ selectedDormData?.room_no || '—' }} 宿舍 · 最近 60 分钟</h2><p>{{ chartRange }} · 采样间隔 5s</p></div>
+                <div class="trend-meta">
+                  <div><span>当前功率</span><b class="num" :class="{ warn: selectedDormData?.status !== 'normal' }">{{ selectedDormData?.power_w ?? '—' }}<small>W</small></b></div>
+                  <div><span>安全阈值</span><b class="num">{{ thresholdValue }}<small>W</small></b></div>
+                  <div><span>事件签名</span><b class="signature-label">{{ selectedSignatureText }}</b></div>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <div ref="chartRef" class="chart" />
+                <div v-if="chartHint" class="chart-hint">{{ chartHint }}</div>
+              </div>
+              <div v-if="selectedDormData?.status === 'locked'" class="room-action">
+                <span>该宿舍已锁定</span><button @click="unlockSelected">填写原因并解锁</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-stack">
+            <div class="panel">
+              <div class="panel-head"><h2>风险构成</h2><span class="more">{{ dorms.length || 20 }} 间</span></div>
+              <div class="risk">
+                <div class="donut" :style="{ background: riskStyle }"><span><b>{{ dorms.length || 20 }}</b>宿舍</span></div>
+                <div class="risk-legend">
+                  <div><i class="ok" />正常<b>{{ counts.normal }}</b></div>
+                  <div><i class="warn" />提醒<b>{{ counts.warned }}</b></div>
+                  <div><i class="danger" />严重<b>{{ counts.cut_off }}</b></div>
+                  <div><i class="lock" />锁定<b>{{ counts.locked }}</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h2>楼层告警次数</h2><span class="more">近期</span></div>
+              <div class="rank">
+                <div v-for="(r, i) in floorRanking" :key="r.floor" class="rank-row">
+                  <em>{{ String(i + 1).padStart(2, '0') }}</em><span>{{ r.floor }}F</span>
+                  <div class="rank-bar"><i :style="{ width: r.width + '%', background: r.color }" /></div><b>{{ r.count }}</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h2>最近事件签名</h2><span class="more">最近 {{ signatures.length }} 条</span></div>
+              <div class="signature-list">
+                <button v-for="row in signatures" :key="row.alert.id" class="signature" @click="router.push(`/admin/alerts/${row.alert.id}`)">
+                  <span class="sig-icon" :class="signatureTone(row.signature?.signature)">{{ signatureLetter(row.signature?.signature) }}</span>
+                  <div><b>{{ row.alert.room_no }} · {{ signatureText(row.signature?.signature) }}</b><span>+{{ Math.round(row.signature?.delta_p_w || row.alert.trigger_value) }}W · PF {{ Number(row.signature?.pf || 0).toFixed(3) }} · {{ Number(row.signature?.duration_s || 0).toFixed(1) }}s</span></div>
+                  <time>{{ alertTime(row.alert.created_at) }}</time>
+                </button>
+                <div v-if="signatures.length === 0" class="empty">暂无签名记录</div>
+              </div>
+            </div>
+          </div>
         </div>
-      </aside>
 
-      <!-- 中：图表 + 闭环 -->
-      <section class="center">
-        <div class="card chart-card">
-          <div class="chart-head">
-            <div>
-              <div class="t">
-                {{ selectedDorm }} 宿舍 · 最近 60 分钟
-                <span class="chip" :class="tagClass(selectedDormData?.status)">{{ dormStatusText(selectedDormData?.status) }}</span>
-              </div>
-              <div class="chart-facts">
-                <div class="fact"><div class="fl">当前功率</div><div class="fv num">{{ selectedDormData?.power_w ?? 0 }}<small>W</small></div></div>
-                <div class="fact"><div class="fl">判定阈值</div><div class="fv num">{{ thresholdValue }}<small>W</small></div></div>
-                <div class="fact"><div class="fl">信用分</div><div class="fv num">{{ selectedDormData?.credit_score ?? 100 }}<small>/ 100</small></div></div>
-                <div class="fact"><div class="fl">本次响应</div><div class="fv num">5.0<small>s</small></div></div>
-              </div>
-            </div>
-            <div class="chart-side">
-              <span v-if="selectedDormData?.status === 'cut_off' && selectedDormData?.recover_in_s != null" class="recovery-pill">
-                <span class="mini-dot" />恢复中 · {{ selectedDormData.recover_in_s }}s
-                <span class="bar"><i :style="{ width: recoveryPct + '%' }" /></span>
-              </span>
-              <span v-else-if="selectedDormData?.status === 'locked'" class="recovery-pill lock">
-                <span class="mini-dot" />已锁定
-              </span>
-              <span class="side-note">{{ lastEventTime }}</span>
-              <button
-                v-if="selectedDormData?.status === 'locked' && isAdmin"
-                class="btn sm warn"
-                :disabled="unlocking"
-                @click="unlockSelected"
-              >{{ unlocking ? '解锁中…' : '解锁' }}</button>
-            </div>
-          </div>
-
-          <div class="chart-body">
-            <div ref="chartRef" class="chart" />
-            <div v-if="chartHint" class="chart-empty" role="status">
-              <span>{{ chartHint }}</span>
-              <button v-if="error" class="btn sm" @click="refresh">重试</button>
-            </div>
-          </div>
-
-          <div class="chart-foot">
-            <div class="legend">
-              <span><i style="background:#1d4ed8" />实时功率</span>
-              <span><i style="background:#d97706" />安全阈值</span>
-              <span><i style="background:#b91c1c" />峰值</span>
-            </div>
-            <span>采样间隔 5s · 数据来自 {{ selectedDorm }} 宿舍智能电表</span>
-          </div>
-        </div>
-
-        <div class="card flow">
-          <div class="flow-head">
-            <h3>本次告警闭环</h3>
-            <span>{{ flowHeadline }}</span>
-          </div>
-          <div class="flow-track">
-            <div v-for="(step, i) in flowSteps" :key="step.name" class="step" :class="step.state">
-              <div class="circle">
-                <svg v-if="i === 0" viewBox="0 0 24 24" fill="none"><path d="M3 15.5 8 10l4 4 5-6 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                <svg v-else-if="i === 1" viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-                <svg v-else-if="i === 2" viewBox="0 0 24 24" fill="none"><path d="M6 5h12v14H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9 9h6M9 12.5h6M9 16h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-                <svg v-else-if="i === 3" viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-                <svg v-else viewBox="0 0 24 24" fill="none"><path d="M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Z" stroke="currentColor" stroke-width="1.8" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </div>
-              <div class="name">{{ step.name }}</div>
-              <div class="time">{{ step.time }}</div>
-            </div>
-          </div>
+        <div class="bottom-strip">
+          <div><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9.5 20v-4.5h5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg><div><span>在线电表</span><b class="num">{{ dorms.length || 0 }}<small>/20</small></b></div></div>
+          <div><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg><div><span>今日告警</span><b class="num">{{ summary?.today?.alerts ?? 0 }}<small>条</small></b></div></div>
+          <div><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 6.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg><div><span>已闭环</span><b class="num">{{ summary?.today?.closed ?? 0 }}<small>/{{ summary?.today?.alerts ?? 0 }}</small></b></div></div>
+          <div><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg><div><span>平均响应</span><b class="num">{{ summary?.today?.avg_response_s ?? 0 }}<small>s</small></b></div></div>
         </div>
       </section>
+    </main>
 
-      <!-- 右：告警流 + 待办 -->
-      <aside class="right">
-        <div class="card alerts-card">
-          <div class="alerts-head">
-            <h3>告警流 <span class="cnt">{{ alerts.length }}</span></h3>
-            <button class="link" @click="router.push('/admin/notifications')">查看全部 →</button>
-          </div>
-          <div class="alert-list">
-            <div v-if="alerts.length === 0" class="empty">暂无告警</div>
-            <div v-for="a in alerts.slice(0, 3)" :key="a.id" class="alert-item" :class="{ hot: a.level === 'urgent' || a.status === 'reviewing' }" role="button" tabindex="0" @click="router.push(`/admin/alerts/${a.id}`)" @keydown.enter="router.push(`/admin/alerts/${a.id}`)">
-              <div class="a-top">
-                <span class="a-tag" :class="alertTagClass(a)">{{ alertTagText(a) }}</span>
-                <span class="a-title">{{ a.room_no }} · {{ alertTypeText(a.type) }}</span>
-                <span class="a-time">{{ shortTime(a.created_at) }}</span>
-              </div>
-              <div class="a-desc">{{ alertDesc(a) }}</div>
-              <div class="a-foot">
-                <span class="who2">阈值 {{ Math.round(a.threshold) }}W · 触发 {{ Math.round(a.trigger_value) }}W</span>
-                <button class="act" type="button" @click.stop="router.push(`/admin/alerts/${a.id}`)">查看详情 →</button>
-              </div>
-            </div>
-          </div>
-          <div class="alert-stat">
-            <div>今日告警<b>{{ summary?.today?.alerts ?? 0 }}</b></div>
-            <div>已闭环<b>{{ summary?.today?.closed ?? 0 }}</b></div>
-            <div>平均响应<b>{{ summary?.today?.avg_response_s ?? 0 }}s</b></div>
-          </div>
-        </div>
-
-        <div class="card todo-card">
-          <div class="section-title"><h3>待办</h3><span class="count">{{ todoCount }} 项</span></div>
-          <button v-if="summary?.latest_appeal" class="tr" @click="router.push('/admin/appeals')">
-            <span class="ic">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-            </span>
-            <span class="tx"><b>申诉待复核</b><br /><span class="sub">{{ summary.latest_appeal.room_no }} · 理由：{{ appealReasonText(summary.latest_appeal.reason_type) }}</span></span>
-            <span class="tm">{{ shortTime(summary.latest_appeal.created_at) }}</span>
-          </button>
-          <button v-if="lockedDorm" class="tr" @click="selectDorm(lockedDorm.id)">
-            <span class="ic info">
-              <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.7" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.7" /></svg>
-            </span>
-            <span class="tx"><b>宿舍锁定</b><br /><span class="sub">{{ lockedDorm.room_no }} · {{ lockRemainingText(lockedDorm.lock_until) }}</span></span>
-            <span class="tm">待处理</span>
-          </button>
-          <div v-if="todoCount === 0" class="empty small">暂无待办</div>
-        </div>
-      </aside>
+    <div v-if="showInject" class="modal-backdrop" @click.self="showInject = false">
+      <div class="modal" role="dialog" aria-modal="true" aria-label="注入合成数据">
+        <div class="modal-head"><h2>注入合成数据</h2><button aria-label="关闭" @click="showInject = false">×</button></div>
+        <p class="modal-sub">仅用于验收事件签名与告警流程，不会作为真实告警统计。</p>
+        <label class="modal-field"><span>选择宿舍</span><select v-model.number="injectDormId"><option v-for="d in dorms" :key="d.id" :value="d.id">{{ d.room_no }} 宿舍</option></select></label>
+        <label class="modal-field"><span>选择场景</span><select v-model="injectScenario"><option value="normal">正常多设备</option><option value="heater">热得快 800W</option><option value="two_heaters">两台 500W 先后</option><option value="mixed">电脑 + 热得快混合</option><option value="motor">吹风机 1800W</option></select></label>
+        <div class="modal-actions"><button class="ghost" @click="showInject = false">取消</button><button class="primary" :disabled="injecting" @click="injectTest">{{ injecting ? '注入中…' : '开始注入' }}</button></div>
+      </div>
     </div>
-  </AdminShell>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import AdminShell from '../../components/AdminShell.vue'
 import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
-import {
-  alertLevelText, alertStatusText, alertTypeText, appealReasonText,
-  dormStatusText, lockRemainingText,
-} from '../../utils/labels'
+import { alertStatusText, alertTypeText, lockRemainingText } from '../../utils/labels'
 
 const router = useRouter()
 const auth = useAuthStore()
-
 const summary = ref<any>(null)
 const dorms = ref<any[]>([])
-const loadPoints = ref<any[]>([])
 const alerts = ref<any[]>([])
+const signatures = ref<any[]>([])
+const loadPoints = ref<any[]>([])
 const selectedDorm = ref(314)
 const loading = ref(true)
 const error = ref('')
-const unlocking = ref(false)
-const injecting = ref(false)
-const injectScenario = ref('heater')
-const injectDormId = ref(314)
-const dormFilter = ref<'all' | 'abnormal' | 'locked'>('all')
 const clock = ref('')
-const chartRef = ref<HTMLDivElement | null>(null)
+const lastSync = ref('—')
+const injecting = ref(false)
+const unlocking = ref(false)
+const showInject = ref(false)
+const injectDormId = ref(314)
+const injectScenario = ref('heater')
+const chartRef = ref<HTMLElement | null>(null)
 let chart: EChartsType | null = null
 let timer: number | undefined
 let clockTimer: number | undefined
 
-const isAdmin = computed(() => auth.user?.role === 'admin')
 const canInject = computed(() => auth.user?.role === 'admin' || auth.user?.role === 'manager')
 const selectedDormData = computed(() => dorms.value.find((d) => d.id === selectedDorm.value))
-const abnormalCount = computed(() => dorms.value.filter((d) => d.status === 'warned' || d.status === 'cut_off').length)
-const lockedDorm = computed(() => dorms.value.find((d) => d.status === 'locked'))
-const filteredDorms = computed(() => {
-  if (dormFilter.value === 'abnormal') return dorms.value.filter((d) => d.status === 'warned' || d.status === 'cut_off')
-  if (dormFilter.value === 'locked') return dorms.value.filter((d) => d.status === 'locked')
-  return dorms.value
-})
-const todoCount = computed(() => (summary.value?.latest_appeal ? 1 : 0) + (lockedDorm.value ? 1 : 0))
-const cutOffText = computed(() => {
-  const d = dorms.value.find((x) => x.status === 'cut_off')
-  if (!d) return '无分闸'
-  return d.recover_in_s != null ? `${d.room_no} · 恢复中` : `${d.room_no} · 已分闸`
+const counts = computed(() => ({
+  normal: Number(summary.value?.counts?.normal || 0),
+  warned: Number(summary.value?.counts?.warned || 0),
+  cut_off: Number(summary.value?.counts?.cut_off || 0),
+  locked: Number(summary.value?.counts?.locked || 0),
+}))
+const openAlerts = computed(() => alerts.value.filter((a) => !['resolved', 'closed'].includes(a.status)))
+const todoCount = computed(() => Number(summary.value?.pending_appeals || 0) + openAlerts.value.length + counts.value.locked)
+const closurePct = computed(() => Math.round(Number(summary.value?.closure_rate || 0) * 100))
+const closedRate = computed(() => {
+  const total = Number(summary.value?.today?.alerts || 0)
+  const closed = Number(summary.value?.today?.closed || 0)
+  return total ? `闭环率 ${Math.round((closed / total) * 100)}%` : '今日暂无告警'
 })
 const lockedText = computed(() => {
-  if (!lockedDorm.value) return '无锁定'
-  return `${lockedDorm.value.room_no} · ${lockRemainingText(lockedDorm.value.lock_until)}`
+  const d = dorms.value.find((x) => x.status === 'locked')
+  return d ? `${d.room_no} · ${lockRemainingText(d.lock_until)}` : '无锁定'
 })
 const thresholdValue = computed(() => {
   const alert = alerts.value.find((a) => a.dorm_id === selectedDorm.value)
   return Math.round(alert?.threshold || 500)
 })
-const recoveryPct = computed(() => {
-  const left = selectedDormData.value?.recover_in_s ?? 0
-  return Math.min(100, Math.max(0, Math.round(((30 - left) / 30) * 100)))
+const selectedSignatureText = computed(() => {
+  const row = signatures.value.find((s) => s.alert.dorm_id === selectedDorm.value)
+  return row ? signatureText(row.signature?.signature) : '暂无告警'
 })
-const lastEventTime = computed(() => {
-  const alert = alerts.value.find((a) => a.dorm_id === selectedDorm.value)
-  return alert ? `${shortTime(alert.created_at)} 自动撤除` : '暂无告警'
+const floors = computed(() => {
+  const set = new Set<number>()
+  dorms.value.forEach((d) => set.add(Number(d.floor) || Math.floor(Number(d.room_no) / 100)))
+  return [...set].filter((n) => n > 0).sort((a, b) => b - a)
+})
+const chartRange = computed(() => {
+  if (loadPoints.value.length === 0) return '最近 60 分钟'
+  const first = shortTime(loadPoints.value[0]?.ts)
+  const last = shortTime(loadPoints.value[loadPoints.value.length - 1]?.ts)
+  return `${first} – ${last}`
 })
 const chartHint = computed(() => {
   if (error.value) return '数据加载失败，图表暂不可用'
-  if (loading.value && !summary.value) return '正在加载功率曲线…'
-  if (!loading.value && loadPoints.value.length === 0) {
-    const last = selectedDormData.value?.last_seen
-    return last ? `最近 60 分钟无采样 · 最后更新 ${stampTime(last)}` : '暂无功率曲线数据'
-  }
+  if (!loading.value && loadPoints.value.length === 0) return '最近 60 分钟暂无采样'
   return ''
 })
-
-const flowSteps = computed(() => {
-  const alert = alerts.value.find((a) => a.dorm_id === selectedDorm.value)
-  const base = alert ? new Date(alert.created_at).getTime() : Date.now()
-  const dorm = selectedDormData.value
-  const recovered = dorm?.status === 'normal'
-  const steps = [
-    { name: '识别', offset: 0 },
-    { name: '告警', offset: 1 },
-    { name: '证据固化', offset: 2 },
-    { name: '自动分闸', offset: 5 },
-    { name: '30s 后恢复', offset: 35 },
-  ]
-  return steps.map((s, i) => {
-    let state = 'done'
-    if (!alert) state = 'idle'
-    else if (i === 4) state = recovered ? 'done' : 'now'
-    return { ...s, time: alert ? timeOf(base + s.offset * 1000) : '—', state }
+const riskStyle = computed(() => {
+  const total = Math.max(dorms.value.length, 1)
+  const n = (counts.value.normal / total) * 100
+  const w = n + (counts.value.warned / total) * 100
+  const s = w + (counts.value.cut_off / total) * 100
+  return `conic-gradient(#3ddc97 0 ${n}%, #ffb74d ${n}% ${w}%, #ff6b6b ${w}% ${s}%, #5d718a ${s}% 100%)`
+})
+const floorRanking = computed(() => {
+  const map = new Map<number, number>()
+  floors.value.forEach((f) => map.set(f, 0))
+  alerts.value.forEach((a) => {
+    const f = Number(a.floor) || Math.floor(Number(a.room_no) / 100)
+    if (map.has(f)) map.set(f, (map.get(f) || 0) + 1)
   })
-})
-const flowHeadline = computed(() => {
-  const alert = alerts.value.find((a) => a.dorm_id === selectedDorm.value)
-  if (!alert) return '暂无告警记录'
-  return `${shortTime(alert.created_at)} 触发 · 5 秒内完成分闸`
+  const rows = [...map.entries()].map(([floor, count]) => ({ floor, count }))
+  const max = Math.max(...rows.map((r) => r.count), 1)
+  return rows.sort((a, b) => b.count - a.count).slice(0, 4).map((r) => ({
+    ...r,
+    width: Math.max(8, Math.round((r.count / max) * 100)),
+    color: r.count >= 3 ? '#ffb74d' : r.count >= 2 ? '#ff6b6b' : '#2f7bff',
+  }))
 })
 
-function timeOf(ts: number) {
-  return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false })
+function roomsForFloor(floor: number) {
+  return dorms.value
+    .filter((d) => (Number(d.floor) || Math.floor(Number(d.room_no) / 100)) === floor)
+    .sort((a, b) => String(a.room_no).localeCompare(String(b.room_no)))
+}
+function roomTone(d: any) {
+  if (d.status === 'locked') return 'locked'
+  if (d.status === 'cut_off') return 'severe'
+  if (d.status === 'warned') return 'warning'
+  return 'normal'
+}
+function alertTone(a: any) {
+  if (a.level === 'urgent' || a.status === 'reviewing') return 'danger'
+  if (a.status === 'resolved' || a.status === 'closed') return 'info'
+  return 'warning'
+}
+function signatureText(type?: string) {
+  if (type === 'resistive_like') return '阻性负荷'
+  if (type === 'pc_like') return '电脑 / 电源'
+  if (type === 'motor_like') return '电机类'
+  return '未知签名'
+}
+function signatureTone(type?: string) {
+  if (type === 'resistive_like') return 'warn'
+  if (type === 'pc_like') return 'info'
+  if (type === 'motor_like') return 'ok'
+  return 'muted'
+}
+function signatureLetter(type?: string) {
+  if (type === 'resistive_like') return 'R'
+  if (type === 'pc_like') return 'P'
+  if (type === 'motor_like') return 'M'
+  return '?'
+}
+function shortTime(value?: string) {
+  if (!value) return '—'
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)
+}
+function alertTime(value?: string) {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  const now = new Date()
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+  return sameDay ? d.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5) : `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${d.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)}`
 }
 function stampTime(value?: string) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const dd = String(date.getDate()).padStart(2, '0')
-  const hh = String(date.getHours()).padStart(2, '0')
-  const mi = String(date.getMinutes()).padStart(2, '0')
-  return `${mm}-${dd} ${hh}:${mi}`
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleTimeString('zh-CN', { hour12: false })
+}
+function scrollAlerts() {
+  document.getElementById('alerts')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+function focusLockedDorm() {
+  const dorm = dorms.value.find((d) => d.status === 'locked')
+  if (!dorm) return
+  selectDorm(dorm.id)
+  setTimeout(() => document.querySelector('.trend-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
 }
 
-function shortTime(value?: string) {
-  if (!value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)
-}
-function timeWithSeconds(value?: string) {
-  if (!value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString('zh-CN', { hour12: false })
-}
-function dotClass(status?: string) {
-  if (status === 'cut_off') return 'danger'
-  if (status === 'warned') return 'warn'
-  if (status === 'locked') return 'info'
-  return 'ok'
-}
-function statusClass(status?: string) {
-  if (status === 'cut_off') return 'danger'
-  if (status === 'warned') return 'warn'
-  if (status === 'locked') return 'info'
-  return 'ok'
-}
-function tagClass(status?: string) {
-  if (status === 'cut_off') return 'danger'
-  if (status === 'warned') return 'warn'
-  if (status === 'locked') return 'info'
-  return 'ok'
-}
-function alertTagClass(a: any) {
-  if (a.level === 'urgent' || a.status === 'reviewing') return 'd'
-  if (a.status === 'resolved' || a.status === 'closed') return 'i'
-  return 'w'
-}
-function alertTagText(a: any) {
-  if (a.level === 'urgent') return '紧急'
-  if (a.status === 'reviewing') return '复核'
-  if (a.status === 'resolved' || a.status === 'closed') return '已处理'
-  return alertLevelText(a.level)
-}
-function alertDesc(a: any) {
-  const t = Math.round(a.trigger_value)
-  const th = Math.round(a.threshold)
-  if (a.type === 'resistive') {
-    return `功率 ${t}W，超过阈值 ${th}W；5 秒后自动分闸，30 秒后恢复供电。`
-  }
-  return `${alertTypeText(a.type)}达到 ${t}W，阈值 ${th}W；${alertStatusText(a.status)}。`
+async function loadSignatures() {
+  const rows = await Promise.all(alerts.value.slice(0, 3).map(async (a) => {
+    try {
+      const res: any = await http.get(`/alerts/${a.id}`)
+      return { alert: a, signature: res.data?.signature || null }
+    } catch {
+      return { alert: a, signature: null }
+    }
+  }))
+  signatures.value = rows
 }
 
 async function refresh() {
   if (!summary.value) loading.value = true
   try {
-    const [summaryRes, dormsRes, loadRes, alertsRes]: any[] = await Promise.all([
+    const [summaryRes, dormsRes, alertsRes]: any[] = await Promise.all([
       http.get('/dashboard/summary'),
       http.get('/dorms'),
-      http.get('/load', { params: { dormId: selectedDorm.value, minutes: 60 } }),
       http.get('/alerts', { params: { limit: 20 } }),
     ])
     summary.value = summaryRes.data
-    dorms.value = dormsRes.data
-    loadPoints.value = loadRes.data
-    alerts.value = alertsRes.data
+    dorms.value = dormsRes.data || []
+    alerts.value = alertsRes.data || []
+    if (dorms.value.length && !dorms.value.some((d) => d.id === selectedDorm.value)) {
+      selectedDorm.value = dorms.value.find((d) => d.room_no === '314')?.id || dorms.value[0].id
+    }
+    const loadRes: any = await http.get('/load', { params: { dormId: selectedDorm.value, minutes: 60 } })
+    loadPoints.value = loadRes.data || []
+    await loadSignatures()
     error.value = ''
+    lastSync.value = stampTime(new Date().toISOString())
     await nextTick()
     renderChart()
   } catch (e: any) {
@@ -429,55 +439,49 @@ function renderChart() {
   if (!chartRef.value) return
   if (!chart) chart = init(chartRef.value)
   const points = loadPoints.value
-  if (points.length === 0) {
-    chart.clear()
-    return
-  }
-  const peak = Math.max(...points.map((p: any) => p.p_w))
-  const peakIndex = points.findIndex((p: any) => p.p_w === peak)
+  if (points.length === 0) { chart.clear(); return }
+  const peak = Math.max(...points.map((p: any) => Number(p.p_w) || 0))
+  const peakIndex = points.findIndex((p: any) => Number(p.p_w) === peak)
   const threshold = thresholdValue.value
   const yMax = Math.ceil(Math.max(peak * 1.18, threshold * 1.18, 100) / 100) * 100
   chart.setOption({
-    grid: { left: 48, right: 72, top: 26, bottom: 30 },
-    tooltip: { trigger: 'axis' },
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: 'Microsoft YaHei' },
+    grid: { left: 42, right: 18, top: 22, bottom: 26 },
+    tooltip: { trigger: 'axis', backgroundColor: '#0b2445', borderColor: 'rgba(111,208,255,.2)', textStyle: { color: '#edf6ff', fontSize: 11 } },
     xAxis: {
       type: 'category',
-      data: points.map((p: any) => timeWithSeconds(p.ts)),
-      axisLabel: { color: '#8a99ad', fontSize: 11, hideOverlap: true },
-      axisLine: { lineStyle: { color: '#e6edf6' } },
+      data: points.map((p: any) => stampTime(p.ts)),
+      axisLabel: { color: '#6f8fb2', fontSize: 9, hideOverlap: true, interval: Math.max(1, Math.floor(points.length / 5)), formatter: (v: string) => String(v).slice(0, 5) },
+      axisLine: { lineStyle: { color: 'rgba(111,208,255,.14)' } },
       axisTick: { show: false },
     },
     yAxis: {
-      type: 'value',
-      max: yMax,
-      axisLabel: { color: '#8a99ad', fontSize: 11 },
-      splitLine: { lineStyle: { color: '#eef2f7' } },
+      type: 'value', max: yMax,
+      axisLabel: { color: '#6f8fb2', fontSize: 9 },
+      splitLine: { lineStyle: { color: 'rgba(111,208,255,.08)' } },
     },
-    series: [
-      {
-        type: 'line',
-        smooth: true,
-        symbol: 'none',
-        data: points.map((p: any) => p.p_w),
-        lineStyle: { color: '#1d4ed8', width: 2.2 },
-        areaStyle: { color: 'rgba(29,78,216,0.10)' },
-        markLine: {
-          silent: true,
-          symbol: 'none',
-          data: [{
-            yAxis: threshold,
-            label: { formatter: `安全阈值 ${threshold}W`, color: '#b45309', position: 'insideEndTop' },
-            lineStyle: { color: '#d97706', type: 'dashed', width: 1.2 },
-          }],
-        },
-        markPoint: {
-          symbol: 'circle',
-          symbolSize: 9,
-          data: [{ coord: [peakIndex, peak], value: peak, itemStyle: { color: '#b91c1c' } }],
-          label: { show: true, formatter: `${Math.round(peak)}W`, color: '#b91c1c', position: 'top', fontSize: 11, fontWeight: 600 },
+    series: [{
+      type: 'line', smooth: true, symbol: 'none',
+      data: points.map((p: any) => Number(p.p_w) || 0),
+      lineStyle: { color: '#6fd0ff', width: 2 },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [{ offset: 0, color: 'rgba(111,208,255,.22)' }, { offset: 1, color: 'rgba(111,208,255,0)' }],
         },
       },
-    ],
+      markArea: { silent: true, itemStyle: { color: 'rgba(255,183,77,.04)' }, data: [[{ yAxis: threshold }, { yAxis: yMax }]] },
+      markLine: {
+        silent: true, symbol: 'none',
+        data: [{ yAxis: threshold, label: { formatter: `安全阈值 ${threshold}W`, color: '#ffb74d', position: 'insideEndTop', fontSize: 9 }, lineStyle: { color: '#ffb74d', type: 'dashed', width: 1 } }],
+      },
+      markPoint: {
+        symbol: 'circle', symbolSize: 7,
+        data: [{ coord: [peakIndex, peak], value: peak, itemStyle: { color: '#ffb74d' } }],
+        label: { show: true, formatter: `${Math.round(peak)}W`, color: '#ffb74d', position: 'top', fontSize: 9, fontWeight: 600 },
+      },
+    }],
   })
 }
 
@@ -486,15 +490,18 @@ function selectDorm(id: number) {
   refresh()
 }
 
+function openInject() {
+  injectDormId.value = selectedDorm.value
+  showInject.value = true
+}
+
 async function injectTest() {
   injecting.value = true
   try {
-    await http.post('/admin/test/inject', {
-      dormId: injectDormId.value,
-      scenario: injectScenario.value,
-    })
+    await http.post('/admin/test/inject', { dormId: injectDormId.value, scenario: injectScenario.value })
+    showInject.value = false
     ElMessage.success('已注入合成数据，约 2–5 秒后生成事件签名')
-    window.setTimeout(() => refresh(), 3000)
+    window.setTimeout(refresh, 3000)
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '注入失败')
   } finally {
@@ -507,15 +514,13 @@ async function unlockSelected() {
   if (!dorm) return
   let reason = ''
   try {
-    const { value } = await ElMessageBox.prompt(
-      `${dorm.room_no} 宿舍已锁定（${lockRemainingText(dorm.lock_until)}）。请填写解锁原因，操作会记入日志并通知学生。`,
+    const result = await ElMessageBox.prompt(
+      `${dorm.room_no} 宿舍已锁定（${lockRemainingText(dorm.lock_until)}）。请填写解锁原因。`,
       '管理员解锁',
       { confirmButtonText: '确认解锁', cancelButtonText: '取消', inputPlaceholder: '例如：现场核实为误判' },
     )
-    reason = value || ''
-  } catch {
-    return
-  }
+    reason = result.value || ''
+  } catch { return }
   unlocking.value = true
   try {
     await http.post(`/manager/dorms/${dorm.id}/unlock`, { reason })
@@ -523,942 +528,124 @@ async function unlockSelected() {
     await refresh()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '解锁失败')
-  } finally {
-    unlocking.value = false
-  }
+  } finally { unlocking.value = false }
 }
 
 function updateClock() {
   clock.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
 }
+function resizeChart() { chart?.resize() }
 
 onMounted(() => {
   updateClock()
   refresh()
-  timer = window.setInterval(refresh, 3000)
+  timer = window.setInterval(refresh, 5000)
   clockTimer = window.setInterval(updateClock, 1000)
   window.addEventListener('resize', resizeChart)
 })
-
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('resize', resizeChart)
   chart?.dispose()
 })
-
-function resizeChart() {
-  chart?.resize()
-}
 </script>
 
 <style scoped>
-.content {
-  padding: 20px 32px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-}
-.page-head {
-  height: 52px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.page-head h1 {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-}
-.page-head .meta {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 400;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.page-head .meta .sep {
-  width: 1px;
-  height: 12px;
-  background: var(--line);
-}
-.test-inject {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.test-inject select {
-  height: 32px;
-  border: 1px solid #dfe9f8;
-  border-radius: 8px;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 13px;
-  appearance: none;
-  color: #334b6b;
-  font-size: 12px;
-  padding: 0 26px 0 9px;
-  cursor: pointer;
-}
-.test-inject {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.test-inject select {
-  height: 32px;
-  border: 1px solid #dfe9f8;
-  border-radius: 8px;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 13px;
-  appearance: none;
-  color: #334b6b;
-  font-size: 12px;
-  padding: 0 26px 0 9px;
-  cursor: pointer;
-}
-.head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.readonly-tag {
-  height: 26px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  background: var(--info-soft);
-  color: var(--info);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-.readonly-tag {
-  height: 26px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  background: var(--info-soft);
-  color: var(--info);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-.run-id {
-  font-size: 11.5px;
-  color: var(--faint);
-  font-family: Consolas, monospace;
-  margin-right: 4px;
-}
-.btn {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: #fff;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  box-shadow: var(--shadow-1);
-  white-space: nowrap;
-}
-.btn:hover {
-  border-color: #c6d3e2;
-}
-.btn.danger {
-  background: var(--danger);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22);
-}
-.btn.warn {
-  background: var(--warning);
-  border-color: transparent;
-  color: #fff;
-}
-.btn.sm {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 12px;
-  border-radius: 8px;
-}
-.btn:disabled {
-  opacity: 0.7;
-  cursor: progress;
-}
-.ico {
-  width: 16px;
-  height: 16px;
-}
-.state-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  background: var(--danger-soft);
-  color: #8f1111;
-  border: 1px solid #f5c2c2;
-}
-
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  flex: none;
-}
-.kpi {
-  background: #fff;
-  border: 1px solid rgba(20, 32, 51, 0.06);
-  border-radius: var(--radius-lg);
-  padding: 12px 16px;
-  box-shadow: var(--shadow-1);
-  min-width: 0;
-}
-.k-label {
-  font-size: 12px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.k-value {
-  margin-top: 4px;
-  font-size: 25px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-}
-.k-value small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--faint);
-}
-.trend {
-  font-size: 11px;
-  color: var(--faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kpi.warn .k-value { color: var(--warning); }
-.kpi.danger .k-value { color: var(--danger); }
-.kpi.ok .k-value { color: var(--success); }
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-.dot.ok { background: var(--success); }
-.dot.warn { background: #d97706; }
-.dot.danger { background: var(--danger); }
-.dot.info { background: var(--info); }
-
-.grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 322px;
-  gap: 16px;
-}
-.card {
-  background: #fff;
-  border: 1px solid rgba(20, 32, 51, 0.06);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-2);
-}
-
-/* 左栏 */
-.dorms {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.dorms .head {
-  padding: 16px 16px 12px;
-  flex: none;
-}
-.section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.section-title h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.section-title .count {
-  font-size: 12px;
-  color: var(--muted);
-}
-.filter {
-  display: flex;
-  gap: 4px;
-  margin-top: 10px;
-  background: #f2f5f9;
-  border-radius: 8px;
-  padding: 3px;
-}
-.filter button {
-  flex: 1;
-  text-align: center;
-  font-size: 11.5px;
-  color: var(--muted);
-  padding: 4px 0;
-  border-radius: 6px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.filter button.on {
-  background: #fff;
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
-}
-.dorm-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 2px 8px 10px;
-}
-.dorm {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 8px;
-  border-radius: 10px;
-  position: relative;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.dorm:hover {
-  background: #f8fafc;
-}
-.dorm .info {
-  flex: 1;
-  min-width: 0;
-}
-.dorm .id {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-.dorm .st {
-  font-size: 10.5px;
-  color: var(--faint);
-  margin-top: 1px;
-}
-.dorm .st.ok { color: var(--success); }
-.dorm .st.warn { color: var(--warning); }
-.dorm .st.danger { color: var(--danger); }
-.dorm .st.info { color: var(--info); }
-.dorm .w {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--ink-2);
-  font-weight: 500;
-}
-.dorm .w i {
-  font-style: normal;
-  font-size: 9.5px;
-  color: var(--faint);
-  margin-left: 1px;
-}
-.dorm.active {
-  background: var(--danger-soft);
-  box-shadow: inset 2px 0 0 var(--danger);
-}
-.dorm.active .id { color: var(--danger); }
-.dorm.active .w { color: var(--danger); font-weight: 700; }
-.lock-mini {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  color: var(--info);
-  background: var(--info-soft);
-  border-radius: 5px;
-  padding: 1px 5px;
-}
-.lock-mini svg {
-  width: 9px;
-  height: 9px;
-}
-
-/* 中栏 */
-.center {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.chart-card {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 18px 20px 12px;
-}
-.chart-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.chart-head .t {
-  font-size: 15px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-}
-.chip.danger { color: var(--danger); background: var(--danger-soft); }
-.chip.warn { color: var(--warning); background: var(--warning-soft); }
-.chip.info { color: var(--info); background: var(--info-soft); }
-.chip.ok { color: var(--success); background: var(--success-soft); }
-.chart-facts {
-  display: flex;
-  gap: 22px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-}
-.fact .fl {
-  font-size: 11px;
-  color: var(--faint);
-}
-.fact .fv {
-  font-size: 15px;
-  font-weight: 600;
-  margin-top: 1px;
-}
-.fact .fv small {
-  font-size: 10px;
-  color: var(--faint);
-  font-weight: 400;
-  margin-left: 2px;
-}
-.chart-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-.recovery-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 99px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-.recovery-pill.lock {
-  background: var(--info-soft);
-  color: var(--info);
-}
-.recovery-pill .mini-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.recovery-pill .bar {
-  width: 52px;
-  height: 4px;
-  border-radius: 9px;
-  background: rgba(29, 78, 216, 0.18);
-  overflow: hidden;
-}
-.recovery-pill .bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 9px;
-  transition: width 0.3s linear;
-}
-.side-note {
-  font-size: 11px;
-  color: var(--faint);
-}
-.chart-body {
-  flex: 1;
-  min-height: 0;
-  margin-top: 4px;
-  position: relative;
-}
-.chart {
-  width: 100%;
-  height: 100%;
-  min-height: 200px;
-}
-.chart-empty {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: #fff;
-  border: 1px dashed #dbe4ee;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  font-size: 13px;
-}
-.chart-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 11.5px;
-  color: var(--faint);
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.chart-foot .legend {
-  display: flex;
-  gap: 18px;
-}
-.chart-foot .legend i {
-  display: inline-block;
-  width: 9px;
-  height: 3px;
-  border-radius: 2px;
-  margin-right: 5px;
-  vertical-align: middle;
-}
-
-/* 闭环 */
-.flow {
-  flex: none;
-  padding: 16px 20px 18px;
-}
-.flow-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.flow-head h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.flow-head span {
-  font-size: 11.5px;
-  color: var(--faint);
-}
-.flow-track {
-  margin-top: 18px;
-  display: flex;
-  align-items: flex-start;
-}
-.step {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-}
-.step + .step::before {
-  content: '';
-  position: absolute;
-  top: 17px;
-  right: 50%;
-  width: 100%;
-  height: 1.5px;
-  background: var(--line);
-}
-.step.done + .step::before {
-  background: linear-gradient(90deg, #86c8a0, #b9d9c5);
-}
-.step .circle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #fff;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--line);
-  color: var(--faint);
-}
-.step .circle svg {
-  width: 16px;
-  height: 16px;
-}
-.step.done .circle {
-  background: var(--success-soft);
-  border-color: #9fceb0;
-  color: var(--success);
-}
-.step.now .circle {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.13);
-}
-.step .name {
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-.step .time {
-  font-size: 10.5px;
-  color: var(--faint);
-  margin-top: 1px;
-}
-.step.now .name {
-  color: var(--accent);
-}
-
-/* 右栏 */
-.right {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-}
-.alerts-card {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.alerts-head {
-  padding: 16px 18px 12px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.alerts-head h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.alerts-head .cnt {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-radius: 99px;
-  padding: 1px 7px;
-}
-.link {
-  font-size: 11.5px;
-  color: var(--accent);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-.alert-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 12px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.alert-item {
-  cursor: pointer;
-  border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  padding: 12px;
-  background: #fff;
-}
-.alert-item.hot {
-  background: #fffbfb;
-  border-color: #f3cfcf;
-}
-.a-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.a-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 5px;
-}
-.a-tag.d { color: var(--danger); background: var(--danger-soft); }
-.a-tag.w { color: var(--warning); background: var(--warning-soft); }
-.a-tag.i { color: var(--info); background: var(--info-soft); }
-.a-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.a-time {
-  margin-left: auto;
-  font-size: 10.5px;
-  color: var(--faint);
-  flex: none;
-}
-.a-desc {
-  font-size: 11.5px;
-  color: var(--muted);
-  margin-top: 6px;
-  line-height: 1.55;
-}
-.a-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-  gap: 8px;
-}
-.a-foot .who2 {
-  font-size: 10.5px;
-  color: var(--faint);
-}
-.a-foot .act {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font-family: inherit;
-  cursor: pointer;
-  font-size: 11px;
-  color: var(--accent);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.alert-stat {
-  flex: none;
-  margin: 2px 12px 10px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-.alert-stat div {
-  background: #f8fafc;
-  border: 1px solid #eef2f7;
-  border-radius: 9px;
-  padding: 7px 9px;
-  font-size: 10px;
-  color: var(--faint);
-}
-.alert-stat b {
-  display: block;
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--ink);
-  font-weight: 600;
-  margin-top: 1px;
-}
-
-.todo-card {
-  flex: none;
-  padding: 14px 16px;
-}
-.todo-card .tr {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.todo-card .tr .ic {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--warning-soft);
-  color: var(--warning);
-  flex: none;
-}
-.todo-card .tr .ic.info {
-  background: var(--info-soft);
-  color: var(--info);
-}
-.todo-card .tr .ic svg {
-  width: 14px;
-  height: 14px;
-}
-.todo-card .tr .tx {
-  font-size: 12px;
-  line-height: 1.4;
-}
-.todo-card .tr .tx b {
-  font-weight: 600;
-}
-.todo-card .tr .tx .sub {
-  font-size: 11px;
-  color: var(--muted);
-}
-.todo-card .tr .tm {
-  margin-left: auto;
-  font-size: 10.5px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.empty {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 18px 6px;
-  text-align: center;
-}
-.empty.small {
-  padding: 10px 0;
-}
-
-@media (max-width: 1280px) {
-  .grid {
-    grid-template-columns: 210px minmax(0, 1fr) 290px;
-  }
-  .kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1100px) {
-  .content {
-    padding: 16px 20px 20px;
-  }
-  .grid {
-    grid-template-columns: 210px minmax(0, 1fr);
-    align-items: start;
-  }
-  .right {
-    grid-column: 1 / -1;
-    flex-direction: row;
-  }
-  .alerts-card {
-    flex: 2;
-  }
-  .todo-card {
-    flex: 1;
-  }
-  .dorms {
-    max-height: 470px;
-    position: sticky;
-    top: 12px;
-  }
-  .chart-card {
-    min-height: 420px;
-  }
-}
-@media (max-width: 860px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-  .right {
-    flex-direction: column;
-  }
-  .dorms {
-    position: static;
-    max-height: 300px;
-  }
-  .page-head h1 {
-    font-size: 20px;
-  }
-  .test-inject {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.test-inject select {
-  height: 32px;
-  border: 1px solid #dfe9f8;
-  border-radius: 8px;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 13px;
-  appearance: none;
-  color: #334b6b;
-  font-size: 12px;
-  padding: 0 26px 0 9px;
-  cursor: pointer;
-}
-.test-inject {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.test-inject select {
-  height: 32px;
-  border: 1px solid #dfe9f8;
-  border-radius: 8px;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%237d93ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 13px;
-  appearance: none;
-  color: #334b6b;
-  font-size: 12px;
-  padding: 0 26px 0 9px;
-  cursor: pointer;
-}
-.head-actions {
-    width: 100%;
-  }
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .flow-track {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .step {
-    flex: 0 0 30%;
-  }
-  .step + .step::before {
-    display: none;
-  }
-}
+.command-page {
+  --bg: #06172d; --panel: #0b2445; --panel-2: #0e2b51; --line: rgba(111,208,255,.15);
+  --line-strong: rgba(111,208,255,.28); --text: #edf6ff; --muted: #8ca9c9; --faint: #5f7d9f;
+  --accent: #6fd0ff; --blue: #2f7bff; --green: #3ddc97; --amber: #ffb74d; --red: #ff6b6b; --violet: #a99bff;
+  min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0,1fr); background: var(--bg); color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+.command-page *, .command-page *::before, .command-page *::after { box-sizing: border-box; }
+button, select { font: inherit; color: inherit; }
+.side { position: sticky; top: 0; height: 100vh; padding: 20px 14px 16px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; z-index: 3; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border-bottom: 1px solid var(--line); }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, rgba(111,208,255,.24), rgba(47,123,255,.12)); border: 1px solid rgba(111,208,255,.35); color: var(--accent); }
+.brand-mark svg { width: 19px; height: 19px; }
+.brand b { display: block; font-size: 15px; letter-spacing: 1.2px; }
+.brand span { display: block; margin-top: 2px; font-size: 8px; letter-spacing: 1.3px; color: var(--muted); }
+.nav-group { display: flex; flex-direction: column; gap: 3px; }
+.nav-label { padding: 7px 9px 3px; font-size: 9px; letter-spacing: 1.2px; color: var(--faint); }
+.nav-item { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; text-decoration: none; font-size: 12px; }
+.nav-item svg { width: 15px; height: 15px; flex: none; opacity: .8; }
+.nav-item:hover { background: rgba(111,208,255,.08); color: var(--text); }
+.nav-item.on { background: rgba(47,123,255,.18); color: var(--accent); font-weight: 600; }
+.nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 9px; background: rgba(255,183,77,.18); color: var(--amber); }
+.nav-item.on .nav-badge { background: rgba(111,208,255,.16); color: var(--accent); }
+.side-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; }
+.side-foot .row { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
+.side-foot .row + .row { margin-top: 8px; }
+.side-foot b { color: var(--text); font-weight: 500; }
+.side-foot .online { display: inline-flex; align-items: center; gap: 5px; color: var(--green); }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; }
+.console-main { min-width: 0; }
+.topbar { height: 62px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(6,23,45,.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 2; }
+.crumb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.crumb b { color: var(--text); font-size: 13px; }
+.top-actions { display: flex; align-items: center; gap: 14px; }
+.live-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(61,220,151,.10); color: var(--green); font-size: 10px; }
+.live-pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px rgba(61,220,151,.10); }
+.mode-btn { height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
+.mode-btn:hover { color: var(--accent); border-color: var(--accent); }
+.clock { color: var(--muted); font-size: 10.5px; }
+.user { display: flex; align-items: center; gap: 8px; padding-left: 13px; border-left: 1px solid var(--line); }
+.avatar { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: rgba(47,123,255,.22); color: var(--accent); font-size: 11px; font-weight: 700; }
+.user b { display: block; font-size: 10.5px; font-weight: 600; }
+.user span { display: block; font-size: 8px; color: var(--muted); }
+.view { padding: 22px; }
+.state-banner { margin-bottom: 14px; padding: 10px 12px; border: 1px solid rgba(255,107,107,.3); background: rgba(255,107,107,.08); color: #ffb0b0; border-radius: 9px; display: flex; justify-content: space-between; font-size: 11px; }
+.state-banner button { border: 0; background: transparent; color: #ffb0b0; text-decoration: underline; cursor: pointer; }
+.screen-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.screen-head h1 { margin: 0; font-size: 28px; line-height: 1.2; letter-spacing: -.6px; }
+.screen-head .sub { margin: 5px 0 0; color: var(--muted); font-size: 10.5px; }
+.head-right { display: flex; align-items: center; gap: 8px; }
+.ghost, .primary { height: 29px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
+.primary { border-color: rgba(111,208,255,.45); background: rgba(47,123,255,.20); color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 14px; }
+.kpi { padding: 13px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kpi-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(111,208,255,.10); color: var(--accent); flex: none; }
+.kpi-ico.amber { background: rgba(255,183,77,.10); color: var(--amber); }.kpi-ico.green { background: rgba(61,220,151,.10); color: var(--green); }.kpi-ico.violet { background: rgba(169,155,255,.10); color: var(--violet); }
+.kpi-ico svg { width: 16px; height: 16px; }
+.kpi span { display: block; color: var(--muted); font-size: 9.5px; }
+.kpi b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.15; font-weight: 600; }
+.kpi b small { margin-left: 2px; font-size: 9px; color: var(--faint); font-weight: 400; }
+.kpi .trend { margin-left: auto; font-size: 9px; color: var(--green); white-space: nowrap; }
+.amber-text { color: var(--amber) !important; }
+.loading { padding: 40px; color: var(--muted); font-size: 12px; }
+.command-grid { display: grid; grid-template-columns: 282px minmax(0,1fr) 310px; gap: 14px; align-items: stretch; }
+.left-stack, .center-stack, .right-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 22px 50px -34px rgba(0,0,0,.65); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; }
+.panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.panel-head .more { border: 0; background: transparent; color: var(--muted); font-size: 9.5px; cursor: pointer; padding: 0; }
+.panel-head .more:hover { color: var(--accent); }
+.count-pill { min-width: 19px; height: 19px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: rgba(255,183,77,.16); color: var(--amber); font-size: 9px; }
+.empty { padding: 16px; color: var(--faint); font-size: 10px; }
+.todo-list { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 7px; }
+.todo { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 9px 10px; display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer; }
+.todo:hover { border-color: var(--line-strong); background: rgba(47,123,255,.10); }
+.todo > b { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,183,77,.14); color: var(--amber); font-size: 13px; flex: none; }
+.todo:nth-child(2) > b { background: rgba(47,123,255,.16); color: var(--accent); }.todo:nth-child(3) > b { background: rgba(255,107,107,.13); color: var(--red); }
+.todo strong { display: block; font-size: 10.5px; font-weight: 600; }.todo small { display: block; margin-top: 2px; color: var(--muted); font-size: 8.5px; }.todo .arrow { margin-left: auto; color: var(--faint); font-size: 13px; }
+.alert-list { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+.alert-row { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; display: flex; align-items: center; gap: 9px; padding: 9px 3px; text-align: left; cursor: pointer; }
+.alert-row:last-child { border-bottom: 0; }.alert-row:hover { background: rgba(111,208,255,.05); }
+.sev { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--muted); }.sev.warning { background: var(--amber); box-shadow: 0 0 0 3px rgba(255,183,77,.10); }.sev.danger { background: var(--red); box-shadow: 0 0 0 3px rgba(255,107,107,.10); }.sev.info { background: var(--accent); }
+.alert-main { min-width: 0; }.alert-main b { display: block; font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.alert-main span { display: block; margin-top: 2px; color: var(--muted); font-size: 8.5px; }.alert-row time { margin-left: auto; color: var(--faint); font-size: 8.5px; white-space: nowrap; }
+.legend { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 8.5px; }.legend i { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 4px; }.legend .ok { background: var(--green); }.legend .warn { background: var(--amber); }.legend .danger { background: var(--red); }.legend .lock { background: var(--faint); }
+.floor-wrap { padding: 0 15px 12px; }.floor-row { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 8px; padding: 5px 0; }.floor-row + .floor-row { border-top: 1px dashed var(--line); }.floor-label { display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 9px; font-family: "Cascadia Mono", monospace; }.rooms { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; }
+.room { border: 1px solid var(--line); border-radius: 8px; background: rgba(111,208,255,.06); padding: 7px; text-align: left; cursor: pointer; color: var(--text); min-width: 0; }.room:hover { border-color: var(--line-strong); }.room b { display: block; font-size: 10px; font-weight: 600; font-family: "Cascadia Mono", monospace; }.room small { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: 8px; }.room small i { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }.room.warning { background: rgba(255,183,77,.10); border-color: rgba(255,183,77,.36); }.room.warning i { background: var(--amber); }.room.severe { background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.42); }.room.severe i { background: var(--red); }.room.locked { background: rgba(140,160,180,.08); border-color: rgba(140,160,180,.18); opacity: .75; }.room.locked i { background: var(--faint); }.room.selected { outline: 2px solid var(--accent); outline-offset: 1px; background: rgba(47,123,255,.20); }.room.selected b { color: var(--accent); }
+.trend-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 13px 16px 0; }.trend-head h2 { margin: 0; font-size: 13px; }.trend-head p { margin: 3px 0 0; color: var(--muted); font-size: 9px; }.trend-meta { display: flex; gap: 14px; text-align: right; }.trend-meta span { display: block; color: var(--muted); font-size: 8px; }.trend-meta b { display: block; margin-top: 1px; font-size: 14px; }.trend-meta b.warn { color: var(--amber); }.signature-label { font-size: 10px !important; color: var(--amber) !important; }
+.chart-wrap { position: relative; padding: 0 8px 4px; }.chart { height: 205px; }.chart-hint { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 10px; }
+.room-action { padding: 0 16px 13px; display: flex; align-items: center; justify-content: space-between; color: var(--amber); font-size: 10px; }.room-action button { border: 1px solid rgba(255,183,77,.35); background: rgba(255,183,77,.08); color: var(--amber); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 9px; }
+.risk { display: flex; align-items: center; gap: 15px; padding: 0 16px 14px; }.donut { width: 90px; height: 90px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative; }.donut::after { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--panel); }.donut span { position: relative; z-index: 1; text-align: center; font-size: 8px; color: var(--muted); }.donut b { display: block; font-size: 20px; line-height: 1.1; color: var(--text); }.risk-legend { flex: 1; display: flex; flex-direction: column; gap: 6px; }.risk-legend div { display: flex; align-items: center; font-size: 9px; color: var(--muted); }.risk-legend i { width: 5px; height: 5px; border-radius: 50%; margin-right: 6px; }.risk-legend .ok { background: var(--green); }.risk-legend .warn { background: var(--amber); }.risk-legend .danger { background: var(--red); }.risk-legend .lock { background: var(--faint); }.risk-legend b { margin-left: auto; font-size: 10px; color: var(--text); }
+.rank { padding: 2px 16px 14px; display: flex; flex-direction: column; gap: 8px; }.rank-row { display: flex; align-items: center; gap: 7px; font-size: 9px; color: var(--muted); }.rank-row em { width: 15px; font-style: normal; color: var(--faint); font-family: "Cascadia Mono", monospace; }.rank-row span { width: 31px; color: var(--text); }.rank-bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(111,208,255,.08); overflow: hidden; }.rank-bar i { display: block; height: 100%; border-radius: 2px; }.rank-row b { width: 16px; text-align: right; color: var(--text); font-family: "Cascadia Mono", monospace; }
+.signature-list { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 7px; }.signature { width: 100%; padding: 8px 9px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }.signature:hover { border-color: var(--line-strong); }.sig-icon { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,183,77,.12); color: var(--amber); font-size: 10px; flex: none; }.sig-icon.warn { background: rgba(255,183,77,.12); color: var(--amber); }.sig-icon.info { background: rgba(47,123,255,.12); color: var(--accent); }.sig-icon.ok { background: rgba(61,220,151,.10); color: var(--green); }.signature b { display: block; font-size: 9.5px; }.signature span { display: block; color: var(--muted); font-size: 8px; margin-top: 1px; }.signature time { margin-left: auto; color: var(--faint); font-size: 8px; }
+.bottom-strip { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; margin-top: 14px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }.bottom-strip div { background: var(--panel); padding: 10px 15px; display: flex; align-items: center; gap: 9px; }.bottom-strip svg { width: 15px; height: 15px; color: var(--accent); flex: none; }.bottom-strip span { display: block; color: var(--muted); font-size: 8.5px; }.bottom-strip b { display: block; font-size: 15px; line-height: 1.2; }.bottom-strip b small { font-size: 8px; color: var(--faint); font-weight: 400; }
+.num { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(1,9,20,.65); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 20; }.modal { width: 390px; background: #0b2445; border: 1px solid rgba(111,208,255,.25); border-radius: 14px; padding: 18px; box-shadow: 0 30px 80px -20px #000; }.modal-head { display: flex; align-items: center; justify-content: space-between; }.modal-head h2 { margin: 0; font-size: 15px; }.modal-head button { border: 0; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; }.modal-sub { color: var(--muted); font-size: 10px; line-height: 1.6; margin: 8px 0 14px; }.modal-field { display: block; margin-top: 10px; }.modal-field span { display: block; color: var(--muted); font-size: 9px; margin-bottom: 4px; }.modal-field select { width: 100%; height: 34px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 0 9px; outline: none; }.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+@media (max-width: 1240px) { .command-grid { grid-template-columns: 260px minmax(0,1fr); }.right-stack { grid-column: 1/-1; flex-direction: row; }.right-stack .panel { flex: 1; } }
+@media (max-width: 900px) { .command-page { grid-template-columns: 1fr; }.side { display: none; }.kpis { grid-template-columns: repeat(2,1fr); }.command-grid { grid-template-columns: 1fr; }.right-stack { flex-direction: column; }.view { padding: 14px; }.topbar { padding: 0 14px; }.screen-head { align-items: flex-start; flex-direction: column; }.head-right { align-self: stretch; }.clock { display: none; }.right-stack { grid-column: auto; } }
 </style>
