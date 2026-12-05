@@ -14,10 +14,10 @@
           <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /></svg>
           安全大屏
         </RouterLink>
-        <a class="nav-item" href="#alerts" @click.prevent="scrollAlerts">
+        <button class="nav-item" :class="{ on: alertsOpen }" @click="openAlertsDrawer">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           实时告警<span class="nav-badge">{{ openAlerts.length }}</span>
-        </a>
+        </button>
       </div>
       <div class="nav-group">
         <div class="nav-label">处置中心</div>
@@ -75,7 +75,16 @@
           <button class="mode-btn" @click="router.push('/admin/appeals')">工作台</button>
           <span class="live-pill"><i />{{ dorms.length || 0 }} 间在线</span>
           <span class="clock num">{{ clock }}</span>
-          <div class="user"><span class="avatar">宿</span><div><b>{{ auth.user?.display_name || '宿管 01' }}</b><span>值班中</span></div></div>
+          <div ref="userMenuWrap" class="user-wrap">
+            <button class="user" type="button" aria-haspopup="menu" :aria-expanded="userMenuOpen" @click.stop="userMenuOpen = !userMenuOpen">
+              <span class="avatar">宿</span><div><b>{{ auth.user?.display_name || '宿管 01' }}</b><span>值班中</span></div>
+              <svg class="user-chev" viewBox="0 0 24 24" fill="none"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <div v-if="userMenuOpen" class="user-menu" role="menu">
+              <button type="button" role="menuitem" @click="goNotifications">通知中心</button>
+              <button type="button" role="menuitem" @click="logout">退出登录</button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -119,13 +128,13 @@
               <div class="panel-head"><h2>今日待办</h2><span class="count-pill">{{ todoCount }}</span></div>
               <div class="todo-list">
                 <button class="todo" @click="router.push('/admin/appeals')"><b>{{ summary?.pending_appeals || 0 }}</b><div><strong>待复核申诉</strong><small>{{ summary?.pending_appeals ? '请及时核对证据' : '暂无待复核' }}</small></div><span class="arrow">›</span></button>
-                <button class="todo" @click="scrollAlerts"><b>{{ openAlerts.length }}</b><div><strong>待处理告警</strong><small>{{ openAlerts.length ? '点击查看告警流' : '暂无待处理' }}</small></div><span class="arrow">›</span></button>
+                <button class="todo" @click="openAlertsDrawer"><b>{{ openAlerts.length }}</b><div><strong>待处理告警</strong><small>{{ openAlerts.length ? '点击查看告警流' : '暂无待处理' }}</small></div><span class="arrow">›</span></button>
                 <button class="todo" @click="focusLockedDorm"><b>{{ summary?.counts?.locked || 0 }}</b><div><strong>锁定宿舍</strong><small>{{ lockedText }}</small></div><span class="arrow">›</span></button>
               </div>
             </div>
 
             <div id="alerts" class="panel">
-              <div class="panel-head"><h2>最近告警</h2><button class="more" @click="router.push('/admin/notifications')">查看全部 →</button></div>
+              <div class="panel-head"><h2>最近告警</h2><button class="more" @click="openAlertsDrawer">查看全部 →</button></div>
               <div class="alert-list">
                 <button v-for="a in alerts.slice(0, 4)" :key="a.id" class="alert-row" @click="router.push(`/admin/alerts/${a.id}`)">
                   <i class="sev" :class="alertTone(a)" />
@@ -222,6 +231,24 @@
       </section>
     </main>
 
+    <div v-if="alertsOpen" class="drawer-backdrop" @click.self="alertsOpen = false">
+      <aside class="alert-drawer" role="dialog" aria-modal="true" aria-label="实时告警">
+        <div class="drawer-head">
+          <div><h2>实时告警</h2><p>最近 {{ alerts.length }} 条 · 未处理 {{ openAlerts.length }} 条</p></div>
+          <button class="drawer-close" aria-label="关闭" @click="alertsOpen = false">×</button>
+        </div>
+        <div class="drawer-list">
+          <button v-for="a in alerts" :key="a.id" class="drawer-row" @click="openAlert(a.id)">
+            <i class="sev" :class="alertTone(a)" />
+            <div><b>{{ a.room_no }} · {{ alertTypeText(a.type) }}</b><span>{{ Math.round(a.trigger_value) }}W · {{ alertStatusText(a.status) }} · {{ alertTime(a.created_at) }}</span></div>
+            <span class="drawer-arrow">›</span>
+          </button>
+          <div v-if="alerts.length === 0" class="drawer-empty">当前没有告警记录。<br />系统检测到异常后，会在这里出现。</div>
+        </div>
+        <button class="drawer-foot" @click="router.push('/admin/notifications')">打开通知中心 →</button>
+      </aside>
+    </div>
+
     <div v-if="showInject" class="modal-backdrop" @click.self="showInject = false">
       <div class="modal" role="dialog" aria-modal="true" aria-label="注入合成数据">
         <div class="modal-head"><h2>注入合成数据</h2><button aria-label="关闭" @click="showInject = false">×</button></div>
@@ -258,9 +285,12 @@ const lastSync = ref('—')
 const injecting = ref(false)
 const unlocking = ref(false)
 const showInject = ref(false)
+const alertsOpen = ref(false)
+const userMenuOpen = ref(false)
 const injectDormId = ref(314)
 const injectScenario = ref('heater')
 const chartRef = ref<HTMLElement | null>(null)
+const userMenuWrap = ref<HTMLElement | null>(null)
 let chart: EChartsType | null = null
 let timer: number | undefined
 let clockTimer: number | undefined
@@ -385,8 +415,27 @@ function stampTime(value?: string) {
   if (Number.isNaN(d.getTime())) return '—'
   return d.toLocaleTimeString('zh-CN', { hour12: false })
 }
-function scrollAlerts() {
-  document.getElementById('alerts')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+function openAlertsDrawer() {
+  alertsOpen.value = true
+  userMenuOpen.value = false
+}
+function openAlert(id: number) {
+  alertsOpen.value = false
+  router.push(`/admin/alerts/${id}`)
+}
+function goNotifications() {
+  userMenuOpen.value = false
+  router.push('/admin/notifications')
+}
+function logout() {
+  userMenuOpen.value = false
+  auth.logout()
+  router.push('/login')
+}
+function onDocClick(event: MouseEvent) {
+  if (!userMenuOpen.value) return
+  const target = event.target as Node | null
+  if (target && userMenuWrap.value && !userMenuWrap.value.contains(target)) userMenuOpen.value = false
 }
 function focusLockedDorm() {
   const dorm = dorms.value.find((d) => d.status === 'locked')
@@ -542,11 +591,13 @@ onMounted(() => {
   timer = window.setInterval(refresh, 5000)
   clockTimer = window.setInterval(updateClock, 1000)
   window.addEventListener('resize', resizeChart)
+  document.addEventListener('click', onDocClick)
 })
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('resize', resizeChart)
+  document.removeEventListener('click', onDocClick)
   chart?.dispose()
 })
 </script>
@@ -590,7 +641,15 @@ button, select { font: inherit; color: inherit; }
 .mode-btn { height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
 .mode-btn:hover { color: var(--accent); border-color: var(--accent); }
 .clock { color: var(--muted); font-size: 10.5px; }
-.user { display: flex; align-items: center; gap: 8px; padding-left: 13px; border-left: 1px solid var(--line); }
+.user-wrap { position: relative; padding-left: 13px; border-left: 1px solid var(--line); }
+.user { display: flex; align-items: center; gap: 8px; padding: 3px 5px 3px 3px; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+.user:hover { background: rgba(111,208,255,.07); }
+.user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.user-chev { width: 13px; height: 13px; color: var(--faint); }
+.user-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 160px; padding: 5px; background: #0b2445; border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 18px 40px -16px #000; z-index: 30; }
+.user-menu button { display: block; width: 100%; height: 31px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; font-size: 10.5px; cursor: pointer; }
+.user-menu button:hover { background: rgba(47,123,255,.16); color: var(--accent); }
+
 .avatar { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: rgba(47,123,255,.22); color: var(--accent); font-size: 11px; font-weight: 700; }
 .user b { display: block; font-size: 10.5px; font-weight: 600; }
 .user span { display: block; font-size: 8px; color: var(--muted); }
@@ -645,6 +704,24 @@ button, select { font: inherit; color: inherit; }
 .signature-list { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 7px; }.signature { width: 100%; padding: 8px 9px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }.signature:hover { border-color: var(--line-strong); }.sig-icon { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,183,77,.12); color: var(--amber); font-size: 10px; flex: none; }.sig-icon.warn { background: rgba(255,183,77,.12); color: var(--amber); }.sig-icon.info { background: rgba(47,123,255,.12); color: var(--accent); }.sig-icon.ok { background: rgba(61,220,151,.10); color: var(--green); }.signature b { display: block; font-size: 9.5px; }.signature span { display: block; color: var(--muted); font-size: 8px; margin-top: 1px; }.signature time { margin-left: auto; color: var(--faint); font-size: 8px; }
 .bottom-strip { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; margin-top: 14px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }.bottom-strip div { background: var(--panel); padding: 10px 15px; display: flex; align-items: center; gap: 9px; }.bottom-strip svg { width: 15px; height: 15px; color: var(--accent); flex: none; }.bottom-strip span { display: block; color: var(--muted); font-size: 8.5px; }.bottom-strip b { display: block; font-size: 15px; line-height: 1.2; }.bottom-strip b small { font-size: 8px; color: var(--faint); font-weight: 400; }
 .num { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(1,9,20,.55); backdrop-filter: blur(3px); display: flex; justify-content: flex-end; z-index: 25; }
+.alert-drawer { width: 390px; max-width: 92vw; height: 100%; background: var(--panel); border-left: 1px solid var(--line-strong); box-shadow: -20px 0 60px -20px #000; display: flex; flex-direction: column; padding: 18px; }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: 16px; }.drawer-head p { margin: 4px 0 0; color: var(--muted); font-size: 9.5px; }
+.drawer-close { border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.drawer-list { flex: 1; overflow: auto; padding: 6px 0; }
+.drawer-row { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; display: flex; align-items: center; gap: 9px; padding: 11px 3px; text-align: left; cursor: pointer; }.drawer-row:hover { background: rgba(111,208,255,.05); }.drawer-row b { display: block; font-size: 10.5px; }.drawer-row span { display: block; margin-top: 3px; color: var(--muted); font-size: 8.5px; }.drawer-arrow { margin-left: auto; color: var(--faint); font-size: 15px; }
+.drawer-empty { padding: 40px 10px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.8; }
+.drawer-foot { height: 34px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--accent); font-size: 10px; cursor: pointer; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(1,9,20,.55); backdrop-filter: blur(3px); display: flex; justify-content: flex-end; z-index: 25; }
+.alert-drawer { width: 390px; max-width: 92vw; height: 100%; background: var(--panel); border-left: 1px solid var(--line-strong); box-shadow: -20px 0 60px -20px #000; display: flex; flex-direction: column; padding: 18px; }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: 16px; }.drawer-head p { margin: 4px 0 0; color: var(--muted); font-size: 9.5px; }
+.drawer-close { border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.drawer-list { flex: 1; overflow: auto; padding: 6px 0; }
+.drawer-row { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; display: flex; align-items: center; gap: 9px; padding: 11px 3px; text-align: left; cursor: pointer; }.drawer-row:hover { background: rgba(111,208,255,.05); }.drawer-row b { display: block; font-size: 10.5px; }.drawer-row span { display: block; margin-top: 3px; color: var(--muted); font-size: 8.5px; }.drawer-arrow { margin-left: auto; color: var(--faint); font-size: 15px; }
+.drawer-empty { padding: 40px 10px; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.8; }
+.drawer-foot { height: 34px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--accent); font-size: 10px; cursor: pointer; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(1,9,20,.65); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 20; }.modal { width: 390px; background: #0b2445; border: 1px solid rgba(111,208,255,.25); border-radius: 14px; padding: 18px; box-shadow: 0 30px 80px -20px #000; }.modal-head { display: flex; align-items: center; justify-content: space-between; }.modal-head h2 { margin: 0; font-size: 15px; }.modal-head button { border: 0; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; }.modal-sub { color: var(--muted); font-size: 10px; line-height: 1.6; margin: 8px 0 14px; }.modal-field { display: block; margin-top: 10px; }.modal-field span { display: block; color: var(--muted); font-size: 9px; margin-bottom: 4px; }.modal-field select { width: 100%; height: 34px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 0 9px; outline: none; }.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 @media (max-width: 1240px) { .command-grid { grid-template-columns: 260px minmax(0,1fr); }.right-stack { grid-column: 1/-1; flex-direction: row; }.right-stack .panel { flex: 1; } }
 @media (max-width: 900px) { .command-page { grid-template-columns: 1fr; }.side { display: none; }.kpis { grid-template-columns: repeat(2,1fr); }.command-grid { grid-template-columns: 1fr; }.right-stack { flex-direction: column; }.view { padding: 14px; }.topbar { padding: 0 14px; }.screen-head { align-items: flex-start; flex-direction: column; }.head-right { align-self: stretch; }.clock { display: none; }.right-stack { grid-column: auto; } }
