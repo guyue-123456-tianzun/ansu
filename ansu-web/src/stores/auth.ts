@@ -42,6 +42,7 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       localStorage.removeItem('ansu_token')
       localStorage.removeItem('ansu_user')
+      sessionStorage.removeItem('ansu_admin_tabs')
     },
   },
 })

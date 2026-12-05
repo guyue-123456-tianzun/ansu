@@ -75,6 +75,11 @@
       <header class="topbar">
         <div class="crumb"><b>1 号楼</b><span>/</span><span>学生社区</span><span>/</span><span>安全大屏</span></div>
         <div class="top-actions">
+          <button class="mode-btn" type="button" :aria-pressed="isFullscreen" @click="toggleFullscreen">
+            <svg v-if="!isFullscreen" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            {{ isFullscreen ? '退出全屏' : '全屏' }}
+          </button>
           <button class="mode-btn" @click="router.push('/admin/appeals')">工作台</button>
           <span class="live-pill"><i />{{ dorms.length || 0 }} 间在线</span>
           <span class="clock num">{{ clock }}</span>
@@ -90,6 +95,8 @@
           </div>
         </div>
       </header>
+
+      <AdminTabs />
 
       <section class="view">
         <div v-if="error" class="state-banner" role="alert"><span>数据加载失败：{{ error }}</span><button @click="refresh">重试</button></div>
@@ -271,10 +278,26 @@ import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
+import AdminTabs from '../../components/AdminTabs.vue'
 import { alertStatusText, alertTypeText, lockRemainingText } from '../../utils/labels'
 
 const route = useRoute()
 const router = useRouter()
+const isFullscreen = ref(false)
+
+function syncFullscreen() {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    ElMessage.warning('当前浏览器不允许进入全屏')
+  }
+  syncFullscreen()
+}
 const auth = useAuthStore()
 const summary = ref<any>(null)
 const dorms = ref<any[]>([])
@@ -590,6 +613,8 @@ function updateClock() {
 function resizeChart() { chart?.resize() }
 
 onMounted(() => {
+  syncFullscreen()
+  document.addEventListener('fullscreenchange', syncFullscreen)
   updateClock()
   if (route.query.alerts === '1') alertsOpen.value = true
   refresh()
@@ -607,6 +632,7 @@ watch(() => route.query.alerts, (value) => {
 })
 
 onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('resize', resizeChart)
@@ -700,7 +726,9 @@ button, select { font: inherit; color: inherit; }
 .top-actions { display: flex; align-items: center; gap: 14px; }
 .live-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(61,220,151,.10); color: var(--green); font-size: 10px; }
 .live-pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px rgba(61,220,151,.10); }
-.mode-btn { height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
+.mode-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
+.mode-btn svg { width: 13px; height: 13px; }
+.mode-btn:hover { color: var(--accent); border-color: rgba(111, 208, 255, .45); }
 .mode-btn:hover { color: var(--accent); border-color: var(--accent); }
 .clock { color: var(--muted); font-size: 10.5px; }
 .user-wrap { position: relative; padding-left: 13px; border-left: 1px solid var(--line); }

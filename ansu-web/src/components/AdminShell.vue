@@ -1,6 +1,6 @@
 <template>
   <div class="console-shell">
-    <aside class="side">
+    <aside class="side" :class="{ open: navOpen }">
       <div class="brand">
         <div class="logo">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 6v5.4c0 5-3.4 8.6-8 10.1-4.6-1.5-8-5.1-8-10.1V6l8-3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M12.6 7.4 9.2 12.6h2.6l-.7 4 3.7-5.5h-2.6l.4-3.7Z" fill="currentColor" /></svg>
@@ -70,9 +70,13 @@
         <div class="row"><span>在线状态</span><span class="online"><i />正常</span></div>
       </div>
     </aside>
+    <div v-if="navOpen" class="nav-mask" @click="navOpen = false" />
 
     <div class="console-body">
       <header class="topbar">
+        <button class="nav-toggle" type="button" aria-label="打开导航" :aria-expanded="navOpen" @click="navOpen = true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        </button>
         <div class="crumb"><b>1 号楼</b><span>/</span><span>学生社区</span><span>/</span><span>{{ pageLabel }}</span></div>
         <div class="top-actions">
           <span class="live"><i />实时数据 · 5s</span>
@@ -95,14 +99,16 @@
           </div>
         </div>
       </header>
+      <AdminTabs />
       <main class="content"><slot /></main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import AdminTabs from './AdminTabs.vue'
 import { useAuthStore } from '../stores/auth'
 
 type Active = 'dashboard' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'analytics' | 'notifications'
@@ -110,8 +116,10 @@ const props = withDefaults(defineProps<{ active?: Active; appealCount?: number; 
   active: 'dashboard', appealCount: 0, unreadCount: 0,
 })
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const navOpen = ref(false)
 const menuOpen = ref(false)
 const menuWrap = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
@@ -165,6 +173,8 @@ onMounted(() => {
   clockTimer = window.setInterval(updateClock, 1000)
   document.addEventListener('click', onDocClick)
 })
+watch(() => route.path, () => { navOpen.value = false })
+
 onUnmounted(() => {
   if (clockTimer) window.clearInterval(clockTimer)
   document.removeEventListener('click', onDocClick)
@@ -203,6 +213,8 @@ onUnmounted(() => {
   background: var(--bg);
   color: var(--ink);
 }
+.nav-toggle { display: none; width: 34px; height: 34px; margin-right: 10px; border-radius: 9px; border: 1px solid rgba(111, 180, 255, .18); background: rgba(255, 255, 255, .05); color: #cfe3f8; place-items: center; cursor: pointer; }
+.nav-toggle svg { width: 18px; height: 18px; }
 .side {
   height: 100dvh; padding: 20px 14px 14px;
   background:
@@ -489,7 +501,20 @@ onUnmounted(() => {
 .num { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 @media (max-width: 980px) {
   .console-shell { grid-template-columns: 1fr; height: auto; min-height: 100dvh; overflow: visible; }
-  .side { display: none; }
+  .nav-toggle { display: grid; }
+  .side {
+    display: flex; position: fixed; left: 0; top: 0; bottom: 0;
+    width: 236px; height: 100dvh; z-index: 80;
+    transform: translateX(-104%);
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+    box-shadow: 30px 0 70px -30px rgba(0, 0, 0, .9);
+  }
+  .side.open { transform: none; }
+  .nav-mask {
+    position: fixed; inset: 0; z-index: 75;
+    background: rgba(2, 10, 20, .62);
+    backdrop-filter: blur(2px);
+  }
   .console-body { height: auto; min-height: 100dvh; }
   .content { overflow: visible; padding: 16px 16px 24px; }
   .topbar { padding: 0 16px; }
