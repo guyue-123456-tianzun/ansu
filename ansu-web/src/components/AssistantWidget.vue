@@ -378,9 +378,9 @@ async function scrollToBottom() {
   position: relative;
   border-radius: 16px;
   padding: 10px 10px 8px;
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(29, 78, 216, 0.14);
-  box-shadow: 0 20px 55px rgba(11, 37, 69, 0.14);
+  background: rgba(248, 252, 255, 0.94);
+  border: 1px solid rgba(29, 78, 216, 0.16);
+  box-shadow: 0 24px 60px rgba(3, 12, 24, 0.38);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: var(--ink, #142033);
@@ -755,17 +755,18 @@ async function scrollToBottom() {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 1px solid rgba(29, 78, 216, 0.18);
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 16px 40px rgba(11, 37, 69, 0.18);
+  border: 1px solid rgba(29, 78, 216, 0.26);
+  background: linear-gradient(160deg, #ffffff 0%, #e8f3ff 52%, #cfe4fc 100%);
+  box-shadow: 0 14px 30px rgba(11, 37, 69, 0.20), 0 2px 6px rgba(11, 37, 69, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   cursor: pointer;
   display: grid;
   place-items: center;
+  padding: 0;
 }
 .aw-launcher-avatar {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   display: block;
 }
 .aw-dot {
