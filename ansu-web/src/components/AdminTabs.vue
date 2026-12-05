@@ -116,6 +116,21 @@ function sync() {
   })
 }
 
+function normalizeTitles() {
+  let changed = false
+  tabs.value = tabs.value.map((tab) => {
+    const title = titleOf(tab.path)
+    if (title && title !== tab.title) {
+      changed = true
+      return { ...tab, title }
+    }
+    return tab
+  })
+  if (changed) persist()
+}
+
+normalizeTitles()
+
 watch(() => route.path, sync, { immediate: true })
 </script>
 

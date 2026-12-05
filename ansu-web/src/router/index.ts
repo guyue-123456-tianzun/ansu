@@ -48,9 +48,8 @@ router.beforeEach((to) => {
   const token = localStorage.getItem('ansu_token')
   const user = readUser()
 
-  if (to.path === '/login') {
-    return token && user ? homeFor(user.role) : true
-  }
+  // 启动后始终先到登录页：已登录用户访问 /login 不再自动跳走
+  if (to.path === '/login') return true
   if (!token) {
     return { path: '/login', query: to.fullPath === '/' ? undefined : { redirect: to.fullPath } }
   }

@@ -690,8 +690,8 @@ button, select { font: inherit; color: inherit; }
 .side {
   position: sticky; top: 0; height: 100vh; padding: 20px 14px 16px;
   background:
-    radial-gradient(420px 260px at 50% -8%, rgba(77, 157, 255, .22), transparent 70%),
-    linear-gradient(180deg, #071c33 0%, #0a2a4a 54%, #07203a 100%);
+    radial-gradient(420px 260px at 50% -8%, rgba(92, 172, 255, .28), transparent 70%),
+    linear-gradient(180deg, #0b2a44 0%, #11405f 54%, #0b2d49 100%);
   border-right: 1px solid rgba(111, 180, 255, .14);
   display: flex; flex-direction: column; gap: 16px; z-index: 3;
 }
