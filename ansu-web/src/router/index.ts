@@ -20,7 +20,7 @@ const router = createRouter({
     { path: '/m/notifications', component: () => import('../views/NotificationView.vue') },
     { path: '/m/repairs', component: () => import('../views/student/MyRepairsView.vue') },
     { path: '/m/qa', component: () => import('../views/student/QaView.vue') },
-    { path: '/admin/notifications', component: () => import('../views/NotificationView.vue') },
+    { path: '/admin/notifications', component: () => import('../views/admin/NotificationsView.vue') },
     { path: '/m/alerts/:id', component: () => import('../views/student/AlertDetailView.vue') },
     { path: '/m/learning/:id', component: () => import('../views/student/LearningView.vue') },
   ],

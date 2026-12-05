@@ -1,6 +1,6 @@
 <template>
-  <div class="m-page">
-    <header class="m-appbar">
+  <div class="m-page" :class="{ embedded }">
+    <header v-if="!embedded" class="m-appbar">
       <button class="icon" aria-label="返回" @click="goBack">
         <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
@@ -107,6 +107,7 @@ import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
 import { notificationTypeText } from '../utils/labels'
 
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -542,5 +543,26 @@ onMounted(load)
   .m-page {
     background: var(--bg);
   }
+}
+
+.m-page.embedded {
+  min-height: 0;
+  background: transparent;
+}
+.m-page.embedded .m-scroll {
+  padding: 0;
+  max-width: none;
+  margin: 0;
+  display: block;
+  width: auto;
+}
+.m-page.embedded .filters {
+  padding: 0 0 12px;
+  max-width: none;
+  margin: 0;
+  width: auto;
+}
+.m-page.embedded .m-scroll {
+  padding-bottom: 0;
 }
 </style>

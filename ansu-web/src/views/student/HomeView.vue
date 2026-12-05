@@ -10,9 +10,15 @@
         </div>
         <div>
           <div class="t">安宿</div>
-          <div class="s">MY DORM</div>
+          <div class="s">学生端</div>
         </div>
       </div>
+      <nav class="desk-nav" aria-label="学生端导航">
+        <button class="on" @click="router.push('/m/home')">首页</button>
+        <button @click="router.push('/m/notifications')">通知<span v-if="overview?.unread_notifications" class="nav-dot">{{ overview.unread_notifications }}</span></button>
+        <button @click="goRepairs">报修</button>
+        <button @click="goQa">问规定</button>
+      </nav>
       <div class="right">
         <button
           class="icon-btn"
@@ -1649,5 +1655,145 @@ onUnmounted(() => {
   .tips {
     margin-top: 0;
   }
+}
+
+/* ---------- 2026-12 student skin: light service desk ---------- */
+.m-page {
+  background:
+    radial-gradient(900px 500px at 8% -10%, rgba(111, 208, 255, .12), transparent 60%),
+    var(--bg);
+}
+.m-page .m-appbar {
+  height: 64px;
+  padding: 0 32px;
+  background: rgba(255, 255, 255, .92);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 24px -26px rgba(16, 35, 63, .5);
+}
+.m-page .brand .logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #2f7bff, #0e3f8c);
+}
+.m-page .brand .t { font-size: 16px; }
+.m-page .brand .s { font-size: 8.5px; letter-spacing: 1.4px; }
+.desk-nav { display: none; }
+.m-page .right { gap: 7px; }
+.m-page .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fff;
+}
+.m-page .m-scroll { padding-top: 24px; }
+.m-page .mcard {
+  border-radius: 16px;
+  border-color: #dce8f5;
+  box-shadow: 0 16px 36px -32px rgba(16, 35, 63, .42);
+}
+
+/* hero: light, personal, not the admin command center */
+.m-page .hero {
+  border-radius: 20px;
+  border: 1px solid #d6e7fb;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(111, 208, 255, .30) 0%, rgba(111, 208, 255, 0) 55%),
+    linear-gradient(135deg, #fafdff 0%, #eaf4ff 56%, #dfeeff 100%);
+  box-shadow: 0 18px 40px -30px rgba(29, 78, 216, .38);
+}
+.m-page .hero.cut_off {
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(248, 113, 113, .22), transparent 58%),
+    linear-gradient(135deg, #fffafa, #fff0f0);
+  border-color: #f4cccc;
+}
+.m-page .hero.warned {
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(245, 158, 11, .22), transparent 58%),
+    linear-gradient(135deg, #fffdf8, #fff5df);
+  border-color: #f0dfb5;
+}
+.m-page .hero.locked {
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(100, 116, 139, .16), transparent 58%),
+    linear-gradient(135deg, #fbfcfe, #eef3f9);
+  border-color: #d8e2ee;
+}
+.m-page .hero::after {
+  background-image: radial-gradient(rgba(29, 78, 216, .10) 1px, transparent 1px);
+  opacity: .55;
+}
+.m-page .hero .glow {
+  background: radial-gradient(circle, rgba(56, 189, 248, .22), transparent 68%);
+}
+.m-page .hero-top .dorm { color: var(--ink); }
+.m-page .hero-top .dorm .b { color: var(--muted); }
+.m-page .hero .power .v { color: var(--ink); }
+.m-page .hero .power .u { color: var(--muted); }
+.m-page .hero .power .chg { color: var(--muted); }
+.m-page .hero .power .chg b { color: var(--danger); }
+.m-page .hero .hero-stats { border-top-color: #d9e8f8; }
+.m-page .hero .hs + .hs { border-left-color: #d9e8f8; }
+.m-page .hero .hs .k { color: var(--muted); }
+.m-page .hero .hs .v { color: var(--ink); }
+.m-page .hero .hs .v small { color: var(--faint); }
+.m-page .hero-wave { opacity: .72; filter: saturate(1.05); }
+.m-page .hero .chip.ok { color: #0f6e56; background: #e8f7f0; border-color: #c8eadb; }
+.m-page .hero .chip.warn { color: #a16207; background: #fff7e6; border-color: #f0dfb5; }
+.m-page .hero .chip.danger { color: #b42318; background: #fff0f0; border-color: #f4cccc; }
+.m-page .hero .chip.lock { color: #475569; background: #f1f5f9; border-color: #d8e2ee; }
+.m-page .hero .recover {
+  background: rgba(255, 255, 255, .68);
+  border-color: #d6e7fb;
+}
+.m-page .hero .recover .r-top { color: var(--ink-2); }
+.m-page .hero .recover .r-top b { color: var(--ink); }
+.m-page .hero .recover .r-top .time { color: var(--accent); }
+.m-page .hero .recover .bar { background: rgba(29, 78, 216, .10); }
+.m-page .hero .recover.lock { background: #fff7e6; border-color: #f0dfb5; }
+.m-page .hero .recover.lock .r-top { color: #8a5a12; }
+.m-page .hero .recover.lock .r-top b { color: #8a5a12; }
+
+@media (min-width: 900px) {
+  .desk-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 30px;
+    margin-right: auto;
+  }
+  .desk-nav button {
+    height: 32px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    position: relative;
+  }
+  .desk-nav button:hover { color: var(--ink); background: #f5f9ff; }
+  .desk-nav button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .nav-dot {
+    display: inline-grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    margin-left: 4px;
+    border-radius: 8px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 9px;
+    vertical-align: 1px;
+  }
+  .m-page .m-appbar { padding: 0 32px; }
+  .m-page .m-scroll { padding-top: 26px; }
+}
+@media (max-width: 899px) {
+  .desk-nav { display: none; }
 }
 </style>
