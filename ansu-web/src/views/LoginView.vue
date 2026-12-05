@@ -5,8 +5,9 @@
       <div class="brand-row">
         <div class="logo">
           <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.6 19.6 6v5.2c0 4.8-3.2 8.3-7.6 9.8-4.4-1.5-7.6-5-7.6-9.8V6L12 2.6Z" stroke="#d8efff" stroke-width="1.4" stroke-linejoin="round" opacity=".9" />
-            <path d="M12.7 7.2 9 12.7h2.7l-.8 4.2 3.9-5.7h-2.7l.6-4Z" fill="#8fd2ff" />
+            <path d="M3.5 10.6 12 3.8l8.5 6.8" stroke="#d8efff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9" />
+            <path d="M5.4 9.4V20h13.2V9.4" stroke="#d8efff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9" />
+            <path d="M13.2 11 9.9 15h2.4l-.6 3.6 3.4-4.2h-2.4l.5-3.4Z" fill="#8fd2ff" />
           </svg>
         </div>
         <div>
@@ -16,7 +17,7 @@
 
       <div class="hero">
         <span class="eyebrow"><i class="pulse" />宿舍用电安全共治平台</span>
-        <h1>让每一度电，<br />都<em>有迹可循</em>。</h1>
+        <h1>让每一度电<br />都<em>有迹可循</em></h1>
         <p>实时感知、分级处置，把一次隐患处置变成可复盘的闭环。</p>
       </div>
 
@@ -25,7 +26,7 @@
     <section class="form-panel">
       <div class="mobile-brand">
         <div class="mb-logo">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 19.6 6v5.2c0 4.8-3.2 8.3-7.6 9.8-4.4-1.5-7.6-5-7.6-9.8V6L12 2.6Z" stroke="#d8efff" stroke-width="1.4" stroke-linejoin="round" opacity=".9" /><path d="M12.7 7.2 9 12.7h2.7l-.8 4.2 3.9-5.7h-2.7l.6-4Z" fill="#8fd2ff" /></svg>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3.5 10.6 12 3.8l8.5 6.8" stroke="#d8efff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9" /><path d="M5.4 9.4V20h13.2V9.4" stroke="#d8efff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9" /><path d="M13.2 11 9.9 15h2.4l-.6 3.6 3.4-4.2h-2.4l.5-3.4Z" fill="#8fd2ff" /></svg>
         </div>
         <div class="mb-text"><b>安宿</b><span>宿舍用电安全共治平台</span></div>
       </div>
