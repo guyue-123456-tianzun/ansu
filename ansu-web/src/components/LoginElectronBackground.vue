@@ -418,7 +418,8 @@
   to { transform: translate(11px, -13px); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .network, .network-nodes, .network path, .network-nodes circle,
-  .network-flow path, .particles circle { animation: none; }
+  .network path, .network-nodes circle, .network-flow path, .particles circle { animation: none; }
+  /* 系统开启“减少动态效果”时仍保留极缓慢的整体漂移，不做闪烁 */
+  .network, .network-nodes { animation: net-drift 24s ease-in-out infinite alternate; }
 }
 </style>
