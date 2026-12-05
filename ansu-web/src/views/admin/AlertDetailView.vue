@@ -1,6 +1,16 @@
 <template>
   <AdminShell active="dashboard">
-    <div class="detail">
+    <div class="detail-layout">
+      <aside class="alert-side">
+        <div class="side-head"><span>最近告警</span><b>{{ alertList.length }}</b></div>
+        <button v-for="a in alertList" :key="a.id" class="side-row" :class="{ on: String(a.id) === String(route.params.id) }" @click="router.push(`/admin/alerts/${a.id}`)">
+          <i class="side-dot" :class="a.level === 'urgent' ? 'danger' : a.status === 'resolved' || a.status === 'closed' ? 'muted' : 'warn'" />
+          <span class="side-main"><b>{{ a.room_no }} · {{ alertTypeText(a.type) }}</b><span>{{ Math.round(a.trigger_value) }}W · {{ alertStatusText(a.status) }} · {{ shortTime(a.created_at) }}</span></span>
+          <span class="side-arrow">›</span>
+        </button>
+        <div v-if="alertList.length === 0" class="side-empty">暂无告警</div>
+      </aside>
+      <div class="detail">
       <button class="back" type="button" @click="router.push('/admin/dashboard')">
         <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
         返回安全大屏
@@ -75,12 +85,13 @@
           </section>
         </div>
       </template>
+      </div>
     </div>
   </AdminShell>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminShell from '../../components/AdminShell.vue'
 import http from '../../api/http'
@@ -90,6 +101,7 @@ import { alertStatusText, alertTypeText } from '../../utils/labels'
 const route = useRoute()
 const router = useRouter()
 const detail = ref<any>(null)
+const alertList = ref<any[]>([])
 const error = ref('')
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: EChartsType | null = null
@@ -107,6 +119,21 @@ const signatureMeta = computed(() => {
 function fullTime(value: string | null | undefined) {
   if (!value) return '—'
   return String(value).replace('T', ' ').slice(0, 19)
+}
+
+async function loadList() {
+  try {
+    const res: any = await http.get('/alerts', { params: { limit: 12 } })
+    alertList.value = res.data || []
+  } catch {
+    alertList.value = []
+  }
+}
+
+function shortTime(value?: string) {
+  if (!value) return '—'
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)
 }
 
 async function load() {
@@ -162,7 +189,8 @@ function drawChart() {
   })
 }
 
-onMounted(load)
+onMounted(() => { load(); loadList() })
+watch(() => route.params.id, () => load())
 onBeforeUnmount(() => chart?.dispose())
 </script>
 
@@ -215,5 +243,71 @@ onBeforeUnmount(() => chart?.dispose())
   .grid { grid-template-columns: 1fr; }
   .evidence { grid-row: auto; }
   .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+.detail-layout {
+  display: flex;
+  gap: 16px;
+  padding: 22px 26px 40px;
+  max-width: 1380px;
+  align-items: flex-start;
+}
+.alert-side {
+  width: 276px;
+  flex: none;
+  background: #fff;
+  border: 1px solid #dbe6f4;
+  border-radius: 14px;
+  padding: 10px;
+  position: sticky;
+  top: 82px;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 7px 9px;
+  color: #647a94;
+  font-size: 11px;
+  border-bottom: 1px solid #eef4fb;
+}
+.side-head b {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: #eef5ff;
+  color: #1d4ed8;
+  font-size: 10px;
+}
+.side-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 7px;
+  border: 0;
+  border-bottom: 1px solid #eef4fb;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.side-row:hover { background: #f6faff; }
+.side-row.on { background: #eaf3ff; }
+.side-dot { width: 6px; height: 6px; border-radius: 50%; background: #d97706; flex: none; }
+.side-dot.danger { background: #d9534f; }
+.side-dot.muted { background: #94a3b8; }
+.side-main { min-width: 0; }
+.side-main b { display: block; font-size: 11.5px; color: #1a2230; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-main span { display: block; margin-top: 3px; font-size: 9.5px; color: #647a94; }
+.side-arrow { margin-left: auto; color: #94a3b8; }
+.side-empty { padding: 20px 7px; color: #94a3b8; font-size: 10px; }
+.detail-layout .detail { flex: 1; min-width: 0; max-width: none; padding: 0; }
+@media (max-width: 1180px) {
+  .alert-side { display: none; }
+  .detail-layout { padding: 18px; }
 }
 </style>
