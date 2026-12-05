@@ -554,7 +554,7 @@ onUnmounted(() => {
 <style scoped>
 .command-page {
   --bg: #06172d; --panel: #0b2445; --panel-2: #0e2b51; --line: rgba(111,208,255,.15);
-  --line-strong: rgba(111,208,255,.28); --text: #edf6ff; --muted: #8ca9c9; --faint: #5f7d9f;
+  --line-strong: rgba(111,208,255,.28); --text: #edf6ff; --muted: #8ca9c9; --faint: #7f9bbd;
   --accent: #6fd0ff; --blue: #2f7bff; --green: #3ddc97; --amber: #ffb74d; --red: #ff6b6b; --violet: #a99bff;
   min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0,1fr); background: var(--bg); color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
 }
