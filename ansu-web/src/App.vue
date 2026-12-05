@@ -26,4 +26,10 @@ body,
   background: var(--bg);
   color: var(--ink);
 }
+
+/* 防御：历史热更新可能残留第二条管理端页签栏，同一容器只显示一条 */
+main.console-main > .admin-tabs ~ .admin-tabs,
+.console-body > .admin-tabs ~ .admin-tabs {
+  display: none;
+}
 </style>
