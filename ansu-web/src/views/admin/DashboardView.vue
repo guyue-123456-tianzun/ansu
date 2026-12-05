@@ -262,14 +262,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
 import { alertStatusText, alertTypeText, lockRemainingText } from '../../utils/labels'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const summary = ref<any>(null)
@@ -587,12 +588,21 @@ function resizeChart() { chart?.resize() }
 
 onMounted(() => {
   updateClock()
+  if (route.query.alerts === '1') alertsOpen.value = true
   refresh()
   timer = window.setInterval(refresh, 5000)
   clockTimer = window.setInterval(updateClock, 1000)
   window.addEventListener('resize', resizeChart)
   document.addEventListener('click', onDocClick)
 })
+watch(() => route.query.alerts, (value) => {
+  if (value === '1') alertsOpen.value = true
+})
+
+watch(() => route.query.alerts, (value) => {
+  if (value === '1') alertsOpen.value = true
+})
+
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)
