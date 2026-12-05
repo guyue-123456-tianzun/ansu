@@ -45,3 +45,10 @@ EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 
 - 若确认方向，可按页面逐步落到 Vue：先 token / 全局壳，再 P0（登录、大屏、宿舍卡、证据页），最后 P1（申诉、学习）。
 - 落地时保持 `docs/ui-system-prompt.md` 的约束：每轮一个页面、可回滚、`npm run build` 通过。
+
+## 2026-12 新 UI 方案
+
+- `ansu-command-center.html`：可交互设计稿，支持「指挥中心 / 工作台」两种模式切换。
+- `ansu-command-center.png`：深色指挥中心截图。
+- `ansu-workbench.png`：浅色工作台截图。
+- 结构：左侧分组导航 + 顶部状态 + 今日待办/告警流 + 楼层剖面/趋势 + 风险构成/楼层排行/签名 + 底部指标。
