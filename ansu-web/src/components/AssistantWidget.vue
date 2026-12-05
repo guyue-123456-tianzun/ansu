@@ -126,7 +126,7 @@
       aria-expanded="false"
       @click="openPanel"
     >
-      <span class="aw-launcher-avatar"><Mascot head /></span>
+      <span class="aw-launcher-avatar"><Mascot /></span>
       <span class="aw-dot" />
       <span class="aw-tip">有问题？问小安</span>
     </button>
@@ -752,8 +752,8 @@ async function scrollToBottom() {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 58px;
-  height: 58px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: 1px solid rgba(29, 78, 216, 0.26);
   background: linear-gradient(160deg, #ffffff 0%, #e8f3ff 52%, #cfe4fc 100%);
@@ -765,8 +765,8 @@ async function scrollToBottom() {
   padding: 0;
 }
 .aw-launcher-avatar {
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   display: block;
 }
 .aw-dot {
@@ -781,8 +781,8 @@ async function scrollToBottom() {
 }
 .aw-tip {
   position: absolute;
-  right: 70px;
-  bottom: 14px;
+  right: 76px;
+  bottom: 17px;
   white-space: nowrap;
   padding: 6px 9px;
   border-radius: 7px;

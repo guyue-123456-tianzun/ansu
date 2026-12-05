@@ -1,7 +1,7 @@
 <template>
   <svg
     class="mascot-svg"
-    :viewBox="head ? '92 8 328 336' : '96 24 320 480'"
+    :viewBox="head ? '92 8 328 336' : '96 14 320 496'"
     role="presentation"
     aria-hidden="true"
   >
