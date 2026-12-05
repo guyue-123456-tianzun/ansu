@@ -72,6 +72,11 @@
           <stop offset="80%" stop-color="#6fd0ff" stop-opacity=".7" />
           <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
         </linearGradient>
+        <linearGradient id="ebPulse" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c8f4ff" stop-opacity="0" />
+          <stop offset="45%" stop-color="#c8f4ff" stop-opacity=".85" />
+          <stop offset="100%" stop-color="#c8f4ff" stop-opacity="0" />
+        </linearGradient>
         <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
           <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
         </pattern>
@@ -292,6 +297,13 @@
         <path d="M760 640 l3 3 -3 3 -3 -3Z" opacity=".7" />
       </g>
 
+      <g class="network-flow" fill="none" stroke="url(#ebPulse)" stroke-width="3" stroke-linecap="round" stroke-dasharray="80 500">
+        <path d="M1010 120 L1140 190 L1290 150 L1440 230 L1600 170" />
+        <path d="M1140 190 L1180 320 L1290 150" />
+        <path d="M1290 150 L1350 300 L1440 230" />
+        <path d="M1440 230 L1540 340 L1600 170" />
+      </g>
+
       <g class="nodes" fill="#8fdcff">
         <circle cx="300" cy="716" r="2" opacity=".45" />
         <circle cx="980" cy="560" r="2.4" opacity=".55" />
@@ -352,5 +364,59 @@
     linear-gradient(90deg, rgba(3, 16, 34, 0.56) 0%, rgba(4, 18, 38, 0.26) 48%, rgba(4, 18, 38, 0.08) 72%, rgba(4, 18, 38, 0.24) 100%),
     radial-gradient(1000px 760px at 10% 0%, transparent 42%, rgba(3, 14, 30, 0.18) 100%);
   pointer-events: none;
+}
+
+/* 网络几何体：节点呼吸、连线游走、整体轻微漂移 */
+.network,
+.network-nodes {
+  animation: net-drift 11s ease-in-out infinite alternate;
+  transform-box: view-box;
+}
+.network path {
+  animation: net-breathe 5.5s ease-in-out infinite;
+}
+.network-nodes circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-breathe 3.6s ease-in-out infinite;
+}
+.network-nodes circle:nth-child(2n) { animation-delay: -0.9s; }
+.network-nodes circle:nth-child(3n) { animation-delay: -1.8s; }
+.network-flow path {
+  animation: net-travel 5.5s linear infinite;
+}
+.network-flow path:nth-child(2) { animation-delay: -1.7s; }
+.network-flow path:nth-child(3) { animation-delay: -3.4s; }
+.network-flow path:nth-child(4) { animation-delay: -5.1s; }
+.particles circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: particle-float 6s ease-in-out infinite alternate;
+}
+.particles circle:nth-child(2n) { animation-delay: -2s; }
+.particles circle:nth-child(3n) { animation-delay: -4s; }
+@keyframes net-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(10px, -7px); }
+}
+@keyframes net-breathe {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.42; }
+}
+@keyframes node-breathe {
+  0%, 100% { transform: scale(0.7); opacity: 0.35; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+@keyframes net-travel {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -580; }
+}
+@keyframes particle-float {
+  from { transform: translate(0, 0); opacity: 0.55; }
+  to { transform: translate(6px, -8px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network, .network-nodes, .network path, .network-nodes circle,
+  .network-flow path, .particles circle { animation: none; }
 }
 </style>
