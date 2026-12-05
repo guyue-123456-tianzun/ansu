@@ -26,7 +26,7 @@ const router = createRouter({
     { path: '/admin/repairs', component: () => import('../views/admin/RepairView.vue'), meta: { title: '报修工单', roles: ADMIN_ROLES } },
     { path: '/admin/briefings', component: () => import('../views/admin/BriefingView.vue'), meta: { title: '简报中心', roles: ADMIN_ROLES } },
     { path: '/admin/analytics', component: () => import('../views/admin/AnalyticsView.vue'), meta: { title: '数据分析', roles: ADMIN_ROLES } },
-    { path: '/admin/provenance', component: () => import('../views/admin/ProvenanceView.vue'), meta: { title: '数据凭证', roles: ADMIN_ROLES } },
+    { path: '/admin/provenance', redirect: '/admin/analytics' },
     { path: '/repair/workbench', component: () => import('../views/repair/WorkerView.vue'), meta: { title: '维修工作台', roles: ['repair', 'admin'] } },
     { path: '/counselor/overview', component: () => import('../views/counselor/CounselorView.vue'), meta: { title: '辅导员概览', roles: ['counselor', 'admin', 'manager'] } },
     { path: '/admin/regulations', component: () => import('../views/admin/RegulationView.vue'), meta: { title: '规定库', roles: ADMIN_ROLES } },

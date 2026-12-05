@@ -58,10 +58,6 @@
           <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           数据分析
         </RouterLink>
-        <RouterLink class="nav-item" to="/admin/provenance">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 8h14M7 14h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          数据凭证
-        </RouterLink>
       </div>
 
       <div class="side-foot">

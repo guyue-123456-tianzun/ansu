@@ -3,12 +3,14 @@
     <div class="detail-layout">
       <aside class="alert-side">
         <div class="side-head"><span>最近告警</span><b>{{ alertList.length }}</b></div>
-        <button v-for="a in alertList" :key="a.id" class="side-row" :class="{ on: String(a.id) === String(route.params.id) }" @click="router.push(`/admin/alerts/${a.id}`)">
-          <i class="side-dot" :class="a.level === 'urgent' ? 'danger' : a.status === 'resolved' || a.status === 'closed' ? 'muted' : 'warn'" />
-          <span class="side-main"><b>{{ a.room_no }} · {{ alertTypeText(a.type) }}</b><span>{{ Math.round(a.trigger_value) }}W · {{ alertStatusText(a.status) }} · {{ shortTime(a.created_at) }}</span></span>
-          <span class="side-arrow">›</span>
-        </button>
-        <div v-if="alertList.length === 0" class="side-empty">暂无告警</div>
+        <div class="side-list-scroll">
+          <button v-for="a in alertList" :key="a.id" class="side-row" :class="{ on: String(a.id) === String(route.params.id) }" @click="router.push(`/admin/alerts/${a.id}`)">
+            <i class="side-dot" :class="a.level === 'urgent' ? 'danger' : a.status === 'resolved' || a.status === 'closed' ? 'muted' : 'warn'" />
+            <span class="side-main"><b>{{ a.room_no }} · {{ alertTypeText(a.type) }}</b><span>{{ Math.round(a.trigger_value) }}W · {{ alertStatusText(a.status) }} · {{ shortTime(a.created_at) }}</span></span>
+            <span class="side-arrow">›</span>
+          </button>
+          <div v-if="alertList.length === 0" class="side-empty">暂无告警</div>
+        </div>
       </aside>
       <div class="detail">
       <button class="back" type="button" @click="router.push('/admin/dashboard')">
@@ -255,6 +257,9 @@ onBeforeUnmount(() => chart?.dispose())
 .alert-side {
   width: 276px;
   flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 108px);
   background: #fff;
   border: 1px solid #dbe6f4;
   border-radius: 14px;
@@ -270,6 +275,7 @@ onBeforeUnmount(() => chart?.dispose())
   color: #647a94;
   font-size: 11px;
   border-bottom: 1px solid #eef4fb;
+  flex: none;
 }
 .side-head b {
   min-width: 20px;
@@ -305,6 +311,15 @@ onBeforeUnmount(() => chart?.dispose())
 .side-main span { display: block; margin-top: 3px; font-size: 9.5px; color: #647a94; }
 .side-arrow { margin-left: auto; color: #94a3b8; }
 .side-empty { padding: 20px 7px; color: #94a3b8; font-size: 10px; }
+.side-list-scroll {
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.side-list-scroll::-webkit-scrollbar { width: 5px; }
+.side-list-scroll::-webkit-scrollbar-thumb { background: rgba(122, 180, 240, .28); border-radius: 99px; }
 .detail-layout .detail { flex: 1; min-width: 0; max-width: none; padding: 0; }
 @media (max-width: 1180px) {
   .alert-side { display: none; }

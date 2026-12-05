@@ -10,7 +10,6 @@
           <button :class="{ on: days === 7 }" @click="setDays(7)">近 7 天</button>
           <button :class="{ on: days === 30 }" @click="setDays(30)">近 30 天</button>
         </div>
-        <RouterLink class="btn" to="/admin/provenance">数据凭证</RouterLink>
         <button class="btn" :disabled="loading" @click="load">刷新</button>
       </div>
     </div>
