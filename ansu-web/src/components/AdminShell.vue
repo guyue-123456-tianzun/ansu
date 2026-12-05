@@ -176,7 +176,7 @@ onUnmounted(() => {
   min-height: 100dvh; height: 100dvh; overflow: hidden; display: grid;
   grid-template-columns: 224px minmax(0, 1fr); background: var(--bg); color: var(--ink);
 }
-.side { height: 100dvh; padding: 20px 14px 16px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+.side { height: 100dvh; padding: 20px 14px 14px; background: linear-gradient(180deg, #fbfdff 0%, #f4faff 100%); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; overflow: auto; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border-bottom: 1px solid var(--line); }
 .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, #1d4ed8, #0e3f8c); color: #dff3ff; box-shadow: 0 6px 16px rgba(11,37,69,.2); flex: none; }
 .logo svg { width: 19px; height: 19px; }
@@ -187,11 +187,28 @@ onUnmounted(() => {
 .nav-item { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 9px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 12px; }
 .nav-item svg { width: 15px; height: 15px; flex: none; opacity: .75; }
 .nav-item:hover { background: var(--accent-soft); color: var(--accent); }
-.nav-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .nav-item.on svg { opacity: 1; }
 .nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 9px; background: var(--warning-soft); color: var(--warning); }
 .nav-badge.info { background: var(--accent-soft); color: var(--accent); }
-.side-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; }
+.side-foot {
+  margin-top: auto;
+  border: 1px solid #e1eefb;
+  border-radius: 12px;
+  padding: 10px 10px 9px;
+  background: linear-gradient(145deg, #ffffff, #f2f9ff);
+  box-shadow: 0 12px 24px -26px rgba(16, 35, 63, .35);
+}
+.side-foot::after {
+  content: '让每一度电，都有迹可循';
+  display: block;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #e8f2fc;
+  color: var(--faint);
+  font-size: 8px;
+  letter-spacing: .2px;
+}
 .side-foot .row { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
 .side-foot .row + .row { margin-top: 8px; }
 .side-foot b { color: var(--ink-2); font-weight: 500; }
@@ -224,7 +241,24 @@ onUnmounted(() => {
 .menu-item { display: flex; align-items: center; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 12px; text-align: left; cursor: pointer; }
 .menu-item:hover { background: var(--accent-soft); color: var(--accent); }
 .menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; overflow: auto; }
+.content {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px;
+  padding: 20px 24px 24px; overflow: auto;
+  background:
+    radial-gradient(900px 420px at 92% -8%, rgba(56, 189, 248, .10), transparent 62%),
+    linear-gradient(180deg, #f7fbff 0%, #eef6ff 100%);
+}
+.console-shell :deep(.page-head) {
+  padding: 16px 20px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, .96), rgba(236, 247, 255, .96));
+  border: 1px solid #dbeafa;
+  border-radius: 16px;
+  box-shadow: 0 16px 34px -32px rgba(16, 35, 63, .45);
+}
+.console-shell :deep(.page-head h1) { font-size: 26px; letter-spacing: -.6px; }
+.console-shell :deep(.page-sub) { margin-top: 5px; }
+.console-shell :deep(.card) { border-radius: 16px; box-shadow: 0 16px 38px -34px rgba(16, 35, 63, .42); }
+.console-shell :deep(.kpi) { border-radius: 14px; box-shadow: 0 14px 30px -32px rgba(16, 35, 63, .4); }
 .num { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 @media (max-width: 980px) {
   .console-shell { grid-template-columns: 1fr; height: auto; min-height: 100dvh; overflow: visible; }
