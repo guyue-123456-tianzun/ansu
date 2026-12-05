@@ -73,9 +73,11 @@
           <stop offset="100%" stop-color="#6fd0ff" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="ebPulse" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#c8f4ff" stop-opacity="0" />
-          <stop offset="45%" stop-color="#c8f4ff" stop-opacity=".85" />
-          <stop offset="100%" stop-color="#c8f4ff" stop-opacity="0" />
+          <stop offset="0%" stop-color="#e2f9ff" stop-opacity="0" />
+          <stop offset="32%" stop-color="#c8f4ff" stop-opacity=".4" />
+          <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+          <stop offset="68%" stop-color="#c8f4ff" stop-opacity=".4" />
+          <stop offset="100%" stop-color="#e2f9ff" stop-opacity="0" />
         </linearGradient>
         <pattern id="ebDots" width="28" height="28" patternUnits="userSpaceOnUse">
           <circle cx="1.6" cy="1.6" r="1.1" fill="#8fdcff" opacity=".38" />
@@ -297,7 +299,7 @@
         <path d="M760 640 l3 3 -3 3 -3 -3Z" opacity=".7" />
       </g>
 
-      <g class="network-flow" fill="none" stroke="url(#ebPulse)" stroke-width="3" stroke-linecap="round" stroke-dasharray="80 500">
+      <g class="network-flow" fill="none" stroke="url(#ebPulse)" stroke-width="4" stroke-linecap="round" stroke-dasharray="110 380">
         <path d="M1010 120 L1140 190 L1290 150 L1440 230 L1600 170" />
         <path d="M1140 190 L1180 320 L1290 150" />
         <path d="M1290 150 L1350 300 L1440 230" />
@@ -369,51 +371,51 @@
 /* 网络几何体：节点呼吸、连线游走、整体轻微漂移 */
 .network,
 .network-nodes {
-  animation: net-drift 11s ease-in-out infinite alternate;
+  animation: net-drift 7s ease-in-out infinite alternate;
   transform-box: view-box;
 }
 .network path {
-  animation: net-breathe 5.5s ease-in-out infinite;
+  animation: net-breathe 3.2s ease-in-out infinite;
 }
 .network-nodes circle {
   transform-box: fill-box;
   transform-origin: center;
-  animation: node-breathe 3.6s ease-in-out infinite;
+  animation: node-breathe 2.2s ease-in-out infinite;
 }
-.network-nodes circle:nth-child(2n) { animation-delay: -0.9s; }
-.network-nodes circle:nth-child(3n) { animation-delay: -1.8s; }
+.network-nodes circle:nth-child(2n) { animation-delay: -0.55s; }
+.network-nodes circle:nth-child(3n) { animation-delay: -1.1s; }
 .network-flow path {
-  animation: net-travel 5.5s linear infinite;
+  animation: net-travel 3.2s linear infinite;
 }
-.network-flow path:nth-child(2) { animation-delay: -1.7s; }
-.network-flow path:nth-child(3) { animation-delay: -3.4s; }
-.network-flow path:nth-child(4) { animation-delay: -5.1s; }
+.network-flow path:nth-child(2) { animation-delay: -0.8s; }
+.network-flow path:nth-child(3) { animation-delay: -1.6s; }
+.network-flow path:nth-child(4) { animation-delay: -2.4s; }
 .particles circle {
   transform-box: fill-box;
   transform-origin: center;
-  animation: particle-float 6s ease-in-out infinite alternate;
+  animation: particle-float 4s ease-in-out infinite alternate;
 }
-.particles circle:nth-child(2n) { animation-delay: -2s; }
-.particles circle:nth-child(3n) { animation-delay: -4s; }
+.particles circle:nth-child(2n) { animation-delay: -1.3s; }
+.particles circle:nth-child(3n) { animation-delay: -2.6s; }
 @keyframes net-drift {
   from { transform: translate(0, 0); }
-  to { transform: translate(10px, -7px); }
+  to { transform: translate(18px, -12px); }
 }
 @keyframes net-breathe {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.42; }
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.55; }
 }
 @keyframes node-breathe {
-  0%, 100% { transform: scale(0.7); opacity: 0.35; }
-  50% { transform: scale(1.35); opacity: 1; }
+  0%, 100% { transform: scale(0.6); opacity: 0.25; }
+  50% { transform: scale(1.65); opacity: 1; }
 }
 @keyframes net-travel {
   from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -580; }
+  to { stroke-dashoffset: -490; }
 }
 @keyframes particle-float {
   from { transform: translate(0, 0); opacity: 0.55; }
-  to { transform: translate(6px, -8px); opacity: 1; }
+  to { transform: translate(11px, -13px); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .network, .network-nodes, .network path, .network-nodes circle,
