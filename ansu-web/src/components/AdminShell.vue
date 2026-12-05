@@ -257,7 +257,7 @@ onUnmounted(() => {
 .side-foot b { color: #e4f0ff; font-weight: 500; }
 .side-foot .online { display: inline-flex; align-items: center; gap: 5px; color: #4ade80; }
 .side-foot .online i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.console-body { min-width: 0; display: flex; flex-direction: column; height: 100dvh; }
+.console-body { min-width: 0; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .topbar {
   position: relative; z-index: 50;
   height: 62px; flex: none; padding: 0 24px;

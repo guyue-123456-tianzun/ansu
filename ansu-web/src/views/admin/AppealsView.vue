@@ -301,7 +301,45 @@ async function reject(a: any) {
 }
 
 function exportRecords() {
-  ElMessage.info(`当前共 ${appeals.value.length} 条申诉，导出功能在 P5 提供`)
+  const rows = appeals.value
+  if (!rows.length) {
+    ElMessage.info('当前没有可导出的申诉记录')
+    return
+  }
+  const escapeCell = (v: unknown) => {
+    const t = String(v ?? '')
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t
+  }
+  const statusText: Record<string, string> = { submitted: '待复核', reviewing: '复核中', approved: '已通过', rejected: '已驳回' }
+  const header = ['宿舍号', '提交人', '申诉原因', '申诉说明', '状态', '原处罚分', '当前信用分', '触发功率W', '告警类型', '提交时间', '复核时间', '复核结论']
+  const lines = [header.join(',')]
+  for (const a of rows) {
+    lines.push([
+      a.room_no, a.submitter, a.reason_type, a.statement,
+      statusText[a.status] || a.status,
+      a.original_penalty, a.credit_score, a.trigger_value,
+      a.alert_type, formatFull(a.created_at), formatFull(a.reviewed_at), a.review_note,
+    ].map(escapeCell).join(','))
+  }
+  const csv = '\uFEFF' + lines.join('\r\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  const d = new Date()
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
+  link.download = `申诉记录_${stamp}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  ElMessage.success(`已导出 ${rows.length} 条申诉记录`)
+}
+
+function formatFull(value?: string) {
+  if (!value) return ''
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString('zh-CN', { hour12: false })
 }
 
 onMounted(load)

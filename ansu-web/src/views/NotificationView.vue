@@ -565,4 +565,45 @@ onMounted(load)
 .m-page.embedded .m-scroll {
   padding-bottom: 0;
 }
+
+/* ---- 深色管理端（embedded）适配 ---- */
+.m-page.embedded .filters button {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(122, 180, 240, .18);
+  color: #a8c3de;
+}
+.m-page.embedded .filters button.on {
+  background: rgba(77, 157, 255, .22);
+  border-color: rgba(120, 190, 250, .4);
+  color: #eaf5ff;
+}
+.m-page.embedded .list {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.m-page.embedded .item {
+  border: 1px solid rgba(122, 180, 240, .14);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(23, 54, 89, .92), rgba(14, 38, 66, .94));
+}
+.m-page.embedded .item.unread {
+  background: linear-gradient(160deg, rgba(30, 66, 104, .96), rgba(18, 46, 78, .98));
+  border-color: rgba(120, 190, 250, .32);
+}
+.m-page.embedded .item + .item { border-top: 0; }
+.m-page.embedded .ttl { color: #eaf3ff; }
+.m-page.embedded .desc { color: #a8c3de; }
+.m-page.embedded .tm { color: #8fabca; }
+.m-page.embedded .chev { color: #7f9bbd; }
+.m-page.embedded .empty strong { color: #eaf3ff; }
+.m-page.embedded .empty { color: #8fabca; }
+.m-page.embedded .more-btn {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(122, 180, 240, .18);
+  color: #b6cbe1;
+}
 </style>

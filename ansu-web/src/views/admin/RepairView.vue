@@ -344,4 +344,54 @@ onMounted(load)
   .actions { grid-area: actions; }
   .when { display: none; }
 }
+
+/* ---- 深蓝色工作台适配 ---- */
+.btn {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(122, 180, 240, .20);
+  color: #dbeaff;
+  box-shadow: none;
+}
+.btn:hover { border-color: rgba(140, 200, 255, .40); color: #fff; }
+.btn.primary { background: rgba(59, 141, 255, .9); color: #fff; }
+.btn.ok { background: rgba(74, 222, 128, .85); color: #06210f; }
+.kpi {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+  box-shadow: none;
+}
+.card {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+  box-shadow: none;
+}
+.thead { background: transparent; }
+.trow:hover { background: rgba(77, 157, 255, .12); }
+.tabs button { color: #a8c3de; }
+.tabs button.on { background: rgba(77, 157, 255, .22); color: #8cc4ff; }
+
+/* ---- 深蓝色工作台适配 ---- */
+.btn {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(122, 180, 240, .20);
+  color: #dbeaff;
+  box-shadow: none;
+}
+.btn:hover { border-color: rgba(140, 200, 255, .40); color: #fff; }
+.btn.primary { background: rgba(59, 141, 255, .9); color: #fff; }
+.btn.ok { background: rgba(74, 222, 128, .85); color: #06210f; }
+.kpi {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+  box-shadow: none;
+}
+.card {
+  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
+  border-color: rgba(122, 180, 240, .16);
+  box-shadow: none;
+}
+.thead { background: transparent; }
+.trow:hover { background: rgba(77, 157, 255, .12); }
+.tabs button { color: #a8c3de; }
+.tabs button.on { background: rgba(77, 157, 255, .22); color: #8cc4ff; }
 </style>
