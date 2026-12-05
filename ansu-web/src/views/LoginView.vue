@@ -192,7 +192,11 @@ function selectRole(next: string) {
   dormError.value = next === 'student' ? validateDorm() : ''
 }
 
-onMounted(loadDorms)
+onMounted(() => {
+  // 每次打开登录页都从干净会话开始：启动后一定先看到登录界面
+  auth.logout()
+  loadDorms()
+})
 
 async function submit() {
   if (loading.value) return
