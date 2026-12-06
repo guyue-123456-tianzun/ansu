@@ -167,16 +167,9 @@ public class LoadEvaluator {
                 dormId, alertId, signature.type(), stepW, pf, cumulative);
     }
 
+    /** 与 SafetyEngine.policyLimitW 同源，避免“展示的限额”和“实际判定的限额”出现两份实现。 */
     private int circuitLimit(java.time.LocalTime time) {
-        boolean night = !time.isBefore(java.time.LocalTime.of(23, 0))
-                || time.isBefore(java.time.LocalTime.of(6, 0));
-        boolean wash = !time.isBefore(java.time.LocalTime.of(19, 0))
-                && time.isBefore(java.time.LocalTime.of(23, 0));
-        return night
-                ? thresholds.intValue("power_policy.night_limit_w", 400)
-                : wash
-                    ? thresholds.intValue("power_policy.wash_limit_w", 2000)
-                    : thresholds.intValue("power_policy.non_wash_limit_w", 1500);
+        return engine.policyLimitW(time);
     }
 
     private boolean isCircuitEvent(Decision decision) {

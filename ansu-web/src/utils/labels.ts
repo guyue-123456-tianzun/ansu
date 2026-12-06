@@ -96,3 +96,61 @@ export const appealReasonText = (reason?: string) => {
   }
   return map[reason || ''] || reason || ''
 }
+
+/** 课程名：course_id 可能带卷别后缀（`L-RES-01:A`），统一去掉。 */
+export const courseText = (courseId?: string) => {
+  const id = (courseId || '').split(':')[0]
+  const map: Record<string, string> = {
+    'L-RES-01': '阻性负载识别',
+    'L-PWR-01': '总功率与过载',
+    'L-SAFE-01': '漏电与温度',
+  }
+  return map[id] || '安全用电'
+}
+
+export const repairStatusText = (status?: string) => {
+  const map: Record<string, string> = {
+    open: '待接单',
+    accepted: '已接单',
+    processing: '处理中',
+    done: '待评价',
+    closed: '已完成',
+  }
+  return map[status || ''] || '未知状态'
+}
+
+export const repairCategoryText = (category?: string) => {
+  const map: Record<string, string> = {
+    socket: '插座',
+    trip: '跳闸',
+    heat: '发热',
+    other: '其他',
+  }
+  return map[category || ''] || '其他'
+}
+
+/** 问答来源：`rag` 有条款依据，`rule` 走规则，`fallback` 兜底，`none` 未命中。 */
+export const qaSourceText = (source?: string) => {
+  const map: Record<string, string> = {
+    rag: '依据条款',
+    rule: '依据条款',
+    fallback: '兜底回答',
+    none: '未找到依据',
+  }
+  return map[source || ''] || '未找到依据'
+}
+
+export const qaSourceClass = (source?: string) => {
+  if (source === 'rag' || source === 'rule') return 'ok'
+  if (source === 'fallback') return 'warn'
+  return 'info'
+}
+
+/** 倒计时统一 mm:ss，left 为剩余秒数。 */
+export const countdownText = (left?: number | null) => {
+  if (left === null || left === undefined || Number.isNaN(left)) return '--:--'
+  const safe = Math.max(0, Math.floor(left))
+  const minutes = Math.floor(safe / 60)
+  const seconds = safe % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}

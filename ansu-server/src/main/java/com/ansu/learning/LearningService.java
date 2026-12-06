@@ -26,6 +26,8 @@ public class LearningService {
     private static final int PASS_SCORE = 80;
     private static final int CREDIT_DELTA = 3;
     private static final int MONTH_CAP = 6;
+    /** 每条告警每门课最多 2 次测验（与 learning_record.attempt_no CHECK 一致）。 */
+    private static final int MAX_ATTEMPTS = 2;
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -104,6 +106,12 @@ public class LearningService {
         data.put("questions", questions);
         data.put("pass_score", PASS_SCORE);
         data.put("attempt_no", attempt);
+        data.put("max_attempts", MAX_ATTEMPTS);
+        data.put("remaining_attempts",
+                Math.max(0, MAX_ATTEMPTS - attemptsUsed(student.id(), course.id(), alertId)));
+        data.put("dorm_status", alert.get("dorm_status") == null
+                ? "normal" : String.valueOf(alert.get("dorm_status")));
+        data.put("violation_count", ((Number) alert.get("violation_count")).intValue());
         data.put("paper_variant", paper.variant());
         data.put("paper_source", selected.source());
         data.put("credit_delta", CREDIT_DELTA);
@@ -123,7 +131,7 @@ public class LearningService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "courseId 与告警类型不匹配");
         }
         int attempt = request.attemptNo() == null ? 1 : request.attemptNo();
-        if (attempt < 1 || attempt > 2) {
+        if (attempt < 1 || attempt > MAX_ATTEMPTS) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "只允许两次测验");
         }
 
@@ -183,9 +191,14 @@ public class LearningService {
         List<Long> existing = jdbc.query("SELECT id FROM learning_record WHERE idempotency_key = ?",
                 (rs, rowNum) -> rs.getLong(1), idem);
         if (!existing.isEmpty()) {
+            // 幂等重放：本次调用没有再改宿舍，dorm_status 回读真实值，
+            // restored 只有在通过且宿舍确实回到 normal 时才为 true。
+            String replayStatus = currentDormStatus(dormId);
+            boolean replayRestored = passed && "normal".equals(replayStatus);
             return result(score, passed, attempt, paper.variant(), selected.source(), 0,
-                    currentCredit(dormId), passed ? "restored" : "retry", null, true, review, topics,
-                    previous, monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)));
+                    currentCredit(dormId), nextAction(passed, attempt, replayRestored), null, true,
+                    review, topics, previous, monthCredit(dormId, LocalDateTime.now(TimeUtil.ZONE)),
+                    replayStatus, replayRestored);
         }
 
         String answersJson;
@@ -212,6 +225,8 @@ public class LearningService {
         Long recordId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         int creditDelta = 0;
+        /** 只有本次提交真正把宿舍写回 normal 时才置 true。 */
+        boolean restoredByThisSubmit = false;
 
         if (passed) {
             if (violationCount <= 1 || "learning".equals(restoreMode)) {
@@ -224,6 +239,7 @@ public class LearningService {
                 jdbc.update("UPDATE alert_log SET status = 'resolved', resolved_at = COALESCE(resolved_at, ?) WHERE id = ?",
                         now, request.alertId());
                 creditDelta = awardLearningCredit(dormId, course.id(), recordId, now);
+                restoredByThisSubmit = true;
             } else {
                 jdbc.update("UPDATE alert_log SET status = 'reviewing' WHERE id = ?", request.alertId());
             }
@@ -244,10 +260,11 @@ public class LearningService {
             }
         }
 
-        String next = passed ? "restored" : (attempt == 1 ? "retry" : "reviewing");
+        String dormStatusAfter = currentDormStatus(dormId);
+        boolean restored = restoredByThisSubmit && "normal".equals(dormStatusAfter);
         return result(score, passed, attempt, paper.variant(), selected.source(), creditDelta,
-                currentCredit(dormId), next, certificate, false, review, topics, previous,
-                monthCredit(dormId, now));
+                currentCredit(dormId), nextAction(passed, attempt, restored), certificate, false,
+                review, topics, previous, monthCredit(dormId, now), dormStatusAfter, restored);
     }
 
     public List<Map<String, Object>> records(long dormId) {
@@ -307,7 +324,8 @@ public class LearningService {
                                        String paperSource, int creditDelta, int creditAfter,
                                        String next, String certificate, boolean replayed,
                                        List<Map<String, Object>> review, List<Map<String, Object>> topics,
-                                       Map<String, Object> previous, Map<String, Object> monthCredit) {
+                                       Map<String, Object> previous, Map<String, Object> monthCredit,
+                                       String dormStatus, boolean restored) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("score", score);
         data.put("passed", passed);
@@ -316,7 +334,8 @@ public class LearningService {
         data.put("paper_source", paperSource);
         data.put("credit_delta", creditDelta);
         data.put("credit_after", creditAfter);
-        data.put("dorm_status", passed ? "normal" : "cut_off");
+        data.put("dorm_status", dormStatus);
+        data.put("restored", restored);
         data.put("next_action", next);
         data.put("certificate_id", certificate);
         data.put("replayed", replayed);
@@ -352,7 +371,8 @@ public class LearningService {
 
     private Map<String, Object> alert(UserPrincipal student, long alertId) {
         List<Map<String, Object>> alerts = jdbc.queryForList("""
-                SELECT a.id, a.dorm_id, a.alert_type, a.demo_run_id, d.violation_count
+                SELECT a.id, a.dorm_id, a.alert_type, a.demo_run_id, d.violation_count,
+                       d.status AS dorm_status
                 FROM alert_log a JOIN dorm d ON d.id = a.dorm_id
                 WHERE a.id = ? AND a.dorm_id = ?
                 """, alertId, student.dormId());
@@ -363,11 +383,34 @@ public class LearningService {
     }
 
     private int nextAttempt(long userId, String courseId, long alertId) {
+        return attemptsUsed(userId, courseId, alertId) + 1;
+    }
+
+    /** 该告警该课程已用掉的测验次数（learning_record 里最大的 attempt_no）。 */
+    private int attemptsUsed(long userId, String courseId, long alertId) {
         Integer max = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(attempt_no), 0) FROM learning_record
                 WHERE user_id = ? AND course_id = ? AND alert_id = ?
                 """, Integer.class, userId, courseId, alertId);
-        return (max == null ? 0 : max) + 1;
+        return max == null ? 0 : max;
+    }
+
+    /** 提交后宿舍的真实状态；不猜，直接回读 dorm.status。 */
+    private String currentDormStatus(long dormId) {
+        List<String> rows = jdbc.query("SELECT status FROM dorm WHERE id = ?",
+                (rs, rowNum) -> rs.getString(1), dormId);
+        return rows.isEmpty() || rows.get(0) == null ? "normal" : rows.get(0);
+    }
+
+    /** next_action 与真实结果一致：只有真正恢复供电才给 restored。 */
+    private static String nextAction(boolean passed, int attempt, boolean restored) {
+        if (restored) {
+            return "restored";
+        }
+        if (passed) {
+            return "reviewing";
+        }
+        return attempt == 1 ? "retry" : "reviewing";
     }
 
     private int currentCredit(long dormId) {

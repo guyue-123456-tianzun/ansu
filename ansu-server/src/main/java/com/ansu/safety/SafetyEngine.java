@@ -15,13 +15,26 @@ public class SafetyEngine {
         this.thresholds = thresholds;
     }
 
+    /**
+     * 当前时刻生效的回路总功率限额（W），分时规则与 evaluate() 内的判定完全同源：
+     * 夜间 23:00-06:00 用 night_limit_w，洗漱时段 19:00-23:00 用 wash_limit_w，其余用 non_wash_limit_w。
+     * 供学生端展示“回路阈值”线，避免前端写死数值。
+     */
+    public int policyLimitW(LocalTime now) {
+        boolean night = !now.isBefore(LocalTime.of(23, 0)) || now.isBefore(LocalTime.of(6, 0));
+        boolean wash = !now.isBefore(LocalTime.of(19, 0)) && now.isBefore(LocalTime.of(23, 0));
+        return night
+                ? thresholds.intValue("power_policy.night_limit_w", 400)
+                : wash
+                    ? thresholds.intValue("power_policy.wash_limit_w", 2000)
+                    : thresholds.intValue("power_policy.non_wash_limit_w", 1500);
+    }
+
     public Decision evaluate(int powerW, double pf, int stepW, double durationS,
                              int leakageMa, double tempC, LocalTime now) {
         List<String> reasons = new ArrayList<>();
 
         boolean night = !now.isBefore(LocalTime.of(23, 0)) || now.isBefore(LocalTime.of(6, 0));
-        boolean wash = !now.isBefore(LocalTime.of(19, 0)) && now.isBefore(LocalTime.of(23, 0));
-
         int cutoff = night
                 ? thresholds.intValue("resistive.night_cutoff_w", 400)
                 : thresholds.intValue("resistive.cutoff_w", 500);
@@ -52,11 +65,7 @@ public class SafetyEngine {
                     0, cutoff, powerW, stepW, pf, durationS, thresholds.version());
         }
 
-        int limit = night
-                ? thresholds.intValue("power_policy.night_limit_w", 400)
-                : wash
-                    ? thresholds.intValue("power_policy.wash_limit_w", 2000)
-                    : thresholds.intValue("power_policy.non_wash_limit_w", 1500);
+        int limit = policyLimitW(now);
 
         if (powerW >= limit) {
             reasons.add("当前时段总功率 ≥ " + limit + "W");

@@ -34,6 +34,8 @@
   --faint: #5a6a7f;
   --line: #dfe6ef;
   --line-soft: #ecf1f7;
+  /* 交互控件边框：白底对比度 ≈3.1:1，满足 WCAG 1.4.11 非文本对比度 */
+  --line-strong: #8494a8;
   --bg: #f2f5f9;
   --surface: #ffffff;
   --navy: #0b2545;
@@ -54,6 +56,14 @@
   --danger-deep: #991b1b;
   --info: #475569;
   --info-soft: #eef2f7;
+
+  /* 深色面板（助手浮层、管理端壳）上的文字色，均满足 ≥4.5:1 */
+  --on-dark: #e8eef7;
+  --on-dark-muted: #a9bdd6;
+  --accent-on-dark: #8cc4ff;
+  --warning-on-dark: #fbbf24;
+  --success-on-dark: #6ee7a0;
+  --danger-on-dark: #fca5a5;
 
   /* radius */
   --radius-sm: 6px;

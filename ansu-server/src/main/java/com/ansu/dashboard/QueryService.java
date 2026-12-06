@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import com.ansu.ai.AiClient;
 import com.ansu.common.TimeUtil;
+import com.ansu.safety.SafetyEngine;
 import com.ansu.safety.ThresholdService;
 import com.ansu.telemetry.EventSignatureService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -25,16 +26,19 @@ public class QueryService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final ThresholdService thresholds;
+    private final SafetyEngine safetyEngine;
     private final AiClient aiClient;
     private final EventSignatureService eventSignatures;
     /** 告警内容不变，AI 解释按告警缓存，避免每次打开详情都调用模型。 */
     private final Map<Long, Map<String, Object>> explainCache = new ConcurrentHashMap<>();
 
     public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds,
-                        AiClient aiClient, EventSignatureService eventSignatures) {
+                        SafetyEngine safetyEngine, AiClient aiClient,
+                        EventSignatureService eventSignatures) {
         this.jdbc = jdbc;
         this.json = json;
         this.thresholds = thresholds;
+        this.safetyEngine = safetyEngine;
         this.aiClient = aiClient;
         this.eventSignatures = eventSignatures;
     }
@@ -378,11 +382,13 @@ public class QueryService {
     public Map<String, Object> alertDetail(long alertId, Long dormId) {
         String sql = """
                 SELECT a.*, d.room_no, d.status AS dorm_status, d.restore_mode,
+                       d.lock_until, d.violation_count, b.name AS building_name,
                        (SELECT MAX(al.ts) FROM action_log al
                         WHERE al.subject_type = 'alert' AND al.subject_id = a.id
                           AND al.action = 'student_removed') AS removed_at
                 FROM alert_log a
                 JOIN dorm d ON d.id = a.dorm_id
+                LEFT JOIN building b ON b.id = d.building_id
                 WHERE a.id = ?
                 """ + (dormId == null ? "" : " AND a.dorm_id = ?");
         List<Map<String, Object>> rows = dormId == null
@@ -440,7 +446,11 @@ public class QueryService {
                 WHERE ref_type = 'alert' AND ref_id = ? AND reason = 'violation'
                 ORDER BY id DESC LIMIT 1
                 """, (rs, rowNum) -> rs.getInt(1), alertId);
-        int penalty = penalties.isEmpty() ? 0 : penalties.get(0);
+        int ledgerPenalty = penalties.isEmpty() ? 0 : penalties.get(0);
+        // 申诉通过时 AppealService.review 会把 alert_log.penalty_reverted 置 1 并写一条 appeal_revert 回滚分；
+        // 台账原记录保留不动，这里只把“当前仍然生效的扣分”算作 0，避免详情页继续显示已撤销的扣分。
+        boolean penaltyReverted = l(row.get("penalty_reverted")) == 1;
+        int penalty = penaltyReverted ? 0 : ledgerPenalty;
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alert", alert);
@@ -450,20 +460,55 @@ public class QueryService {
         data.put("restore_mode", restoreMode);
         data.put("recovery", recovery);
         data.put("penalty", penalty);
+        data.put("penalty_reverted", penaltyReverted);
+        data.put("penalty_original", ledgerPenalty);
+        data.put("lock_until", TimeUtil.iso(ldt(row.get("lock_until"))));
+        data.put("violation_count", l(row.get("violation_count")));
+        data.put("building_name", row.get("building_name") == null
+                ? null : String.valueOf(row.get("building_name")));
+        data.put("appeal", appealForAlert(alertId));
         List<Map<String, Object>> signatures = eventSignatures.latestForAlert(alertId);
         data.put("signature", signatures.isEmpty() ? null : signatures.get(0));
         data.put("available_actions", List.of("remove", "appeal", "learn"));
         return data;
     }
 
+    /** 该告警的申诉（一条告警最多一条，取最新）；没有则返回 null。 */
+    private Map<String, Object> appealForAlert(long alertId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, status, reason_type, statement, deadline_at, created_at,
+                       reviewed_at, review_note, original_penalty
+                FROM appeal WHERE alert_id = ? ORDER BY id DESC LIMIT 1
+                """, alertId);
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> row = rows.get(0);
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", l(row.get("id")));
+        item.put("status", s(row.get("status")));
+        item.put("reason_type", s(row.get("reason_type")));
+        item.put("statement", s(row.get("statement")));
+        item.put("deadline_at", TimeUtil.iso(ldt(row.get("deadline_at"))));
+        item.put("created_at", TimeUtil.iso(ldt(row.get("created_at"))));
+        item.put("reviewed_at", TimeUtil.iso(ldt(row.get("reviewed_at"))));
+        item.put("review_note", row.get("review_note") == null
+                ? null : String.valueOf(row.get("review_note")));
+        item.put("original_penalty", l(row.get("original_penalty")));
+        return item;
+    }
+
     public Map<String, Object> studentOverview(long dormId, long userId) {
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         List<Map<String, Object>> dorms = jdbc.queryForList("""
-                SELECT id, room_no, status, restore_mode, credit_score, violation_count, lock_until, active_alert_id,
+                SELECT d.id, d.room_no, d.status, d.restore_mode, d.credit_score, d.violation_count,
+                       d.lock_until, d.active_alert_id, b.name AS building_name,
                        (SELECT MAX(al.ts) FROM action_log al
-                        WHERE al.subject_type = 'alert' AND al.subject_id = dorm.active_alert_id
+                        WHERE al.subject_type = 'alert' AND al.subject_id = d.active_alert_id
                           AND al.action = 'student_removed') AS removed_at
-                FROM dorm WHERE id = ?
+                FROM dorm d
+                LEFT JOIN building b ON b.id = d.building_id
+                WHERE d.id = ?
                 """, dormId);
         if (dorms.isEmpty()) {
             return null;
@@ -472,11 +517,15 @@ public class QueryService {
         Map<String, Object> dorm = new LinkedHashMap<>();
         dorm.put("id", l(dormRow.get("id")));
         dorm.put("room_no", s(dormRow.get("room_no")));
+        dorm.put("building_name", dormRow.get("building_name") == null
+                ? null : String.valueOf(dormRow.get("building_name")));
         dorm.put("status", s(dormRow.get("status")));
         dorm.put("restore_mode", s(dormRow.get("restore_mode")));
         dorm.put("credit_score", l(dormRow.get("credit_score")));
         dorm.put("violation_count", l(dormRow.get("violation_count")));
         dorm.put("lock_until", TimeUtil.iso(ldt(dormRow.get("lock_until"))));
+        // 当前时刻真正生效的回路限额：直接取安全引擎的分时判定，不读 dorm.policy_limit_w（引擎不读该列）。
+        dorm.put("policy_limit_w", safetyEngine.policyLimitW(now.toLocalTime()));
 
         List<Double> powers = jdbc.query("""
                 SELECT p_active_kw FROM load_record WHERE dorm_id = ?
