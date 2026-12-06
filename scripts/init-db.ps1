@@ -26,8 +26,13 @@ function Fail([string]$message) {
 }
 
 $envFile = Join-Path $root ".env"
+$envExample = Join-Path $root ".env.example"
+if (-not (Test-Path $envFile) -and (Test-Path $envExample)) {
+    Copy-Item -LiteralPath $envExample -Destination $envFile
+    Say "[i] 已生成 .env（来自 .env.example）" Yellow
+}
 if (-not (Test-Path $envFile)) {
-    Fail "未找到 .env。请先复制 .env.example 为 .env，并填写 MYSQL_ROOT_PASSWORD。"
+    Fail "未找到 .env 与 .env.example，无法读取数据库配置。"
 }
 
 $cfg = @{}

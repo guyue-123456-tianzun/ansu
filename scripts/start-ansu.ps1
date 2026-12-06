@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$NoBrowser,
     [switch]$NoPause,
     [switch]$Stop,
@@ -12,7 +12,13 @@ $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 
 # 读取项目根目录 .env（KEY=VALUE），让后端/AI 子进程继承；没有 .env 时使用 application.yml 默认值。
+# 首次运行时自动由 .env.example 生成 .env，用户只需填写数据库 root 密码。
 $envFile = Join-Path $root ".env"
+$envExample = Join-Path $root ".env.example"
+if (-not (Test-Path $envFile) -and (Test-Path $envExample)) {
+    Copy-Item -LiteralPath $envExample -Destination $envFile
+    Write-Host "[i] 已生成 .env（来自 .env.example）；请填写 MYSQL_ROOT_PASSWORD 后重新运行。" -ForegroundColor Yellow
+}
 if (Test-Path $envFile) {
     foreach ($line in Get-Content $envFile -Encoding UTF8) {
         $trimmed = $line.Trim()
