@@ -48,11 +48,13 @@ public class EventStreamService {
                 """);
     }
 
-    public Map<String, Object> list(int limit, String type, Long beforeId) {
+    public Map<String, Object> list(int limit, String type, Long beforeId, Long userId) {
+        ensureWatermark(userId);
         int size = Math.max(1, Math.min(limit, MAX_LIMIT));
 
         StringBuilder sql = new StringBuilder("""
                 SELECT a.id, a.subject_type, a.subject_id, a.action, a.actor_type, a.ts,
+                       (er.user_id IS NOT NULL) AS is_read,
                        COALESCE(d.room_no, ad.room_no, pd.room_no, td.room_no, ld.room_no) AS room_no,
                        al.alert_type, al.trigger_value, al.level AS alert_level,
                        rt.category AS ticket_category, rt.description AS ticket_desc
@@ -66,9 +68,11 @@ public class EventStreamService {
                 LEFT JOIN dorm td ON td.id = rt.dorm_id
                 LEFT JOIN learning_record lr ON lr.id = a.subject_id AND a.subject_type = 'learning'
                 LEFT JOIN dorm ld ON ld.id = lr.dorm_id
+                LEFT JOIN event_read er ON er.event_id = a.id AND er.user_id = ?
                 WHERE 1 = 1
                 """);
         List<Object> args = new ArrayList<>();
+        args.add(userId == null ? -1L : userId);
 
         if (type != null && !type.isBlank() && !"all".equals(type)) {
             sql.append(" AND a.subject_type = ?");
@@ -101,6 +105,10 @@ public class EventStreamService {
             item.put("room_no", row.get("room_no"));
             item.put("ref_id", row.get("subject_id") == null ? null : ((Number) row.get("subject_id")).longValue());
             item.put("actor_type", row.get("actor_type"));
+            Object readFlag = row.get("is_read");
+            boolean isRead = readFlag instanceof Number num ? num.intValue() == 1
+                    : Boolean.TRUE.equals(readFlag);
+            item.put("is_read", isRead);
             item.put("created_at", TimeUtil.iso(TimeUtil.toLocal(row.get("ts"))));
             items.add(item);
         }
@@ -110,6 +118,54 @@ public class EventStreamService {
         data.put("has_more", hasMore);
         data.put("next_cursor", hasMore && !items.isEmpty() ? items.get(items.size() - 1).get("id") : null);
         return data;
+    }
+
+    /**
+     * 首次查看时建立水位：把当时已有的事件全部视为已读，
+     * 避免历史记录一次性变成几百条「未读」。
+     */
+    private void ensureWatermark(Long userId) {
+        if (userId == null) return;
+        Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM event_read_watermark WHERE user_id = ?", Integer.class, userId);
+        if (n != null && n > 0) return;
+        Long maxId = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM action_log", Long.class);
+        long water = maxId == null ? 0 : maxId;
+        jdbc.update("INSERT IGNORE INTO event_read_watermark (user_id, max_event_id) VALUES (?, ?)",
+                userId, water);
+        jdbc.update("""
+                INSERT IGNORE INTO event_read (user_id, event_id)
+                SELECT ?, id FROM action_log WHERE id <= ?
+                """, userId, water);
+    }
+
+    /** 标记单条事件已读（按用户）。 */
+    public void markRead(Long userId, long eventId) {
+        if (userId == null) return;
+        jdbc.update("""
+                INSERT IGNORE INTO event_read (user_id, event_id) VALUES (?, ?)
+                """, userId, eventId);
+    }
+
+    /** 标记全部事件已读（按用户）。 */
+    public int markAllRead(Long userId) {
+        if (userId == null) return 0;
+        return jdbc.update("""
+                INSERT IGNORE INTO event_read (user_id, event_id)
+                SELECT ?, id FROM action_log
+                """, userId);
+    }
+
+    /** 当前用户的未读事件数。 */
+    public long unreadCount(Long userId) {
+        if (userId == null) return 0;
+        ensureWatermark(userId);
+        Long n = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM action_log a
+                LEFT JOIN event_read er ON er.event_id = a.id AND er.user_id = ?
+                WHERE er.user_id IS NULL
+                """, Long.class, userId);
+        return n == null ? 0 : n;
     }
 
     /** 事件标题：动词化、可直接展示。 */

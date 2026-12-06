@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ansu.notify.EventStreamService;
+
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.Result;
 
@@ -21,9 +23,11 @@ import com.ansu.common.Result;
 public class BadgeController {
 
     private final JdbcTemplate jdbc;
+    private final EventStreamService eventStreamService;
 
-    public BadgeController(JdbcTemplate jdbc) {
+    public BadgeController(JdbcTemplate jdbc, EventStreamService eventStreamService) {
         this.jdbc = jdbc;
+        this.eventStreamService = eventStreamService;
     }
 
     @GetMapping("/api/manager/badges")
@@ -47,15 +51,14 @@ public class BadgeController {
         Long repairs = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM repair_ticket WHERE status IN ('open', 'accepted', 'processing')
                 """, Long.class);
-        Long unread = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM notification WHERE user_id = ? AND read_at IS NULL
-                """, Long.class, principal.id());
+        // 通知中心的角标读事件流未读数（与页面展示一致）
+        long unread = eventStreamService.unreadCount(principal.id());
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alerts", alerts == null ? 0 : alerts);
         data.put("appeals", appeals == null ? 0 : appeals);
         data.put("repairs", repairs == null ? 0 : repairs);
-        data.put("notifications", unread == null ? 0 : unread);
+        data.put("notifications", unread);
         return Result.ok(data);
     }
 }

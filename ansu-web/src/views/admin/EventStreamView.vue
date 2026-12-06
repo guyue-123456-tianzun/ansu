@@ -4,6 +4,8 @@
       <button v-for="f in filters" :key="f.key" :class="{ on: type === f.key }" @click="setType(f.key)">
         {{ f.label }}
       </button>
+      <span class="unread-pill" v-if="unread > 0">{{ unread }} 条未读</span>
+      <button class="read-all" v-if="unread > 0" @click="readAll" :disabled="busy">{{ busy ? '处理中…' : '全部标为已读' }}</button>
     </div>
 
     <div v-if="error" class="state-banner" role="alert">
@@ -18,7 +20,7 @@
     </div>
 
     <div v-else class="list">
-      <button v-for="item in items" :key="item.id" class="item" @click="open(item)">
+      <button v-for="item in items" :key="item.id" class="item" :class="{ unread: !item.is_read }" @click="open(item)">
         <span class="ic" :class="iconClass(item.type)">
           <svg viewBox="0 0 24 24" fill="none">
             <template v-if="item.type === 'alert'">
@@ -77,6 +79,8 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
 const type = ref('all')
+const unread = ref(0)
+const busy = ref(false)
 
 const filters = [
   { key: 'all', label: '全部' },
@@ -121,6 +125,7 @@ async function load() {
     items.value = res.data.items
     nextCursor.value = res.data.has_more ? res.data.next_cursor : null
     error.value = ''
+    await loadUnread()
   } catch (e: any) {
     error.value = e?.response?.data?.message || '网络异常，请检查后端是否启动'
   } finally {
@@ -141,8 +146,30 @@ async function loadMore() {
     loadingMore.value = false
   }
 }
+async function loadUnread() {
+  try {
+    const res: any = await http.get('/manager/badges')
+    unread.value = res.data?.notifications || 0
+  } catch { /* 忽略 */ }
+}
+
+async function readAll() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const res: any = await http.post('/events/read-all')
+    unread.value = res.data?.unread || 0
+    items.value.forEach((i: any) => { i.is_read = true })
+  } catch { /* 忽略 */ } finally { busy.value = false }
+}
+
 /** 点击事件跳到对应页面：告警→详情，申诉→申诉工作台并定位，报修→工单列表并高亮。 */
-function open(item: any) {
+async function open(item: any) {
+  if (!item.is_read) {
+    item.is_read = true
+    if (unread.value > 0) unread.value--
+    try { await http.post('/events/read', { eventId: item.id }) } catch { /* 忽略 */ }
+  }
   const id = item.ref_id
   if (!id) return
   if (item.type === 'alert') router.push(`/admin/alerts/${id}`)
@@ -205,4 +232,13 @@ onMounted(load)
   background: rgba(255, 255, 255, .05); color: #b6cbe1; font-size: 12.5px; cursor: pointer;
 }
 .more-btn:disabled { opacity: 0.6; cursor: progress; }
+
+.unread-pill { margin-left: auto; font-size: 11px; color: #fbbf24; background: rgba(245,158,11,.14); padding: 4px 9px; border-radius: 999px; }
+.read-all { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(122,180,240,.28); background: rgba(77,157,255,.14); color: #bcd9f6; font-size: 11.5px; cursor: pointer; }
+.read-all:hover { background: rgba(77,157,255,.24); color: #eaf5ff; }
+.read-all:disabled { opacity: .6; cursor: progress; }
+.item.unread { border-color: rgba(120, 190, 250, .34); background: linear-gradient(160deg, rgba(30, 72, 116, .96), rgba(18, 48, 82, .98)); }
+.item.unread::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: #6cb0ff; }
+.item.unread .ttl { color: #ffffff; font-weight: 700; }
+.item:not(.unread) { opacity: .72; }
 </style>
