@@ -43,7 +43,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/auth/role", "/api/auth/dorms", "/api/health", "/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .anyRequest().authenticated())
+                        // 只有 /api/** 需要登录；前端静态页面、assets 与 history 路由公开，
+                        // 这样打包后的 dist 可以由后端直接托管，无需另起 Vite。
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().permitAll())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
                                 writeJson(response, 401, 40101, "未登录或登录已过期"))
