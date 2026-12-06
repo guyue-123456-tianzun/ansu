@@ -10,6 +10,14 @@
   --space-8: 64px;
 
   /* typography */
+  /* 字体栈：中文优先苹方（macOS），Windows 用微软雅黑并显式指定 UI 变体，
+     避免落到宋体或更早的雅黑版本；数字与代码统一走等宽栈。
+     组件里不要再写死 'PingFang SC' / 'Microsoft YaHei'，统一引用这两个变量。 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Source Han Sans SC", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, "SFMono-Regular",
+    monospace;
+
   --text-xs: 12px;
   --lh-xs: 18px;
   --text-sm: 13px;
@@ -98,6 +106,8 @@
   --el-border-radius-base: var(--radius-md);
   --el-border-radius-small: var(--radius-sm);
   --el-font-size-base: var(--text-base);
+  /* Element Plus 默认自带一套以西文优先的字体栈，会与页面其它文字不一致 */
+  --el-font-family: var(--font-sans);
 }
 
 *,
@@ -116,10 +126,17 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  font-family: var(--font-sans);
   font-size: var(--text-base);
+  font-weight: 400;
   line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
+  /* Windows 上雅黑在小字号细体容易发虚：用 auto 让浏览器走系统的清晰渲染，
+     macOS 保留 antialiased 的细膩观感。 */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  /* 中文标点与数字间距更均衡，避免深色背景上笔画粘连 */
+  font-feature-settings: "kern" 1;
 }
 
 button,
@@ -127,6 +144,22 @@ input,
 textarea,
 select {
   font: inherit;
+  letter-spacing: inherit;
+}
+
+/* 中日韩文字不要用合成粗体/斜体，浏览器伪造的字重最容易在小字号发糊 */
+b,
+strong {
+  font-weight: 600;
+}
+
+code,
+kbd,
+pre,
+samp,
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
@@ -148,4 +181,20 @@ select {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Element Plus 按需引入的样式会在本文件之后加载，其默认 --el-font-family
+   以西文字体优先，会覆盖上面的定义。用 html 选择器提升优先级统一字体栈。 */
+html {
+  --el-font-family: var(--font-sans);
+}
+
+/* 弹层挂在 body 下，同样需要显式指定字体，否则会退回浏览器默认宋体/黑体 */
+.el-message,
+.el-message-box,
+.el-dialog,
+.el-popper,
+.el-select__popper,
+.el-overlay {
+  font-family: var(--font-sans);
 }

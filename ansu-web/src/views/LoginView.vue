@@ -578,7 +578,7 @@ async function submit() {
   border: 0;
   outline: 0;
   background: transparent;
-  font-family: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 17px;
   font-weight: 500;
   letter-spacing: 2px;
@@ -591,7 +591,7 @@ async function submit() {
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
   appearance: none;
@@ -616,7 +616,7 @@ async function submit() {
   color: var(--muted);
 }
 .input input.username {
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.3px;
@@ -642,7 +642,7 @@ async function submit() {
   height: 16px;
 }
 .input input.username {
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.3px;

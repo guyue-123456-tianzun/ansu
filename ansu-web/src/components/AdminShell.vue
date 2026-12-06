@@ -500,7 +500,7 @@ onUnmounted(() => {
   border-color: rgba(122, 180, 240, .28);
 }
 .console-shell :deep(.content > p.note) { color: #8fb0cf; }
-.num { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 @media (max-width: 980px) {
   .console-shell { grid-template-columns: 1fr; height: auto; min-height: 100dvh; overflow: visible; }
   .nav-toggle { display: grid; }

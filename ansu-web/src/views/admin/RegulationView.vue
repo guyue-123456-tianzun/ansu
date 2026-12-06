@@ -656,7 +656,7 @@ onMounted(load)
   gap: 8px;
   flex-wrap: wrap;
 }
-.chunk-no { font-size: 10.5px; color: var(--faint); font-family: Consolas, monospace; }
+.chunk-no { font-size: 10.5px; color: var(--faint); font-family: var(--font-mono); }
 .chunk-article {
   font-size: 10.5px;
   font-weight: 600;

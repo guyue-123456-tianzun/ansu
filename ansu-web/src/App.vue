@@ -32,7 +32,7 @@ body,
 #app {
   height: 100%;
   margin: 0;
-  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
 }

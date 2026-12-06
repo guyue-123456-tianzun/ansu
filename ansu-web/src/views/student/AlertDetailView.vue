@@ -553,7 +553,7 @@ onUnmounted(() => {
 .summary .evt {
   font-size: 10.5px;
   color: var(--faint);
-  font-family: Consolas, monospace;
+  font-family: var(--font-mono);
   margin-left: auto;
 }
 .summary h2 {
