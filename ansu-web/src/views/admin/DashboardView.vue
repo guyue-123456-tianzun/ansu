@@ -81,7 +81,7 @@
           <span class="clock num">{{ clock }}</span>
           <div ref="userMenuWrap" class="user-wrap">
             <button class="user" type="button" aria-haspopup="menu" :aria-expanded="userMenuOpen" @click.stop="userMenuOpen = !userMenuOpen">
-              <span class="avatar">宿</span><div><b>{{ auth.user?.display_name || '宿管 01' }}</b><span>值班中</span></div>
+              <span class="avatar" aria-hidden="true">{{ avatar }}</span><span class="who-text"><span class="n">{{ auth.user?.display_name || '用户' }}</span><span class="r">{{ roleText }} · 1 号楼</span></span>
               <svg class="user-chev" viewBox="0 0 24 24" fill="none"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
             <div v-if="userMenuOpen" class="user-menu" role="menu">
@@ -296,6 +296,8 @@ async function toggleFullscreen() {
   syncFullscreen()
 }
 const auth = useAuthStore()
+const avatar = computed(() => (auth.user?.display_name || '安').trim().slice(0, 1))
+const roleText = computed(() => ({ manager: '宿管', admin: '管理员', counselor: '辅导员', repair: '维修工', guest: '访客' } as Record<string, string>)[auth.user?.role || 'manager'] || '宿管')
 const badgeStore = useBadgeStore()
 const summary = ref<any>(null)
 const dorms = ref<any[]>([])
@@ -754,9 +756,10 @@ button, select { font: inherit; color: inherit; }
 .user-menu button { display: block; width: 100%; height: 31px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; font-size: 10.5px; cursor: pointer; }
 .user-menu button:hover { background: rgba(47,123,255,.16); color: var(--accent); }
 
-.avatar { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: rgba(47,123,255,.22); color: var(--accent); font-size: 11px; font-weight: 700; }
-.user b { display: block; font-size: 10.5px; font-weight: 600; }
-.user span { display: block; font-size: 8px; color: var(--muted); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(77, 157, 255, .18); color: #cfe6ff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.who-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.user .n { font-size: 12.5px; font-weight: 500; color: #eaf3ff; }
+.user .r { font-size: 11px; color: #8fabca; }
 .view { padding: 22px; }
 .state-banner { margin-bottom: 14px; padding: 10px 12px; border: 1px solid rgba(255,107,107,.3); background: rgba(255,107,107,.08); color: #ffb0b0; border-radius: 9px; display: flex; justify-content: space-between; font-size: 11px; }
 .state-banner button { border: 0; background: transparent; color: #ffb0b0; text-decoration: underline; cursor: pointer; }
