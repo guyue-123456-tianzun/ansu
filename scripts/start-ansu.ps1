@@ -175,7 +175,7 @@ try {
     Write-Host ""
     Write-Host "AnSu launcher" -ForegroundColor Cyan
     Write-Host "Project: $root" -ForegroundColor DarkGray
-    Write-Host "首次启动需要打包后端并安装前端依赖（约 1–2 分钟）；之后启动约 15 秒。" -ForegroundColor DarkGray
+    Write-Host "已预置后端与前端构建产物，启动约 15 秒；修改源码后会自动重新构建。" -ForegroundColor DarkGray
 
     # 1) MySQL
     Write-Host "[1/4] MySQL 3306 ... " -NoNewline
