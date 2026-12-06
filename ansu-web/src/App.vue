@@ -79,20 +79,68 @@ body.student-theme #app {
 }
 body.student-theme .m-page {
   background: transparent;
+  /* 卡片之外的页面级文字（标题、说明、空状态）在深色壁纸上用浅色 */
+  --ink: #eaf2ff;
+  --ink-2: #c2d4ec;
+  --muted: #9db3cf;
+  --faint: #8098b8;
+  color: var(--ink);
 }
 body.student-theme .m-page .mcard,
 body.student-theme .m-page .card,
 body.student-theme .m-page .q-card,
 body.student-theme .m-page .result-card,
+body.student-theme .m-page .starter,
+body.student-theme .m-page .tips,
+body.student-theme .m-page .hint-card,
 body.student-theme .m-page .side-col .mcard {
   /* 与首页 hero 大卡片同一套浅蓝高亮渐变，亮度对齐 */
+  --ink: #142033;
+  --ink-2: #43536a;
+  --muted: #55657a;
+  --faint: #5a6a7f;
   background:
     radial-gradient(120% 150% at 100% 0%, rgba(111, 208, 255, 0.22) 0%, rgba(111, 208, 255, 0) 55%),
     linear-gradient(135deg, rgba(250, 253, 255, 0.95) 0%, rgba(234, 244, 255, 0.93) 56%, rgba(223, 238, 255, 0.91) 100%);
   border-color: rgba(214, 231, 251, 0.9);
   box-shadow: 0 18px 40px -30px rgba(29, 78, 216, 0.35);
+  color: var(--ink);
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
+}
+/* 浅色底的卡片保持深色字（hero 有断电/预警变体，只换字色不换背景） */
+body.student-theme .m-page .hero,
+body.student-theme .m-page .alert-card,
+body.student-theme .m-page .material-card,
+body.student-theme .m-page .topic-card,
+body.student-theme .m-page .compare-card,
+body.student-theme .m-page .review-item,
+body.student-theme .m-page .sig-card,
+body.student-theme .m-page .ev-card,
+body.student-theme .m-page .explain {
+  --ink: #142033;
+  --ink-2: #43536a;
+  --muted: #55657a;
+  --faint: #5a6a7f;
+}
+/* 底部标签栏 / 操作栏：深色玻璃上浅色字 */
+body.student-theme .m-page .m-tabbar,
+body.student-theme .m-page .bottom {
+  --ink: var(--on-dark);
+  --ink-2: var(--on-dark);
+  --muted: var(--on-dark-muted);
+  --faint: var(--on-dark-muted);
+  background: rgba(8, 26, 48, 0.9);
+  border-color: rgba(150, 190, 235, 0.16);
+  color: var(--on-dark);
+}
+/* 弹出面板保持白底深字，避免浅色字落到白底上 */
+body.student-theme .m-page .sheet {
+  --ink: #142033;
+  --ink-2: #43536a;
+  --muted: #55657a;
+  --faint: #5a6a7f;
+  background: #fff;
 }
 body.student-theme .m-page .m-appbar,
 body.student-theme .m-page .ask-bar {
@@ -101,11 +149,16 @@ body.student-theme .m-page .ask-bar {
   --muted: var(--on-dark-muted);
   --faint: var(--on-dark-muted);
   --line: rgba(255, 255, 255, 0.2);
-  background: rgba(8, 26, 48, 0.76);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 26, 48, 0.78);
   color: var(--on-dark);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+body.student-theme .m-page .m-appbar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+body.student-theme .m-page .ask-bar {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 body.student-theme .m-page .m-appbar .icon,
 body.student-theme .m-page .m-appbar .icon-btn {
