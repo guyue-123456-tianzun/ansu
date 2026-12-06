@@ -169,4 +169,17 @@ body.student-theme .m-page .m-appbar .icon-btn {
 body.student-theme .m-page .m-appbar .badge {
   border-color: #0b2545;
 }
+/* 顶栏头像：深色玻璃底，避免浅色圆底上浅色字看不清 */
+body.student-theme .m-page .m-appbar .avatar,
+body.student-theme .m-page .m-appbar .avatar.lg {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: var(--on-dark);
+}
+/* 桌面导航：hover / 当前项统一用低透明蓝，替换掉残留的白底 */
+body.student-theme .m-page .desk-nav button:hover,
+body.student-theme .m-page .desk-nav button.on {
+  background: rgba(108, 176, 255, 0.18);
+  color: var(--accent-on-dark);
+}
 </style>
