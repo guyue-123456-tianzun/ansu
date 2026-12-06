@@ -85,26 +85,14 @@
           <span>近 30 天 · 按引用次数排序</span>
         </div>
         <div class="confusion-body">
-          <div v-if="conf.articles && conf.articles.length" class="conf-list">
-            <button
-              v-for="(a, i) in conf.articles"
-              :key="i"
-              class="conf-row"
-              type="button"
-              @click="searchArticle(a)"
-            >
-              <span class="rank" :class="{ top: i < 3 }">{{ i + 1 }}</span>
-              <span class="conf-main">
-                <b>{{ a.article_no ? a.article_no + ' · ' : '' }}{{ a.document_title }}</b>
-                <small>{{ a.sample }}</small>
-              </span>
-              <span class="conf-count num">{{ a.count }}<small>次</small></span>
-            </button>
+          <div class="conf-chart-wrap">
+            <div v-if="!conf.articles || !conf.articles.length" class="empty">暂无引用数据</div>
+            <div ref="confChartRef" class="conf-chart" />
           </div>
-          <div v-else class="empty">暂无引用数据</div>
           <div class="conf-summary">
             <span>共 {{ conf.total || 0 }} 条提问</span>
             <span>未命中 {{ conf.unanswered || 0 }} 条</span>
+            <span class="conf-tip">点击条形查看对应提问</span>
             <button class="btn sm" @click="loadConfusion">刷新统计</button>
           </div>
         </div>
@@ -219,6 +207,8 @@ const windowDays = ref(7)
 const days = ref(7)
 const chartRef = ref<HTMLElement | null>(null)
 let chart: EChartsType | null = null
+const confChartRef = ref<HTMLElement | null>(null)
+let confChart: EChartsType | null = null
 
 const sources = computed(() => [
   { key: 'rag', label: '依据条款', value: qa.value.rag || 0 },
@@ -253,7 +243,69 @@ async function loadConfusion() {
   try {
     const res: any = await http.get('/admin/analytics/confusion?days=30')
     conf.value = res.data || {}
+    await nextTick()
+    renderConfusionChart()
   } catch { /* 统计数据失败不影响主页面 */ }
+}
+
+function renderConfusionChart() {
+  if (!confChartRef.value) return
+  if (!confChart) {
+    confChart = init(confChartRef.value)
+    confChart.on('click', (params: any) => {
+      // 图表数据做了 reverse，点击索引要还原到原始 articles
+      const list = [...(conf.value.articles || [])].reverse()
+      const article = list[params.dataIndex]
+      if (article) searchArticle(article)
+    })
+  }
+  const articles = [...(conf.value.articles || [])].reverse() // ECharts 纵向从下往上排，反转让最多的在顶部
+  if (!articles.length) {
+    confChart.clear()
+    return
+  }
+  const labels = articles.map((a: any) => {
+    const doc = a.document_title || '未命名规定'
+    const short = doc.length > 12 ? doc.slice(0, 12) + '…' : doc
+    return (a.article_no ? a.article_no + ' · ' : '') + short
+  })
+  const values = articles.map((a: any) => a.count)
+  const max = Math.max(...values, 1)
+  confChart.setOption({
+    grid: { left: 8, right: 46, top: 6, bottom: 6, containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      formatter: (p: any) => {
+        const a = articles[p.dataIndex]
+        return `<b>${a.article_no || ''} ${a.document_title || ''}</b><br/>引用 ${a.count} 次<br/><span style="color:#9fbcd9">${a.sample || ''}</span>`
+      },
+    },
+    xAxis: {
+      type: 'value', max: max + Math.ceil(max * 0.15), minInterval: 1,
+      axisLabel: { color: '#a9c1d8', fontSize: 10 },
+      axisLine: { show: false }, axisTick: { show: false },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,.08)' } },
+    },
+    yAxis: {
+      type: 'category', data: labels,
+      axisLabel: { color: '#c5daf0', fontSize: 10.5, width: 215, overflow: 'truncate' },
+      axisLine: { show: false }, axisTick: { show: false },
+    },
+    series: [{
+      type: 'bar', data: values, barWidth: '58%',
+      itemStyle: {
+        borderRadius: [0, 5, 5, 0],
+        color: (p: any) => p.dataIndex >= values.length - 3
+          ? 'rgba(251, 191, 36, .92)' : 'rgba(77, 157, 255, .85)',
+      },
+      label: {
+        show: true, position: 'right', formatter: '{c} 次',
+        color: '#d6e8ff', fontSize: 10.5, fontWeight: 600,
+      },
+      emphasis: { itemStyle: { color: 'rgba(140, 196, 255, 1)' } },
+      cursor: 'pointer',
+    }],
+  }, true)
 }
 
 async function loadLibrary(page = 1) {
@@ -365,6 +417,7 @@ function renderChart() {
 
 function resize() {
   chart?.resize()
+  confChart?.resize()
 }
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
@@ -385,6 +438,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resize)
   chart?.dispose()
   chart = null
+  confChart?.dispose()
+  confChart = null
 })
 </script>
 
@@ -488,32 +543,17 @@ onBeforeUnmount(() => {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---- 高频疑问 ---- */
+/* ---- 高频疑问图表 ---- */
 .confusion-card { grid-column: 1 / -1; }
-.confusion-body { margin-top: 10px; }
-.conf-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
-.conf-row {
-  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
-  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px;
-  background: rgba(126, 186, 246, .05); color: var(--ink); cursor: pointer;
-}
-.conf-row:hover { background: rgba(77, 157, 255, .12); border-color: rgba(126, 186, 246, .2); }
-.conf-row .rank {
-  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
-  border-radius: 6px; background: rgba(126, 186, 246, .12); color: var(--muted);
-  font-size: 10px; font-weight: 600;
-}
-.conf-row .rank.top { background: rgba(251, 191, 36, .18); color: var(--warning); }
-.conf-main { min-width: 0; flex: 1; }
-.conf-main b { display: block; font-size: 11.5px; font-weight: 600; }
-.conf-main small { display: block; margin-top: 2px; font-size: 10px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conf-count { font-size: 14px; font-weight: 600; color: var(--accent); }
-.conf-count small { margin-left: 2px; font-size: 9px; color: var(--faint); font-weight: 400; }
+.confusion-body { margin-top: 6px; }
+.conf-chart-wrap { min-height: 220px; }
+.conf-chart { width: 100%; height: 300px; }
 .conf-summary {
-  display: flex; align-items: center; gap: 14px; margin-top: 12px;
+  display: flex; align-items: center; gap: 14px; margin-top: 8px;
   padding-top: 9px; border-top: 1px solid var(--line-soft);
   font-size: 10.5px; color: var(--faint);
 }
+.conf-tip { color: var(--accent); }
 .conf-summary .btn { margin-left: auto; }
 
 /* ---- 提问总库 ---- */
@@ -546,63 +586,7 @@ onBeforeUnmount(() => {
 }
 .pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--faint); }
 
-/* ---- 高频疑问 ---- */
-.confusion-card { grid-column: 1 / -1; }
-.confusion-body { margin-top: 10px; }
-.conf-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
-.conf-row {
-  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
-  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px;
-  background: rgba(126, 186, 246, .05); color: var(--ink); cursor: pointer;
-}
-.conf-row:hover { background: rgba(77, 157, 255, .12); border-color: rgba(126, 186, 246, .2); }
-.conf-row .rank {
-  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
-  border-radius: 6px; background: rgba(126, 186, 246, .12); color: var(--muted);
-  font-size: 10px; font-weight: 600;
-}
-.conf-row .rank.top { background: rgba(251, 191, 36, .18); color: var(--warning); }
-.conf-main { min-width: 0; flex: 1; }
-.conf-main b { display: block; font-size: 11.5px; font-weight: 600; }
-.conf-main small { display: block; margin-top: 2px; font-size: 10px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conf-count { font-size: 14px; font-weight: 600; color: var(--accent); }
-.conf-count small { margin-left: 2px; font-size: 9px; color: var(--faint); font-weight: 400; }
-.conf-summary {
-  display: flex; align-items: center; gap: 14px; margin-top: 12px;
-  padding-top: 9px; border-top: 1px solid var(--line-soft);
-  font-size: 10.5px; color: var(--faint);
-}
-.conf-summary .btn { margin-left: auto; }
 
-/* ---- 提问总库 ---- */
-.lib-toolbar { display: flex; gap: 8px; margin: 12px 0; }
-.lib-search {
-  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
-  border: 1px solid var(--line); border-radius: 8px;
-  background: rgba(255, 255, 255, .06); color: var(--ink); font-size: 12px; outline: none;
-}
-.lib-search::placeholder { color: var(--faint); }
-.lib-search:focus { border-color: var(--accent); }
-.lib-toolbar select {
-  height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font-size: 12px;
-}
-.lib-table .thead, .lib-table .trow { grid-template-columns: 92px minmax(0, 1fr) 84px 44px 64px; }
-.trow.clickable { cursor: pointer; border-radius: 6px; }
-.trow.clickable:hover { background: rgba(77, 157, 255, .12); }
-.asker { color: var(--accent); font-weight: 600; margin-right: 4px; }
-.lib-detail {
-  margin: 0 4px 8px; padding: 10px 12px; border-radius: 8px;
-  background: rgba(126, 186, 246, .06); border: 1px solid var(--line-soft);
-  font-size: 11.5px; line-height: 1.7; color: var(--ink-2);
-}
-.lib-detail > div { margin-bottom: 5px; }
-.lib-detail b { display: inline-block; min-width: 52px; color: var(--faint); font-weight: 500; }
-.cite-chip {
-  display: inline-block; margin: 2px 5px 2px 0; padding: 1px 7px;
-  border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-size: 10px;
-}
-.pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--faint); }
 
 .filter-hint {
   display: flex; align-items: center; gap: 8px; margin: -4px 0 10px;
