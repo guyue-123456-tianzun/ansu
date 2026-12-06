@@ -17,10 +17,10 @@
           <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /></svg>
           安全大屏
         </RouterLink>
-        <button class="nav-item" :class="{ on: alertsOpen }" @click="openAlertsDrawer">
+        <RouterLink class="nav-item" :class="{ on: route.path === '/admin/alerts' }" to="/admin/alerts">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           实时告警<span class="nav-badge">{{ openAlerts.length }}</span>
-        </button>
+        </RouterLink>
       </div>
       <div class="nav-group">
         <div class="nav-label">处置中心</div>
@@ -34,7 +34,7 @@
         </RouterLink>
         <RouterLink class="nav-item" to="/admin/notifications">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          通知
+          通知中心
         </RouterLink>
       </div>
       <div class="nav-group">
@@ -140,7 +140,7 @@
             </div>
 
             <div id="alerts" class="panel">
-              <div class="panel-head"><h2>最近告警</h2><button class="more" @click="openAlertsDrawer">查看全部 →</button></div>
+              <div class="panel-head"><h2>最近告警</h2><button class="more" @click="router.push('/admin/alerts')">查看全部 →</button></div>
               <div class="alert-list">
                 <button v-for="a in alerts.slice(0, 4)" :key="a.id" class="alert-row" @click="router.push(`/admin/alerts/${a.id}`)">
                   <i class="sev" :class="alertTone(a)" />

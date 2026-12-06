@@ -76,6 +76,7 @@ public class RepairService {
                 """, student.dormId(), student.id(), category, description,
                 request.photoUrl(), now, now);
         Long ticketId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        logTicketEvent(ticketId, "ticket_created", "student", student.id(), now);
 
         // 优先自动派单；没有可派的人时退回广播给宿管/管理员手动接单
         if (dispatchService.dispatch(ticketId).isEmpty()) {
@@ -205,6 +206,7 @@ public class RepairService {
                 UPDATE repair_ticket SET status = 'accepted', assignee_id = ?, accepted_at = ?, updated_at = ?
                 WHERE id = ? AND status = 'open'
                 """, operator.id(), now, now, ticketId);
+        logTicketEvent(ticketId, "ticket_accepted", operator.role(), operator.id(), now);
         notifyStudent(ticket, "报修已接单",
                 "你的报修已被接单，维修人员会尽快上门。", "accepted");
         return detail(ticketId);
@@ -217,8 +219,10 @@ public class RepairService {
         if (!"accepted".equals(ticket.get("status"))) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "只有已接单的工单可以开始处理");
         }
+        LocalDateTime startAt = LocalDateTime.now(TimeUtil.ZONE);
         jdbc.update("UPDATE repair_ticket SET status = 'processing', updated_at = ? WHERE id = ?",
-                LocalDateTime.now(TimeUtil.ZONE), ticketId);
+                startAt, ticketId);
+        logTicketEvent(ticketId, "ticket_processing", operator.role(), operator.id(), startAt);
         notifyStudent(ticket, "报修处理中", "维修人员已开始处理你的报修。", "processing");
         return detail(ticketId);
     }
@@ -234,6 +238,7 @@ public class RepairService {
         jdbc.update("""
                 UPDATE repair_ticket SET status = 'done', resolved_at = ?, updated_at = ? WHERE id = ?
                 """, now, now, ticketId);
+        logTicketEvent(ticketId, "ticket_done", operator.role(), operator.id(), now);
         String note = request == null || request.note() == null ? "" : request.note().trim();
         notifyStudent(ticket, "报修已完成",
                 "维修已完成。" + (note.isEmpty() ? "请在学生端确认并评价。" : note),
@@ -258,7 +263,20 @@ public class RepairService {
                 UPDATE repair_ticket SET status = 'closed', rating = ?, rating_comment = ?, updated_at = ?
                 WHERE id = ? AND status = 'done'
                 """, rating, request.comment(), LocalDateTime.now(TimeUtil.ZONE), ticketId);
+        logTicketEvent(ticketId, "ticket_closed", "student", student.id(), LocalDateTime.now(TimeUtil.ZONE));
         return detail(ticketId);
+    }
+
+
+    /** 写入全局事件流（action_log），供管理端「通知中心 / 事件流」展示。 */
+    private void logTicketEvent(long ticketId, String action, String actorType, Long actorId, LocalDateTime ts) {
+        String req = "ticket-" + ticketId + "-" + action;
+        String idem = "ticket:" + ticketId + ":" + action + ":" + (actorId == null ? "sys" : actorId);
+        jdbc.update("""
+                INSERT IGNORE INTO action_log
+                (subject_type, subject_id, action, actor_type, actor_id, ts, detail_json, request_id, idempotency_key)
+                VALUES ('ticket', ?, ?, ?, ?, ?, '{}', ?, ?)
+                """, ticketId, action, actorType, actorId, ts, req, idem);
     }
 
     public Map<String, Object> detail(long ticketId) {

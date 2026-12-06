@@ -155,11 +155,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AdminShell from '../../components/AdminShell.vue'
 import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import http from '../../api/http'
 import { appealStatusText } from '../../utils/labels'
 
+const route = useRoute()
 const appeals = ref<any[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -247,8 +249,14 @@ async function load() {
     const res: any = await http.get('/manager/appeals')
     appeals.value = res.data || []
     error.value = ''
+    const wanted = route.query.id ? Number(route.query.id) : null
     const current = selected.value
-    if (current) selected.value = appeals.value.find((a) => a.id === current.id) || null
+    if (wanted) {
+      selected.value = appeals.value.find((a) => a.id === wanted) || null
+      if (selected.value) tab.value = 'all'
+    } else if (current) {
+      selected.value = appeals.value.find((a) => a.id === current.id) || null
+    }
     if (!selected.value) {
       selected.value = appeals.value.find((a) => ['submitted', 'reviewing'].includes(a.status)) || appeals.value[0] || null
     }

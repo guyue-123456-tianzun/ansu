@@ -9,6 +9,8 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.PostConstruct;
+
 import com.ansu.common.TimeUtil;
 
 /**
@@ -26,17 +28,44 @@ public class EventStreamService {
         this.jdbc = jdbc;
     }
 
+    /**
+     * 历史报修工单未写事件日志，这里按真实创建时间幂等补齐（INSERT IGNORE + 唯一幂等键）。
+     * 只补「创建」事件，不改写任何业务数据。
+     */
+    @PostConstruct
+    public void backfillTicketEvents() {
+        jdbc.update("""
+                INSERT IGNORE INTO action_log
+                (subject_type, subject_id, action, actor_type, actor_id, ts, detail_json, request_id, idempotency_key)
+                SELECT 'ticket', rt.id, 'ticket_created', 'student', rt.user_id, rt.created_at, '{}',
+                       CONCAT('ticket-', rt.id, '-ticket_created'),
+                       CONCAT('ticket:', rt.id, ':ticket_created:', rt.user_id)
+                FROM repair_ticket rt
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM action_log al
+                    WHERE al.subject_type = 'ticket' AND al.subject_id = rt.id AND al.action = 'ticket_created'
+                )
+                """);
+    }
+
     public Map<String, Object> list(int limit, String type, Long beforeId) {
         int size = Math.max(1, Math.min(limit, MAX_LIMIT));
 
         StringBuilder sql = new StringBuilder("""
                 SELECT a.id, a.subject_type, a.subject_id, a.action, a.actor_type, a.ts,
-                       COALESCE(d.room_no, ad.room_no) AS room_no,
-                       al.alert_type, al.trigger_value, al.level AS alert_level
+                       COALESCE(d.room_no, ad.room_no, pd.room_no, td.room_no, ld.room_no) AS room_no,
+                       al.alert_type, al.trigger_value, al.level AS alert_level,
+                       rt.category AS ticket_category, rt.description AS ticket_desc
                 FROM action_log a
                 LEFT JOIN dorm d ON d.id = a.subject_id
                 LEFT JOIN alert_log al ON al.id = a.subject_id AND a.subject_type = 'alert'
                 LEFT JOIN dorm ad ON ad.id = al.dorm_id
+                LEFT JOIN appeal ap ON ap.id = a.subject_id AND a.subject_type = 'appeal'
+                LEFT JOIN dorm pd ON pd.id = ap.dorm_id
+                LEFT JOIN repair_ticket rt ON rt.id = a.subject_id AND a.subject_type = 'ticket'
+                LEFT JOIN dorm td ON td.id = rt.dorm_id
+                LEFT JOIN learning_record lr ON lr.id = a.subject_id AND a.subject_type = 'learning'
+                LEFT JOIN dorm ld ON ld.id = lr.dorm_id
                 WHERE 1 = 1
                 """);
         List<Object> args = new ArrayList<>();
@@ -99,8 +128,16 @@ public class EventStreamService {
                 default -> room + " 申诉动态";
             };
             case "dorm" -> room + " 状态变更";
-            case "ticket" -> room + " 报修工单动态";
-            case "learning" -> room + " 完成安全学习";
+            case "ticket" -> switch (action) {
+                case "ticket_created" -> room + " 提交报修";
+                case "ticket_dispatched" -> room + " 报修已派单";
+                case "ticket_accepted" -> room + " 报修已接单";
+                case "ticket_processing" -> room + " 报修处理中";
+                case "ticket_done" -> room + " 报修已完成";
+                case "ticket_closed" -> room + " 报修已评价";
+                default -> room + " 报修动态";
+            };
+            case "learning" -> "learning_passed".equals(action) ? room + " 通过安全学习" : room + " 学习未通过";
             case "regulation" -> "规定库更新";
             case "quiz" -> "试卷发布";
             default -> room + " 系统动态";
@@ -112,11 +149,37 @@ public class EventStreamService {
         if ("alert".equals(subjectType) && trigger != null) {
             return "触发功率 " + trigger + " W";
         }
+        if ("ticket".equals(subjectType)) {
+            Object cat = row.get("ticket_category");
+            Object desc = row.get("ticket_desc");
+            String label = categoryLabel(cat == null ? null : String.valueOf(cat));
+            String text = desc == null ? "" : String.valueOf(desc);
+            if (text.length() > 40) {
+                text = text.substring(0, 40) + "…";
+            }
+            return label + (text.isEmpty() ? "" : "：" + text);
+        }
         return switch (action) {
             case "alert_created" -> "系统自动判定并生成告警";
             case "cut_off" -> "系统执行分闸处置";
             case "appeal_submitted" -> "学生发起申诉，等待复核";
+            case "appeal_reviewed" -> "申诉已完成复核";
+            case "learning_passed" -> "学习完成，信用分已恢复";
+            case "learning_failed" -> "学习未通过，等待再次学习";
             default -> "";
+        };
+    }
+
+    private String categoryLabel(String category) {
+        if (category == null) {
+            return "报修";
+        }
+        return switch (category) {
+            case "socket" -> "插座";
+            case "trip" -> "跳闸";
+            case "heat" -> "发热";
+            case "other" -> "其他";
+            default -> "报修";
         };
     }
 }

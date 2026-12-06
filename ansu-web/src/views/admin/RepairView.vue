@@ -48,7 +48,7 @@
         </div>
         <div v-if="loading && list.length === 0" class="empty">正在加载…</div>
         <div v-else-if="visible.length === 0" class="empty">没有符合条件的工单</div>
-        <div v-for="t in visible" :key="t.id" class="trow">
+        <div v-for="t in visible" :key="t.id" class="trow" :class="{ highlight: highlightId === t.id }">
           <span class="room num">{{ t.room_no }}</span>
           <span class="stu">{{ studentLabel(t) }}</span>
           <span class="cat">{{ categoryText(t.category) }}</span>
@@ -75,10 +75,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AdminShell from '../../components/AdminShell.vue'
 import { ElMessage } from '../../utils/feedback'
 import http from '../../api/http'
 
+const route = useRoute()
+const highlightId = computed(() => (route.query.highlight ? Number(route.query.highlight) : null))
 const list = ref<any[]>([])
 const stats = ref<any>({})
 const loading = ref(true)
@@ -369,29 +372,9 @@ onMounted(load)
 .trow:hover { background: rgba(77, 157, 255, .12); }
 .tabs button { color: #a8c3de; }
 .tabs button.on { background: rgba(77, 157, 255, .22); color: #8cc4ff; }
+.trow.highlight {
+  background: rgba(77, 157, 255, .16);
+  box-shadow: inset 3px 0 0 #4d9dff;
+}
 
-/* ---- 深蓝色工作台适配 ---- */
-.btn {
-  background: rgba(255, 255, 255, .06);
-  border-color: rgba(122, 180, 240, .20);
-  color: #dbeaff;
-  box-shadow: none;
-}
-.btn:hover { border-color: rgba(140, 200, 255, .40); color: #fff; }
-.btn.primary { background: rgba(59, 141, 255, .9); color: #fff; }
-.btn.ok { background: rgba(74, 222, 128, .85); color: #06210f; }
-.kpi {
-  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
-  border-color: rgba(122, 180, 240, .16);
-  box-shadow: none;
-}
-.card {
-  background: linear-gradient(160deg, rgba(23, 54, 89, .96), rgba(14, 38, 66, .98));
-  border-color: rgba(122, 180, 240, .16);
-  box-shadow: none;
-}
-.thead { background: transparent; }
-.trow:hover { background: rgba(77, 157, 255, .12); }
-.tabs button { color: #a8c3de; }
-.tabs button.on { background: rgba(77, 157, 255, .22); color: #8cc4ff; }
 </style>

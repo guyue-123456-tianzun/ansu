@@ -98,6 +98,13 @@ public class DispatchService {
             return Optional.empty();
         }
 
+        jdbc.update("""
+                INSERT IGNORE INTO action_log
+                (subject_type, subject_id, action, actor_type, actor_id, ts, detail_json, request_id, idempotency_key)
+                VALUES ('ticket', ?, 'ticket_dispatched', 'system', ?, ?, '{}', ?, ?)
+                """, ticketId, assigneeId, now, "ticket-" + ticketId + "-dispatch",
+                "ticket:" + ticketId + ":dispatch:" + assigneeId);
+
         String room = String.valueOf(ticket.get("room_no"));
         String desc = String.valueOf(ticket.get("description"));
         outbox.enqueue(assigneeId, "repair", "新的报修工单",

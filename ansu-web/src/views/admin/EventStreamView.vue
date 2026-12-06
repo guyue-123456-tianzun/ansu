@@ -83,6 +83,7 @@ const filters = [
   { key: 'alert', label: '告警' },
   { key: 'appeal', label: '申诉' },
   { key: 'ticket', label: '报修' },
+  { key: 'learning', label: '学习' },
 ]
 
 function iconClass(t?: string) {
@@ -140,8 +141,14 @@ async function loadMore() {
     loadingMore.value = false
   }
 }
+/** 点击事件跳到对应页面：告警→详情，申诉→申诉工作台并定位，报修→工单列表并高亮。 */
 function open(item: any) {
-  if (item.type === 'alert' && item.ref_id) router.push(`/admin/alerts/${item.ref_id}`)
+  const id = item.ref_id
+  if (!id) return
+  if (item.type === 'alert') router.push(`/admin/alerts/${id}`)
+  else if (item.type === 'appeal') router.push({ path: '/admin/appeals', query: { id: String(id) } })
+  else if (item.type === 'ticket') router.push({ path: '/admin/repairs', query: { highlight: String(id) } })
+  else if (item.type === 'learning') router.push('/admin/dashboard')
 }
 onMounted(load)
 </script>

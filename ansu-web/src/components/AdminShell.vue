@@ -14,7 +14,7 @@
           <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.6" /></svg>
           安全大屏
         </RouterLink>
-        <RouterLink class="nav-item" to="/admin/dashboard?alerts=1">
+        <RouterLink class="nav-item" :class="{ on: active === 'alerts' }" to="/admin/alerts">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           实时告警
         </RouterLink>
@@ -32,7 +32,7 @@
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'notifications' }" to="/admin/notifications">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          通知<span v-if="unreadCount" class="nav-badge info">{{ unreadCount }}</span>
+          通知中心<span v-if="unreadCount" class="nav-badge info">{{ unreadCount }}</span>
         </RouterLink>
       </div>
 
@@ -107,7 +107,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AdminTabs from './AdminTabs.vue'
 import { useAuthStore } from '../stores/auth'
 
-type Active = 'dashboard' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'analytics' | 'notifications'
+type Active = 'dashboard' | 'alerts' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'analytics' | 'notifications'
 const props = withDefaults(defineProps<{ active?: Active; appealCount?: number; unreadCount?: number }>(), {
   active: 'dashboard', appealCount: 0, unreadCount: 0,
 })
@@ -124,13 +124,14 @@ let clockTimer: number | undefined
 
 const pageLabels: Record<Active, string> = {
   dashboard: '安全大屏',
+  alerts: '实时告警',
   appeals: '申诉工作台',
   repairs: '报修工单',
   regulations: '规定库',
   quizzes: '出题工作台',
   briefings: '简报中心',
   analytics: '数据分析',
-  notifications: '通知',
+  notifications: '通知中心',
 }
 const pageLabel = computed(() => pageLabels[props.active] || '管理端')
 const avatar = computed(() => (auth.user?.display_name || '安').trim().slice(0, 1))

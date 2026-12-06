@@ -32,6 +32,7 @@ const router = createRouter({
     { path: '/admin/regulations', component: () => import('../views/admin/RegulationView.vue'), meta: { title: '规定库', roles: ADMIN_ROLES } },
     { path: '/admin/quizzes', component: () => import('../views/admin/QuizView.vue'), meta: { title: '出题工作台', roles: ADMIN_ROLES } },
     { path: '/admin/appeals', component: () => import('../views/admin/AppealsView.vue'), meta: { title: '申诉工作台', roles: ADMIN_ROLES } },
+    { path: '/admin/alerts', component: () => import('../views/admin/AlertsView.vue'), meta: { title: '实时告警', roles: ADMIN_ROLES } },
     { path: '/admin/alerts/:id', component: () => import('../views/admin/AlertDetailView.vue'), meta: { title: '告警详情', roles: ADMIN_ROLES } },
     { path: '/m/home', component: () => import('../views/student/HomeView.vue'), meta: { title: '首页', roles: ['student'] } },
     { path: '/m/notifications', component: () => import('../views/NotificationView.vue'), meta: { title: '通知', roles: ['student'] } },
