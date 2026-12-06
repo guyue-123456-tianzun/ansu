@@ -79,21 +79,26 @@ const router = useRouter()
 const alerts = ref<any[]>([])
 const loading = ref(true)
 const error = ref('')
-const tab = ref<'all' | 'open' | 'done'>('all')
+const tab = ref<'all' | 'open' | 'processing' | 'done'>('all')
 let timer: number | undefined
 
 const tabs = [
   { key: 'all' as const, label: '全部' },
   { key: 'open' as const, label: '待处理' },
+  { key: 'processing' as const, label: '处理中' },
   { key: 'done' as const, label: '已处理' },
 ]
 
+const isOpen = (s: string) => !['resolved', 'closed', 'student_responded'].includes(s)
+const isProcessing = (s: string) => s === 'student_responded'
+const isDone = (s: string) => ['resolved', 'closed'].includes(s)
 const highlightId = computed(() => (route.query.highlight ? Number(route.query.highlight) : null))
-const openCount = computed(() => alerts.value.filter((a) => !['resolved', 'closed'].includes(a.status)).length)
-const doneCount = computed(() => alerts.value.filter((a) => ['resolved', 'closed'].includes(a.status)).length)
+const openCount = computed(() => alerts.value.filter((a) => isOpen(a.status)).length)
+const doneCount = computed(() => alerts.value.filter((a) => isDone(a.status)).length)
 const visible = computed(() => {
-  if (tab.value === 'open') return alerts.value.filter((a) => !['resolved', 'closed'].includes(a.status))
-  if (tab.value === 'done') return alerts.value.filter((a) => ['resolved', 'closed'].includes(a.status))
+  if (tab.value === 'open') return alerts.value.filter((a) => isOpen(a.status))
+  if (tab.value === 'processing') return alerts.value.filter((a) => isProcessing(a.status))
+  if (tab.value === 'done') return alerts.value.filter((a) => isDone(a.status))
   return alerts.value
 })
 

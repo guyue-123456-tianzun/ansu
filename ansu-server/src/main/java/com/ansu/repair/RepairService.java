@@ -259,11 +259,24 @@ public class RepairService {
         if (rating < 1 || rating > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "评分需在 1-5");
         }
+        LocalDateTime closedAt = LocalDateTime.now(TimeUtil.ZONE);
         jdbc.update("""
                 UPDATE repair_ticket SET status = 'closed', rating = ?, rating_comment = ?, updated_at = ?
                 WHERE id = ? AND status = 'done'
-                """, rating, request.comment(), LocalDateTime.now(TimeUtil.ZONE), ticketId);
-        logTicketEvent(ticketId, "ticket_closed", "student", student.id(), LocalDateTime.now(TimeUtil.ZONE));
+                """, rating, request.comment(), closedAt, ticketId);
+        logTicketEvent(ticketId, "ticket_closed", "student", student.id(), closedAt);
+
+        // 工单闭环 → 关联的告警（由转报修产生）自动置为已处理
+        jdbc.update("""
+                UPDATE alert_log SET status = 'resolved', resolved_at = COALESCE(resolved_at, ?)
+                WHERE status NOT IN ('resolved', 'closed')
+                  AND id IN (
+                    SELECT al.subject_id FROM action_log al
+                    WHERE al.subject_type = 'alert'
+                      AND al.action = 'manager_converted_to_repair'
+                      AND CAST(JSON_UNQUOTE(JSON_EXTRACT(al.detail_json, '$.ticket_id')) AS UNSIGNED) = ?
+                  )
+                """, closedAt, ticketId);
         return detail(ticketId);
     }
 

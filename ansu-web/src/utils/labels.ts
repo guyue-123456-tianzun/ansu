@@ -46,7 +46,7 @@ export const alertStatusText = (status?: string) => {
   const map: Record<string, string> = {
     open: '待通知',
     notified: '待处理',
-    student_responded: '已响应',
+    student_responded: '处理中',
     reviewing: '复核中',
     resolved: '已处理',
     closed: '已关闭',

@@ -64,7 +64,7 @@
           <div v-if="t.status === 'done'" class="rate-row">
             <button v-for="n in 5" :key="n" class="star" :class="{ on: (ratingDraft[t.id] || 0) >= n }" @click="ratingDraft[t.id] = n">★</button>
             <input v-model="ratingComment[t.id]" class="rate-input" placeholder="补充说明（可选）" />
-            <button class="rate-submit" :disabled="!ratingDraft[t.id]" @click="rate(t)">提交评价</button>
+            <button class="rate-submit" @click="rate(t)">提交评价</button>
           </div>
         </article>
       </section>
@@ -227,7 +227,7 @@ async function submit() {
 async function rate(t: any) {
   try {
     await http.post(`/student/repairs/${t.id}/rate`, {
-      rating: ratingDraft[t.id],
+      rating: ratingDraft[t.id] || 5,
       comment: ratingComment[t.id] || '',
     })
     ElMessage.success('评价已提交，工单关闭')

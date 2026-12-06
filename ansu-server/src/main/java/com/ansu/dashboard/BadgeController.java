@@ -43,7 +43,7 @@ public class BadgeController {
 
         Long alerts = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM alert_log
-                WHERE status NOT IN ('resolved', 'closed')
+                WHERE status NOT IN ('resolved', 'closed', 'student_responded')
                 """, Long.class);
         Long appeals = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM appeal WHERE status IN ('submitted', 'reviewing')

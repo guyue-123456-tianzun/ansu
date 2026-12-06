@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter;
  * 设计约束：
  * - 只放行 staff（manager/admin），学生不能调用。
  * - 「直接恢复用电」只改 dorm 状态，不清空扣分、不改信用分，保留违规记录可追溯。
- * - 转报修只建工单并写关联，不改变告警状态（真故障由维修闭环后再处理告警）。
+ * - 转报修把告警置为 student_responded（处理中），同一告警只允许一个未闭环工单；学生评价关单后告警自动 resolved。
  * - 所有动作都写 action_log，操作人可追溯。
  */
 @Service
@@ -139,6 +139,18 @@ public class AlertDispositionService {
         if (description == null || description.trim().length() < 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请至少写 5 个字描述问题");
         }
+        // 去重：同一告警若已有未闭环（status <> closed）的报修工单，不允许重复创建
+        Long existing = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM action_log al
+                JOIN repair_ticket rt ON rt.id = CAST(JSON_UNQUOTE(JSON_EXTRACT(al.detail_json, '$.ticket_id')) AS UNSIGNED)
+                WHERE al.subject_type = 'alert' AND al.subject_id = ?
+                  AND al.action = 'manager_converted_to_repair'
+                  AND rt.status <> 'closed'
+                """, Long.class, alertId);
+        if (existing != null && existing > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该告警已转报修且尚未闭环，请勿重复创建工单");
+        }
+
         LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
 
         jdbc.update("""
@@ -148,9 +160,15 @@ public class AlertDispositionService {
                 """, alert.dormId(), operator.id(), category, description.trim(), now, now);
         Long ticketId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
+        // 告警置为「处理中」，不再计入待处理角标；工单闭环后由 RepairService 置为 resolved
+        jdbc.update("""
+                UPDATE alert_log SET status = 'student_responded', responded_at = COALESCE(responded_at, ?)
+                WHERE id = ? AND status NOT IN ('resolved', 'closed')
+                """, now, alertId);
+
         log(alertId, "manager_converted_to_repair", operator, now,
                 "{\"ticket_id\":" + ticketId + "}");
-        Map<String, Object> data = result(alert, alert.status(), operator, null);
+        Map<String, Object> data = result(alert, "student_responded", operator, null);
         data.put("ticket_id", ticketId);
         data.put("category", category);
         return data;
