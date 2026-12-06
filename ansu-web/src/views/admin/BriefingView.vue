@@ -344,7 +344,7 @@ onMounted(load)
   cursor: pointer;
   margin: 0 4px;
 }
-.item:hover { background: #f8fafc; }
+.item:hover { background: rgba(77, 157, 255, .12); }
 .item.active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .item-title { display: block; font-size: 12.5px; font-weight: 600; }
 .item-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -403,7 +403,7 @@ onMounted(load)
 .markdown :deep(blockquote) {
   margin: 6px 0;
   padding: 7px 10px;
-  background: #f8fafc;
+  background: var(--accent-soft);
   border-left: 2px solid var(--line);
   border-radius: 0 6px 6px 0;
   color: var(--muted);

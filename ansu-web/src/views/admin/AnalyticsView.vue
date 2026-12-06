@@ -79,6 +79,37 @@
         </div>
       </section>
 
+      <section class="card confusion-card">
+        <div class="card-head">
+          <h3>高频疑问规定</h3>
+          <span>近 30 天 · 按引用次数排序</span>
+        </div>
+        <div class="confusion-body">
+          <div v-if="conf.articles && conf.articles.length" class="conf-list">
+            <button
+              v-for="(a, i) in conf.articles"
+              :key="i"
+              class="conf-row"
+              type="button"
+              @click="searchArticle(a)"
+            >
+              <span class="rank" :class="{ top: i < 3 }">{{ i + 1 }}</span>
+              <span class="conf-main">
+                <b>{{ a.article_no ? a.article_no + ' · ' : '' }}{{ a.document_title }}</b>
+                <small>{{ a.sample }}</small>
+              </span>
+              <span class="conf-count num">{{ a.count }}<small>次</small></span>
+            </button>
+          </div>
+          <div v-else class="empty">暂无引用数据</div>
+          <div class="conf-summary">
+            <span>共 {{ conf.total || 0 }} 条提问</span>
+            <span>未命中 {{ conf.unanswered || 0 }} 条</span>
+            <button class="btn sm" @click="loadConfusion">刷新统计</button>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <div class="card-head"><h3>运营概览</h3><span>近 {{ windowDays }} 天</span></div>
         <div class="ops">
@@ -107,20 +138,61 @@
     </div>
 
     <section class="card recent">
-      <div class="card-head"><h3>最近提问</h3><span>最新 15 条</span></div>
-      <div class="table">
+      <div class="card-head">
+        <h3>提问总库</h3>
+        <span>共 {{ lib.total || 0 }} 条 · 每 10 秒自动更新</span>
+      </div>
+      <div class="lib-toolbar">
+        <input
+          v-model="keyword"
+          class="lib-search"
+          type="text"
+          placeholder="搜索问题或回答内容…"
+          @keyup.enter="loadLibrary(1)"
+        />
+        <select v-model="source" @change="loadLibrary(1)">
+          <option value="">全部来源</option>
+          <option value="rag">依据条款</option>
+          <option value="fallback">兜底回答</option>
+          <option value="rule">未找到依据</option>
+        </select>
+        <button class="btn sm" :disabled="libLoading" @click="loadLibrary(1)">搜索</button>
+        <button class="btn sm" @click="resetLibrary">重置</button>
+      </div>
+      <div v-if="articleFilter" class="filter-hint">
+        正在查看引用「{{ articleFilter }}」的提问
+        <button class="link-btn" @click="resetLibrary">清除筛选</button>
+      </div>
+      <div class="table lib-table">
         <div class="thead">
-          <span>时间</span><span>问题</span><span>来源</span><span class="right">引用</span><span class="right">耗时</span>
+          <span>时间</span><span>提问人 / 问题</span><span>来源</span><span class="right">引用</span><span class="right">耗时</span>
         </div>
-        <div v-if="loading && !qa.recent" class="empty">正在加载…</div>
-        <div v-else-if="(qa.recent || []).length === 0" class="empty">还没有问答记录</div>
-        <div v-for="(r, i) in qa.recent || []" :key="i" class="trow">
-          <span class="when">{{ fmtTime(r.created_at) }}</span>
-          <span class="q" :title="r.question">{{ r.question }}</span>
-          <span><span class="chip" :class="r.hit_source">{{ sourceText(r.hit_source) }}</span></span>
-          <span class="right num">{{ r.cited || 0 }}</span>
-          <span class="right num" :class="{ slow: r.latency_ms > 5000 }">{{ fmtMs(r.latency_ms) }}</span>
-        </div>
+        <div v-if="libLoading && !lib.items" class="empty">正在加载…</div>
+        <div v-else-if="(lib.items || []).length === 0" class="empty">没有匹配的提问记录</div>
+        <template v-for="row in lib.items || []" :key="row.id">
+          <div class="trow clickable" @click="toggleRow(row.id)">
+            <span class="when">{{ fmtTime(row.created_at) }}</span>
+            <span class="q"><b class="asker">{{ row.asker }}</b> {{ row.question }}</span>
+            <span><span class="chip" :class="row.hit_source">{{ sourceText(row.hit_source) }}</span></span>
+            <span class="right num">{{ (row.citations || []).length }}</span>
+            <span class="right num" :class="{ slow: row.latency_ms > 5000 }">{{ fmtMs(row.latency_ms) }}</span>
+          </div>
+          <div v-if="expanded === row.id" class="lib-detail">
+            <div class="detail-q"><b>问题</b>{{ row.question }}</div>
+            <div class="detail-a"><b>回答</b>{{ row.answer }}</div>
+            <div v-if="(row.citations || []).length" class="detail-cites">
+              <b>引用依据</b>
+              <span v-for="(c, ci) in row.citations" :key="ci" class="cite-chip">
+                {{ c.document_title }}{{ c.article_no ? ' · ' + c.article_no : '' }}
+              </span>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="pager" v-if="lib.total > lib.size">
+        <button class="btn sm" :disabled="lib.page <= 1 || libLoading" @click="loadLibrary(lib.page - 1)">上一页</button>
+        <span>{{ lib.page }} / {{ Math.ceil((lib.total || 0) / (lib.size || 20)) }}</span>
+        <button class="btn sm" :disabled="lib.page * lib.size >= lib.total || libLoading" @click="loadLibrary(lib.page + 1)">下一页</button>
       </div>
     </section>
   </AdminShell>
@@ -134,6 +206,13 @@ import { init, type EChartsType } from '../../utils/echarts'
 
 const qa = ref<any>({})
 const ops = ref<any>({})
+const conf = ref<any>({})
+const lib = ref<any>({ items: [], total: 0, page: 1, size: 20 })
+const keyword = ref('')
+const source = ref('')
+const articleFilter = ref('')
+const libLoading = ref(false)
+const expanded = ref<number | null>(null)
 const loading = ref(true)
 const error = ref('')
 const windowDays = ref(7)
@@ -168,6 +247,49 @@ function fmtTime(value?: string) {
 }
 function sourceText(s: string) {
   return ({ rag: '依据条款', fallback: '兜底', rule: '未找到' } as Record<string, string>)[s] || s
+}
+
+async function loadConfusion() {
+  try {
+    const res: any = await http.get('/admin/analytics/confusion?days=30')
+    conf.value = res.data || {}
+  } catch { /* 统计数据失败不影响主页面 */ }
+}
+
+async function loadLibrary(page = 1) {
+  libLoading.value = true
+  try {
+    const params = new URLSearchParams({ page: String(page), size: '20' })
+    if (keyword.value.trim()) params.set('keyword', keyword.value.trim())
+    if (source.value) params.set('source', source.value)
+    if (articleFilter.value) params.set('article', articleFilter.value)
+    const res: any = await http.get('/admin/analytics/qa-library?' + params.toString())
+    lib.value = res.data || { items: [], total: 0, page: 1, size: 20 }
+    expanded.value = null
+  } catch {
+    lib.value = { items: [], total: 0, page: 1, size: 20 }
+  } finally {
+    libLoading.value = false
+  }
+}
+
+function resetLibrary() {
+  keyword.value = ''
+  source.value = ''
+  articleFilter.value = ''
+  loadLibrary(1)
+}
+
+function searchArticle(a: any) {
+  keyword.value = ''
+  source.value = ''
+  articleFilter.value = a.article_no || a.document_title
+  loadLibrary(1)
+  document.querySelector('.recent')?.scrollIntoView({ behavior: 'smooth' })
+}
+
+function toggleRow(id: number) {
+  expanded.value = expanded.value === id ? null : id
 }
 
 async function setDays(value: 7 | 30) {
@@ -244,11 +366,22 @@ function renderChart() {
 function resize() {
   chart?.resize()
 }
+let refreshTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   load()
+  loadConfusion()
+  loadLibrary(1)
+  // 实时更新：统计与提问总库每 10 秒自动刷新
+  refreshTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      void loadConfusion()
+      void loadLibrary(lib.value.page || 1)
+    }
+  }, 10000)
   window.addEventListener('resize', resize)
 })
 onBeforeUnmount(() => {
+  if (refreshTimer) clearInterval(refreshTimer)
   window.removeEventListener('resize', resize)
   chart?.dispose()
   chart = null
@@ -354,4 +487,127 @@ onBeforeUnmount(() => {
   .grid { grid-template-columns: 1fr; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- 高频疑问 ---- */
+.confusion-card { grid-column: 1 / -1; }
+.confusion-body { margin-top: 10px; }
+.conf-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.conf-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px;
+  background: rgba(126, 186, 246, .05); color: var(--ink); cursor: pointer;
+}
+.conf-row:hover { background: rgba(77, 157, 255, .12); border-color: rgba(126, 186, 246, .2); }
+.conf-row .rank {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: rgba(126, 186, 246, .12); color: var(--muted);
+  font-size: 10px; font-weight: 600;
+}
+.conf-row .rank.top { background: rgba(251, 191, 36, .18); color: var(--warning); }
+.conf-main { min-width: 0; flex: 1; }
+.conf-main b { display: block; font-size: 11.5px; font-weight: 600; }
+.conf-main small { display: block; margin-top: 2px; font-size: 10px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conf-count { font-size: 14px; font-weight: 600; color: var(--accent); }
+.conf-count small { margin-left: 2px; font-size: 9px; color: var(--faint); font-weight: 400; }
+.conf-summary {
+  display: flex; align-items: center; gap: 14px; margin-top: 12px;
+  padding-top: 9px; border-top: 1px solid var(--line-soft);
+  font-size: 10.5px; color: var(--faint);
+}
+.conf-summary .btn { margin-left: auto; }
+
+/* ---- 提问总库 ---- */
+.lib-toolbar { display: flex; gap: 8px; margin: 12px 0; }
+.lib-search {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(255, 255, 255, .06); color: var(--ink); font-size: 12px; outline: none;
+}
+.lib-search::placeholder { color: var(--faint); }
+.lib-search:focus { border-color: var(--accent); }
+.lib-toolbar select {
+  height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: 12px;
+}
+.lib-table .thead, .lib-table .trow { grid-template-columns: 92px minmax(0, 1fr) 84px 44px 64px; }
+.trow.clickable { cursor: pointer; border-radius: 6px; }
+.trow.clickable:hover { background: rgba(77, 157, 255, .12); }
+.asker { color: var(--accent); font-weight: 600; margin-right: 4px; }
+.lib-detail {
+  margin: 0 4px 8px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(126, 186, 246, .06); border: 1px solid var(--line-soft);
+  font-size: 11.5px; line-height: 1.7; color: var(--ink-2);
+}
+.lib-detail > div { margin-bottom: 5px; }
+.lib-detail b { display: inline-block; min-width: 52px; color: var(--faint); font-weight: 500; }
+.cite-chip {
+  display: inline-block; margin: 2px 5px 2px 0; padding: 1px 7px;
+  border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-size: 10px;
+}
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--faint); }
+
+/* ---- 高频疑问 ---- */
+.confusion-card { grid-column: 1 / -1; }
+.confusion-body { margin-top: 10px; }
+.conf-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.conf-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px;
+  background: rgba(126, 186, 246, .05); color: var(--ink); cursor: pointer;
+}
+.conf-row:hover { background: rgba(77, 157, 255, .12); border-color: rgba(126, 186, 246, .2); }
+.conf-row .rank {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: rgba(126, 186, 246, .12); color: var(--muted);
+  font-size: 10px; font-weight: 600;
+}
+.conf-row .rank.top { background: rgba(251, 191, 36, .18); color: var(--warning); }
+.conf-main { min-width: 0; flex: 1; }
+.conf-main b { display: block; font-size: 11.5px; font-weight: 600; }
+.conf-main small { display: block; margin-top: 2px; font-size: 10px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conf-count { font-size: 14px; font-weight: 600; color: var(--accent); }
+.conf-count small { margin-left: 2px; font-size: 9px; color: var(--faint); font-weight: 400; }
+.conf-summary {
+  display: flex; align-items: center; gap: 14px; margin-top: 12px;
+  padding-top: 9px; border-top: 1px solid var(--line-soft);
+  font-size: 10.5px; color: var(--faint);
+}
+.conf-summary .btn { margin-left: auto; }
+
+/* ---- 提问总库 ---- */
+.lib-toolbar { display: flex; gap: 8px; margin: 12px 0; }
+.lib-search {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(255, 255, 255, .06); color: var(--ink); font-size: 12px; outline: none;
+}
+.lib-search::placeholder { color: var(--faint); }
+.lib-search:focus { border-color: var(--accent); }
+.lib-toolbar select {
+  height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: 12px;
+}
+.lib-table .thead, .lib-table .trow { grid-template-columns: 92px minmax(0, 1fr) 84px 44px 64px; }
+.trow.clickable { cursor: pointer; border-radius: 6px; }
+.trow.clickable:hover { background: rgba(77, 157, 255, .12); }
+.asker { color: var(--accent); font-weight: 600; margin-right: 4px; }
+.lib-detail {
+  margin: 0 4px 8px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(126, 186, 246, .06); border: 1px solid var(--line-soft);
+  font-size: 11.5px; line-height: 1.7; color: var(--ink-2);
+}
+.lib-detail > div { margin-bottom: 5px; }
+.lib-detail b { display: inline-block; min-width: 52px; color: var(--faint); font-weight: 500; }
+.cite-chip {
+  display: inline-block; margin: 2px 5px 2px 0; padding: 1px 7px;
+  border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-size: 10px;
+}
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--faint); }
+
+.filter-hint {
+  display: flex; align-items: center; gap: 8px; margin: -4px 0 10px;
+  font-size: 11px; color: var(--accent);
+}
+.link-btn { border: 0; background: transparent; color: var(--warning); font-size: 11px; cursor: pointer; padding: 0; }
+.link-btn:hover { text-decoration: underline; }
 </style>

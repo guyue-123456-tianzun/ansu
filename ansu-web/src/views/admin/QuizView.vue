@@ -570,7 +570,7 @@ onMounted(load)
   border-radius: 10px;
   cursor: pointer;
 }
-.paper:hover { background: #f8fafc; }
+.paper:hover { background: rgba(77, 157, 255, .12); }
 .paper:focus-visible,
 .btn:focus-visible,
 .select:focus-visible {
@@ -698,7 +698,7 @@ onMounted(load)
   margin: 6px 0 0;
   padding: 7px 10px;
   border-left: 2px solid var(--accent);
-  background: #f8fafc;
+  background: var(--accent-soft);
   border-radius: 0 6px 6px 0;
   font-size: 10.5px;
   line-height: 1.6;

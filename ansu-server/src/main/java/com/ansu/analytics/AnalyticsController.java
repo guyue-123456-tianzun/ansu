@@ -20,9 +20,11 @@ import com.ansu.common.Result;
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
+    private final QaLibraryService qaLibraryService;
 
-    public AnalyticsController(AnalyticsService analyticsService) {
+    public AnalyticsController(AnalyticsService analyticsService, QaLibraryService qaLibraryService) {
         this.analyticsService = analyticsService;
+        this.qaLibraryService = qaLibraryService;
     }
 
     @GetMapping("/overview")
@@ -32,5 +34,32 @@ public class AnalyticsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要宿管或管理员角色");
         }
         return Result.ok(analyticsService.overview(days));
+    }
+
+    /** 提问总库：所有历史问答，支持关键词/来源筛选与分页。 */
+    @GetMapping("/qa-library")
+    public Result<Map<String, Object>> library(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) String article,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        requireManager(principal);
+        return Result.ok(qaLibraryService.library(keyword, source, article, page, size));
+    }
+
+    /** 高频疑问：最常被引用/追问的规定条款，实时随提问变化。 */
+    @GetMapping("/confusion")
+    public Result<Map<String, Object>> confusion(@RequestParam(defaultValue = "30") int days,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        requireManager(principal);
+        return Result.ok(qaLibraryService.confusion(days));
+    }
+
+    private void requireManager(UserPrincipal principal) {
+        if (principal == null || !List.of("manager", "admin").contains(principal.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要宿管或管理员角色");
+        }
     }
 }

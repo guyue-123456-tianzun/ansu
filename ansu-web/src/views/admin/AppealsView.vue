@@ -557,7 +557,7 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: #fbfdff;
+  background: rgba(255, 255, 255, .06);
 }
 .search svg {
   width: 15px;
@@ -611,7 +611,7 @@ onMounted(load)
   border-radius: 8px;
 }
 .trow:hover {
-  background: #fbfdff;
+  background: rgba(77, 157, 255, .12);
 }
 .trow.active {
   background: var(--accent-soft);
@@ -798,7 +798,7 @@ blockquote {
   margin: 8px 0 0;
   padding: 10px 12px;
   border-left: 2px solid var(--accent);
-  background: #f8fafc;
+  background: var(--accent-soft);
   border-radius: 0 8px 8px 0;
   font-size: 11.5px;
   line-height: 1.7;
@@ -834,7 +834,7 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
 textarea:disabled {
-  background: #f8fafc;
+  background: var(--accent-soft);
   color: var(--muted);
 }
 .hint {

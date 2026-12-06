@@ -401,8 +401,8 @@ onBeforeUnmount(() => chart?.dispose())
   cursor: pointer;
   border-radius: 8px;
 }
-.side-row:hover { background: #f6faff; }
-.side-row.on { background: #eaf3ff; }
+.side-row:hover { background: rgba(77, 157, 255, .12); }
+.side-row.on { background: var(--accent-soft); }
 .side-dot { width: 6px; height: 6px; border-radius: 50%; background: #d97706; flex: none; }
 .side-dot.danger { background: #d9534f; }
 .side-dot.muted { background: #94a3b8; }

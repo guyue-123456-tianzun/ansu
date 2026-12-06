@@ -282,7 +282,7 @@ onMounted(load)
   z-index: 1;
 }
 .trow { border-bottom: 1px solid var(--line-soft); }
-.trow:hover { background: #fbfdff; }
+.trow:hover { background: rgba(77, 157, 255, .12); }
 .right { justify-self: end; text-align: right; }
 .room { font-weight: 600; font-size: 12.5px; }
 .stu { color: var(--ink-2); }

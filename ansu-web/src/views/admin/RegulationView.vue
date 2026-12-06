@@ -442,7 +442,7 @@ onMounted(load)
   border-radius: 10px;
   cursor: pointer;
 }
-.doc:hover { background: #f8fafc; }
+.doc:hover { background: rgba(77, 157, 255, .12); }
 .doc.active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .doc-ic {
   width: 30px;
@@ -518,7 +518,7 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: #fbfdff;
+  background: rgba(255, 255, 255, .06);
 }
 .search svg { width: 15px; height: 15px; color: var(--faint); flex: none; }
 .search input {
@@ -535,7 +535,7 @@ onMounted(load)
   border: 1px solid var(--line-soft);
   border-radius: 10px;
   padding: 9px 11px;
-  background: #fbfdff;
+  background: rgba(255, 255, 255, .06);
 }
 .hit-top { display: flex; align-items: center; gap: 8px; }
 .hit-article {
