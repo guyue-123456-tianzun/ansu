@@ -50,19 +50,31 @@ body.student-theme {
   --line: rgba(120, 160, 205, 0.24);
   --line-soft: rgba(120, 160, 205, 0.14);
   background-color: #0b2545;
+  background-image: none;
+}
+/* 壁纸独立成固定层：始终铺满整个视口，不受 body 高度和滚动影响，
+   页面再长也不会出现图片提前结束、下面接一块纯色的断层。 */
+body.student-theme::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #0b2545;
   background-image:
     linear-gradient(180deg, rgba(6, 20, 38, 0.10), rgba(6, 20, 38, 0.20)),
     url('./assets/student-night-bg.png');
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
-  background-attachment: fixed;
 }
 /* 背景图之外的兜底色：任何视口都不露出浏览器白底 */
 html:has(body.student-theme) {
   background-color: #0b2545;
 }
 body.student-theme #app {
+  position: relative;
+  z-index: 1;
   background: transparent;
 }
 body.student-theme .m-page {
@@ -73,11 +85,14 @@ body.student-theme .m-page .card,
 body.student-theme .m-page .q-card,
 body.student-theme .m-page .result-card,
 body.student-theme .m-page .side-col .mcard {
-  background: rgba(248, 252, 255, 0.72);
-  border-color: rgba(255, 255, 255, 0.58);
-  box-shadow: 0 18px 42px -26px rgba(3, 12, 24, 0.65);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  /* 与首页 hero 大卡片同一套浅蓝高亮渐变，亮度对齐 */
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(111, 208, 255, 0.22) 0%, rgba(111, 208, 255, 0) 55%),
+    linear-gradient(135deg, rgba(250, 253, 255, 0.95) 0%, rgba(234, 244, 255, 0.93) 56%, rgba(223, 238, 255, 0.91) 100%);
+  border-color: rgba(214, 231, 251, 0.9);
+  box-shadow: 0 18px 40px -30px rgba(29, 78, 216, 0.35);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
 }
 body.student-theme .m-page .m-appbar,
 body.student-theme .m-page .ask-bar {
