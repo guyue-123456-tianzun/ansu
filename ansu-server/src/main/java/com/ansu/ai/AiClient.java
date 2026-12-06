@@ -65,6 +65,9 @@ public class AiClient {
                            String model, long latencyMs) {
     }
 
+    public record AiChat(String answer, String model, long latencyMs) {
+    }
+
     public record AiEmbedding(String model, int dim, List<double[]> vectors) {
     }
 
@@ -151,6 +154,46 @@ public class AiClient {
                     data.path("dim").asInt(vectors.get(0).length), vectors));
         } catch (Exception e) {
             log.warn("ansu-ai 向量不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * 通用对话：闲聊和规定库没覆盖的问题走这里，避免“问你好也不回答”。
+     * 侧车不可用时返回 empty，由调用方回退固定话术。
+     */
+    public Optional<AiChat> chat(String question, String role, List<Map<String, String>> history) {
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("question", question);
+            body.put("role", role);
+            body.put("history", history == null ? List.of() : history);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/chat"))
+                    .timeout(Duration.ofMillis(Math.min(quizTimeoutMs, 45000)))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 通用对话失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode root = json.readTree(response.body());
+            String answer = root.path("data").path("answer").asText("");
+            if (answer.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(new AiChat(answer,
+                    root.path("model").asText("glm-4-plus"),
+                    root.path("latency_ms").asLong()));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 通用对话超时");
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 通用对话不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
             return Optional.empty();
         }
     }

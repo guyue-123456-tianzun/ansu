@@ -30,7 +30,7 @@
     <div ref="scrollEl" class="m-scroll">
       <section class="intro">
         <h3>宿舍用电规定问答</h3>
-        <p>只回答规定里写了的；条款里没有的会直接说“没找到依据”，不猜。</p>
+        <p>规定问题会给条款依据；打招呼、闲聊和其他问题也可以直接问。</p>
       </section>
 
       <section v-if="messages.length === 0" class="starters">
@@ -58,13 +58,7 @@
         <template v-for="(msg, idx) in messages" :key="idx">
           <div v-if="msg.role === 'user'" class="bubble user">{{ msg.text }}</div>
           <div v-else class="answer">
-            <div class="a-head">
-              <span class="badge" :class="qaSourceClass(msg.source)">
-                {{ qaSourceText(msg.source) }}
-              </span>
-              <span v-if="msg.latency" class="lat">{{ (msg.latency / 1000).toFixed(1) }}s</span>
-            </div>
-            <p v-if="msg.loading" class="loading">正在查规定…</p>
+            <p v-if="msg.loading && !msg.text" class="loading">正在思考…</p>
             <p v-else class="a-text">{{ msg.text }}</p>
             <div v-if="msg.citations && msg.citations.length" class="cites">
               <div v-for="c in msg.citations" :key="c.chunk_id" class="cite">
@@ -85,7 +79,7 @@
       <div class="ask-box">
         <input
           v-model="draft"
-          placeholder="输入你的问题…"
+          placeholder="输入问题，也可以随便聊聊…"
           maxlength="200"
           :disabled="loading"
           @keyup.enter="ask()"
@@ -94,7 +88,7 @@
           {{ loading ? '…' : '发送' }}
         </button>
       </div>
-      <p class="hint">回答基于规定库检索，具体以原文为准</p>
+      <p class="hint">涉及具体规定时以原文为准</p>
     </footer>
   </div>
 </template>
@@ -103,7 +97,6 @@
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
-import { qaSourceClass, qaSourceText } from '../../utils/labels'
 
 const router = useRouter()
 const draft = ref('')
@@ -124,33 +117,100 @@ async function ask(preset?: string) {
   draft.value = ''
   messages.value.push({ role: 'user', text })
   const answerIndex = messages.value.length
-  messages.value.push({ role: 'assistant', text: '', loading: true, source: 'rag' })
+  messages.value.push({ role: 'assistant', text: '', loading: true })
   loading.value = true
   await scrollToBottom()
 
   try {
-    const res: any = await http.post('/qa', { question: text })
-    const data = res.data
-    messages.value[answerIndex] = {
-      role: 'assistant',
-      text: data.answer,
-      source: data.hit_source,
-      citations: data.citations || [],
-      latency: data.latency_ms,
-      loading: false,
-    }
-  } catch (e: any) {
-    messages.value[answerIndex] = {
-      role: 'assistant',
-      text: e?.response?.data?.message || '问答服务暂时不可用，请稍后再试。',
-      source: 'fallback',
-      citations: [],
-      loading: false,
+    await streamAnswer(text, answerIndex)
+  } catch {
+    // 流式不可用时回退到普通接口，保证仍能回答
+    try {
+      const res: any = await http.post('/qa', { question: text })
+      const data = res.data
+      messages.value[answerIndex] = {
+        role: 'assistant',
+        text: data.answer,
+        citations: data.citations || [],
+        loading: false,
+      }
+    } catch (e: any) {
+      messages.value[answerIndex] = {
+        role: 'assistant',
+        text: e?.response?.data?.message || '问答服务暂时不可用，请稍后再试。',
+        citations: [],
+        loading: false,
+      }
     }
   } finally {
     loading.value = false
     await scrollToBottom()
   }
+}
+
+/** 读取 SSE：meta 带引用，delta 逐段追加正文，done 结束。 */
+async function streamAnswer(question: string, index: number) {
+  const token = localStorage.getItem('ansu_token') || ''
+  const response = await fetch('/api/qa/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ question }),
+  })
+  if (!response.ok || !response.body) {
+    throw new Error(`stream ${response.status}`)
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let text = ''
+  let citations: any[] = []
+  let finished = false
+
+  while (!finished) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+
+    let cut = buffer.indexOf('\n\n')
+    while (cut >= 0) {
+      const block = buffer.slice(0, cut)
+      buffer = buffer.slice(cut + 2)
+      cut = buffer.indexOf('\n\n')
+
+      let event = 'message'
+      const dataLines: string[] = []
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''))
+      }
+      const payload = dataLines.join('\n')
+
+      if (event === 'meta') {
+        try {
+          const meta = JSON.parse(payload)
+          citations = meta.citations || []
+        } catch {
+          citations = []
+        }
+      } else if (event === 'delta') {
+        text += payload
+        messages.value[index] = { role: 'assistant', text, citations, loading: false }
+        await scrollToBottom()
+      } else if (event === 'error') {
+        throw new Error(payload || 'stream error')
+      } else if (event === 'done') {
+        finished = true
+        break
+      }
+    }
+  }
+
+  if (!text.trim()) throw new Error('empty stream')
+  messages.value[index] = { role: 'assistant', text, citations, loading: false }
 }
 
 async function scrollToBottom() {
@@ -260,7 +320,7 @@ async function scrollToBottom() {
 .badge.ok { background: var(--success-soft); color: var(--success); }
 .badge.warn { background: var(--warning-soft); color: var(--warning); }
 .lat { margin-left: auto; font-size: 10px; color: var(--faint); }
-.a-text { margin: 7px 0 0; font-size: 12.5px; line-height: 1.75; color: var(--ink-2); }
+.a-text { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
 .loading { margin: 7px 0 0; font-size: 12px; color: var(--faint); }
 
 .cites { margin-top: 9px; border-top: 1px dashed var(--line-soft); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }

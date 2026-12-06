@@ -62,8 +62,7 @@ public class QaController {
 
                 String answer = String.valueOf(data.get("answer"));
                 for (int i = 0; i < answer.length(); i += 4) {
-                    String chunk = answer.substring(i, Math.min(answer.length(), i + 4))
-                            .replace("\n", " ");
+                    String chunk = answer.substring(i, Math.min(answer.length(), i + 4));
                     emitter.send(SseEmitter.event().name("delta").data(chunk));
                     Thread.sleep(22L);
                 }

@@ -22,6 +22,14 @@ SYSTEM_PROMPT = """你是高校宿舍用电安全规定的问答助手。只能�
 5. 片段不足以回答时，直接说“规定中没有明确说明”，不要猜测、不要补充经验做法。
 6. 数字必须来自片段；不得使用“保证/绝对/一定/必然”。"""
 
+CHAT_PROMPT = """你是「安宿」学生宿舍服务助手，服务对象是高校住宿学生。
+你可以正常打招呼、自我介绍、闲聊，也可以回答宿舍生活、用电安全、报修、信用分等一般性问题。
+规则：
+1. 中文回答，简洁自然，一般不超过 4 句，不要输出 JSON 或 Markdown 代码块。
+2. 涉及具体校规条款、处罚金额、条号时，如果没有拿到条款片段，必须明确说“规定库没有检索到明确条款，建议联系宿管确认”，不要编造条号或数字。
+3. 不要使用“保证/绝对/必然/百分之百”等绝对化表述。
+4. 不知道就直说不知道，不要硬答。"""
+
 FORBIDDEN = re.compile(r"保证|绝对|必然|一定会|百分之百")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 ARTICLE = re.compile(r"第[一二三四五六七八九十百千两0-9]+条")
@@ -40,6 +48,17 @@ class QaRequest(BaseModel):
     role: str = "student"
     snippets: list[Snippet] = Field(default_factory=list)
     allowed_data: dict[str, Any] = Field(default_factory=dict)
+
+
+class ChatTurn(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    question: str
+    role: str = "student"
+    history: list[ChatTurn] = Field(default_factory=list)
 
 
 def strip_fence(raw: str) -> str:
@@ -110,6 +129,45 @@ def extract(raw: str, snippets: list[Snippet]) -> tuple[str, str, list[int]]:
     if hit_source == "none":
         cited = []
     return answer, hit_source, cited
+
+
+@router.post("/chat")
+async def chat(body: ChatRequest,
+               x_internal_token: str | None = Header(default=None, alias="X-Internal-Token")):
+    """通用对话：闲聊和一般性问题直接回答；涉及具体条款时不编造。"""
+    require_internal_token(x_internal_token)
+    if not settings.llm_api_key:
+        raise HTTPException(status_code=503, detail="RAG_LLM_API_KEY 未配置")
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="问题为空")
+
+    messages: list[dict[str, str]] = [{"role": "system", "content": CHAT_PROMPT}]
+    for turn in body.history[-6:]:
+        if turn.role in ("user", "assistant") and turn.content.strip():
+            messages.append({"role": turn.role, "content": turn.content.strip()[:500]})
+    messages.append({"role": "user", "content": question})
+
+    started = time.time()
+    try:
+        raw = await call_llm(messages)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"LLM 返回 {exc.response.status_code}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"LLM 调用失败：{type(exc).__name__}") from exc
+
+    answer = strip_fence(raw).strip()
+    if not answer:
+        raise HTTPException(status_code=502, detail="LLM 返回空回答")
+    return {
+        "code": 0,
+        "data": {"answer": answer[:600]},
+        "gen_by": "llm",
+        "model": settings.llm_model,
+        "latency_ms": int((time.time() - started) * 1000),
+    }
 
 
 @router.post("/qa")
