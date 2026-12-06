@@ -44,7 +44,7 @@ def load_settings() -> Settings:
     return Settings(
         internal_token=os.getenv("INTERNAL_TOKEN", "dev-internal-token"),
         llm_mode=os.getenv("RAG_LLM_MODE", "api"),
-        llm_model=os.getenv("RAG_LLM_MODEL", "glm-4-plus"),
+        llm_model=os.getenv("RAG_LLM_MODEL", "glm-4-flash"),
         llm_base_url=os.getenv("RAG_LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4"),
         llm_api_key=os.getenv("RAG_LLM_API_KEY", ""),
         rag_enabled=os.getenv("RAG_ENABLED", "true").lower() == "true",

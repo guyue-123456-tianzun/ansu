@@ -187,7 +187,7 @@ public class AiClient {
                 return Optional.empty();
             }
             return Optional.of(new AiChat(answer,
-                    root.path("model").asText("glm-4-plus"),
+                    root.path("model").asText("glm-4-flash"),
                     root.path("latency_ms").asLong()));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 通用对话超时");
@@ -223,7 +223,7 @@ public class AiClient {
             data.path("cited_chunk_ids").forEach(node -> cited.add(node.asLong()));
             return Optional.of(new AiAnswer(answer, cited,
                     data.path("hit_source").asText("rag"),
-                    root.path("model").asText("glm-4-plus"),
+                    root.path("model").asText("glm-4-flash"),
                     root.path("latency_ms").asLong()));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 问答超时");
@@ -261,7 +261,7 @@ public class AiClient {
                 return Optional.empty();
             }
             return Optional.of(new AiBriefing(content, guard.toString(),
-                    root.path("model").asText("glm-4-plus"), root.path("latency_ms").asLong()));
+                    root.path("model").asText("glm-4-flash"), root.path("latency_ms").asLong()));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 简报超时");
             return Optional.empty();
@@ -299,7 +299,7 @@ public class AiClient {
                 return Optional.empty();
             }
             return Optional.of(new AiExplain(what, why, action, true,
-                    root.path("model").asText("glm-4-plus"), root.path("latency_ms").asLong()));
+                    root.path("model").asText("glm-4-flash"), root.path("latency_ms").asLong()));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 解释超时");
             return Optional.empty();
@@ -352,7 +352,7 @@ public class AiClient {
                 log.warn("ansu-ai 返回 0 道题：{}", abbreviate(response.body()));
                 return Optional.empty();
             }
-            return Optional.of(new AiResult(data.path("model").asText("glm-4-plus"),
+            return Optional.of(new AiResult(data.path("model").asText("glm-4-flash"),
                     data.path("latency_ms").asLong(), questions));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 出题超时 {}ms", quizTimeoutMs);

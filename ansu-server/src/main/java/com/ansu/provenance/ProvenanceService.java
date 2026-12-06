@@ -24,7 +24,7 @@ public class ProvenanceService {
     private final String rerankModel;
 
     public ProvenanceService(JdbcTemplate jdbc, ThresholdService thresholds,
-                             @Value("${ansu.ai.chat-model:glm-4-plus}") String chatModel,
+                             @Value("${ansu.ai.chat-model:glm-4-flash}") String chatModel,
                              @Value("${ansu.ai.embedding-model:bge-small-zh-v1.5}") String embeddingModel,
                              @Value("${ansu.ai.rerank-model:bge-reranker-v2-m3-int8}") String rerankModel) {
         this.jdbc = jdbc;

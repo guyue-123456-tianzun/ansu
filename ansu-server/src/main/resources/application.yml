@@ -51,7 +51,7 @@ ansu:
     # LLM 出题较慢，单独给 60s
     quiz-timeout-ms: ${AI_QUIZ_TIMEOUT_MS:60000}
     # 仅用于数据凭证面板展示；实际模型由 ansu-ai 的 .env 决定
-    chat-model: ${AI_CHAT_MODEL:glm-4-plus}
+    chat-model: ${AI_CHAT_MODEL:glm-4-flash}
     embedding-model: bge-small-zh-v1.5
     rerank-model: bge-reranker-v2-m3-int8
   telemetry:
@@ -60,7 +60,7 @@ ansu:
   rag:
     enabled: ${RAG_ENABLED:true}
     llm-mode: ${RAG_LLM_MODE:api}
-    llm-model: ${RAG_LLM_MODEL:glm-4-plus}
+    llm-model: ${RAG_LLM_MODEL:glm-4-flash}
     max-snippets: ${RAG_LLM_MAX_SNIPPETS:6}
     # 本地 cross-encoder 精排；不可用时自动跳过
     rerank-enabled: ${RAG_RERANK_ENABLED:false}

@@ -29,4 +29,4 @@ curl http://127.0.0.1:8000/ai/rag/health \
 pip install -r requirements-rag.txt
 ```
 
-默认生成 LLM 为 GLM-4-Plus（`RAG_LLM_MODE=api`），只发送 top-k 片段；若切本地 Qwen，改 `RAG_LLM_MODE=local` 并启动 vLLM。
+默认生成 LLM 为免费的 GLM-4-Flash（`RAG_LLM_MODE=api`），只发送 top-k 片段；想换更强的 `glm-4-plus` 改 `RAG_LLM_MODEL` 即可（按量计费）；若切本地 Qwen，改 `RAG_LLM_MODE=local` 并启动 vLLM。
