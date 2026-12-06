@@ -256,13 +256,23 @@ try {
             if (-not $npm) { throw "npm not found in PATH. Install Node.js 18+." }
             Write-Host ""
             Write-Host "      installing frontend dependencies (first run) ..." -ForegroundColor DarkGray
-            Push-Location $webDir
-            try {
-                & $npm.Source install 2>&1 |
-                    Tee-Object -FilePath (Join-Path $logs "npm-install.log") | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "npm install failed. See logs\npm-install.log" }
-            } finally {
-                Pop-Location
+            # 不要用 `& npm install 2>&1 | Tee-Object`：
+            # 脚本头部是 $ErrorActionPreference = "Stop"，原生命令 stderr 经 2>&1 会变成
+            # ErrorRecord，任何一条 npm warn（例如 install-scripts allowScripts 提示）
+            # 都会被当成终止性错误，安装明明成功、脚本却直接中断。
+            # 改为独立进程 + 文件重定向，只按退出码判定成败。
+            $npmOut = Join-Path $logs "npm-install.out.log"
+            $npmErr = Join-Path $logs "npm-install.err.log"
+            $install = Start-Process -FilePath $npm.Source `
+                -ArgumentList @("install", "--no-audit", "--no-fund") `
+                -WorkingDirectory $webDir `
+                -RedirectStandardOutput $npmOut -RedirectStandardError $npmErr `
+                -WindowStyle Hidden -Wait -PassThru
+            if ($install.ExitCode -ne 0) {
+                Write-Host "FAILED" -ForegroundColor Red
+                Get-Content $npmErr -Tail 20 -ErrorAction SilentlyContinue |
+                    ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                throw "npm install failed (exit $($install.ExitCode)). See logs\npm-install.err.log"
             }
             Write-Host "      dependencies ready" -ForegroundColor Green
         }
