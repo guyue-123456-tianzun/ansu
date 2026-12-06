@@ -11,12 +11,19 @@ $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $scriptDir
 
-function Say([string]$text, [string]$color = "Gray", [switch]$NoNewline) {
+$script:DefaultColor = "Gray"
+
+function Say {
+    param(
+        [Parameter(Position = 0)][AllowEmptyString()][string]$Text = "",
+        [Parameter(Position = 1)][System.ConsoleColor]$Color = $script:DefaultColor,
+        [switch]$NoNewline
+    )
     if ($Quiet) { return }
     if ($NoNewline) {
-        Write-Host $text -ForegroundColor $color -NoNewline
+        Write-Host $Text -ForegroundColor $Color -NoNewline
     } else {
-        Write-Host $text -ForegroundColor $color
+        Write-Host $Text -ForegroundColor $Color
     }
 }
 
@@ -62,8 +69,14 @@ if ($cfg["DB_URL"] -match "://[^/]+/([^?]+)") { $dbName = $Matches[1] }
 
 if ($dbName -notmatch '^[A-Za-z0-9_]+$') { Fail "数据库名只能包含字母、数字、下划线：$dbName" }
 if ($dbUser -notmatch '^[A-Za-z0-9_]+$') { Fail "数据库用户只能包含字母、数字、下划线：$dbUser" }
-if (-not $rootPwd -or $rootPwd -eq "CHANGE_ME") {
-    Fail "请先在 .env 里填写 MYSQL_ROOT_PASSWORD（当前为空或仍是 CHANGE_ME）。"
+# 空密码是合法情况：全新安装的 MySQL / 新建的空实例常常没有 root 密码。
+# 只有仍停留在模板占位符时才需要用户确认。
+if ($rootPwd -eq "CHANGE_ME") {
+    Fail "请先在 .env 里填写 MYSQL_ROOT_PASSWORD。若你的 MySQL root 没有密码，请把该行改成 MYSQL_ROOT_PASSWORD=（留空）。"
+}
+$rootPwdIsEmpty = [string]::IsNullOrEmpty($rootPwd)
+if ($rootPwdIsEmpty) {
+    Say "[i] MYSQL_ROOT_PASSWORD 为空，将按“root 无密码”连接 MySQL" Yellow
 }
 
 # 找 mysql.exe：优先 PATH，其次常见安装目录。
@@ -102,13 +115,26 @@ function Invoke-Sql([string]$user, [string]$pwd, [string]$sql) {
 }
 
 Say "[1/3] 读取 .env ... ok" Green
-Say "      MySQL ${dbHost}:$port  root=$rootUser  应用账号=$dbUser  数据库=$dbName"
+Say "      MySQL ${dbHost}:${port}  用户=$rootUser  应用账号=$dbUser  数据库=$dbName"
 
 Say "[2/3] 检查数据库 ... " -NoNewline
 try {
     $existing = Invoke-Sql $rootUser $rootPwd "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='$dbName';"
 } catch {
-    Fail "连接 MySQL 失败，请检查 MYSQL_ROOT_USER / MYSQL_ROOT_PASSWORD。原始错误：$($_.Exception.Message)"
+    $err = "$($_.Exception.Message)"
+    $hint = ""
+    if ($err -match "Access denied") {
+        if ($rootPwdIsEmpty) {
+            $hint = "当前 .env 里 MYSQL_ROOT_PASSWORD 为空，但这台 MySQL 的 root 是有密码的。请把密码填进 .env 的 MYSQL_ROOT_PASSWORD。"
+        } else {
+            $hint = "root 密码不对。请确认 .env 的 MYSQL_ROOT_PASSWORD 与本机 MySQL 一致。"
+        }
+    } elseif ($err -match "Can't connect|Unknown MySQL server host|10061") {
+        $hint = "连不上 ${dbHost}:${port}，请确认 MySQL 服务已启动、端口正确。"
+    } else {
+        $hint = "请检查 MYSQL_ROOT_USER / MYSQL_ROOT_PASSWORD 与 MySQL 服务状态。"
+    }
+    Fail "$hint`n原始错误：$err"
 }
 if ($existing) {
     Say "已存在" Green

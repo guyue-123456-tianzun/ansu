@@ -186,11 +186,27 @@ try {
 
     # 1.5) 数据库初始化（幂等）
     Write-Host "[+]   DB init ... " -NoNewline
+    $dbReady = $true
+    $dbError = ""
     try {
         & (Join-Path $scriptDir "init-db.ps1") -Quiet
         Write-Host "OK" -ForegroundColor Green
     } catch {
-        Write-Host "skipped ($($_.Exception.Message))" -ForegroundColor Yellow
+        $dbReady = $false
+        $dbError = "$($_.Exception.Message)"
+        Write-Host "FAILED" -ForegroundColor Red
+        Write-Host ""
+        Write-Host "  数据库未就绪，后端即使启动也无法读数据。" -ForegroundColor Yellow
+        Write-Host "  原因：$dbError" -ForegroundColor Yellow
+        Write-Host "  处理：" -ForegroundColor Yellow
+        Write-Host "    1. 打开 01-源代码\.env，填写本机 MySQL 的 root 密码到 MYSQL_ROOT_PASSWORD；" -ForegroundColor Yellow
+        Write-Host "       若 root 没有密码，就把它留空（MYSQL_ROOT_PASSWORD=）。" -ForegroundColor Yellow
+        Write-Host "    2. 确认 MySQL 服务已启动、端口为 3306。" -ForegroundColor Yellow
+        Write-Host "    3. 保存后重新双击 启动安宿.bat。" -ForegroundColor Yellow
+        Write-Host ""
+        if (-not $NoPause) {
+            Read-Host "按回车继续启动（页面可能没有数据），或按 Ctrl+C 退出" | Out-Null
+        }
     }
 
     # 2) Backend：优先 java -jar，源码或 pom 更新时自动重打包
