@@ -16,7 +16,7 @@
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'alerts' }" to="/admin/alerts">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          实时告警<span v-if="badgeStore.badges.alerts" class="nav-badge">{{ badgeStore.badges.alerts }}</span>
+          实时告警<span class="nav-badge" :class="{ zero: !badgeStore.badges.alerts }">{{ badgeStore.badges.alerts }}</span>
         </RouterLink>
       </div>
 
@@ -24,15 +24,15 @@
         <div class="nav-label">处置中心</div>
         <RouterLink class="nav-item" :class="{ on: active === 'appeals' }" to="/admin/appeals">
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          申诉工作台<span v-if="badgeStore.badges.appeals" class="nav-badge">{{ badgeStore.badges.appeals }}</span>
+          申诉工作台<span class="nav-badge" :class="{ zero: !badgeStore.badges.appeals }">{{ badgeStore.badges.appeals }}</span>
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'repairs' }" to="/admin/repairs">
           <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-1.8-1.8a3.5 3.5 0 0 0-4.7-4.7L4.7 12.7 3 11l8-8 1.8 1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="m6 18 2.5-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          报修工单<span v-if="badgeStore.badges.repairs" class="nav-badge">{{ badgeStore.badges.repairs }}</span>
+          报修工单<span class="nav-badge" :class="{ zero: !badgeStore.badges.repairs }">{{ badgeStore.badges.repairs }}</span>
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'notifications' }" to="/admin/notifications">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          通知中心<span v-if="badgeStore.badges.notifications" class="nav-badge info">{{ badgeStore.badges.notifications }}</span>
+          通知中心<span class="nav-badge info" :class="{ zero: !badgeStore.badges.notifications }">{{ badgeStore.badges.notifications }}</span>
         </RouterLink>
       </div>
 
@@ -237,6 +237,7 @@ onUnmounted(() => {
 .nav-item.on { background: linear-gradient(90deg, rgba(77, 157, 255, .24), rgba(77, 157, 255, .07)); color: #8cc4ff; font-weight: 600; box-shadow: inset 3px 0 0 #4d9dff; }
 .nav-item.on svg { opacity: 1; }
 .nav-item:focus-visible { outline: 2px solid #4d9dff; outline-offset: -2px; }
+.nav-badge.zero { background: rgba(255,255,255,.06); color: #7f9bb8; }
 .nav-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 9px; background: rgba(245, 158, 11, .18); color: #fbbf24; }
 .nav-badge.info { background: rgba(77, 157, 255, .2); color: #8cc4ff; }
 .side-foot {
