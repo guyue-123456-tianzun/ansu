@@ -1,11 +1,30 @@
 <template>
   <div class="m-page">
     <header class="m-appbar">
-      <button class="icon" aria-label="返回" @click="router.back()">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <div class="m-title">报修</div>
-      <span class="icon ghost" />
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3.5 10.6 12 3.8l8.5 6.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M5.4 9.4V20h13.2V9.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13.2 11 9.9 15h2.4l-.6 3.6 3.4-4.2h-2.4l.5-3.4Z" fill="#7cc9f2" />
+          </svg>
+        </div>
+        <div>
+          <div class="t">安宿</div>
+          <div class="s">学生端</div>
+        </div>
+      </div>
+      <nav class="desk-nav" aria-label="学生端导航">
+        <button @click="router.push('/m/home')">首页</button>
+        <button @click="router.push('/m/notifications')">通知</button>
+        <button class="on" @click="router.push('/m/repairs')">报修</button>
+        <button @click="router.push('/m/qa')">问规定</button>
+      </nav>
+      <div class="right">
+        <button class="icon" aria-label="返回" @click="router.back()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
     </header>
 
     <div class="m-scroll">
@@ -57,7 +76,6 @@
           <div class="t-foot">
             <span>{{ t.assignee ? `处理人：${t.assignee}` : '等待接单' }}</span>
             <button v-if="canAttach(t)" class="photo-add" @click="pickPhoto(t.id)">{{ t.photo_url ? '更换照片' : '补充照片' }}</button>
-            <button v-if="canAttach(t)" class="photo-add" @click="pickPhoto(t.id)">{{ t.photo_url ? '更换照片' : '补充照片' }}</button>
             <span v-if="t.status === 'done'" class="rate-hint">维修已完成，请评价</span>
             <span v-else-if="t.status === 'closed' && t.rating" class="stars">{{ '★'.repeat(t.rating) }}</span>
           </div>
@@ -79,6 +97,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { ElMessage } from '../../utils/feedback'
+import { repairCategoryText, repairStatusText } from '../../utils/labels'
 
 const router = useRouter()
 const categories = [
@@ -100,13 +119,10 @@ const ratingDraft = reactive<Record<number, number>>({})
 const ratingComment = reactive<Record<number, string>>({})
 
 function categoryText(c: string) {
-  return categories.find((x) => x.value === c)?.label || '其他'
+  return repairCategoryText(c)
 }
 function statusText(s: string) {
-  const map: Record<string, string> = {
-    open: '待接单', accepted: '已接单', processing: '处理中', done: '待评价', closed: '已完成',
-  }
-  return map[s] || s
+  return repairStatusText(s)
 }
 function formatTime(value?: string) {
   if (!value) return ''
@@ -249,32 +265,34 @@ onMounted(load)
   background: var(--bg);
 }
 .m-appbar {
-  height: 50px;
+  height: 52px;
   flex: none;
-  padding: 0 12px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid var(--line-soft);
+  background: rgba(242, 245, 249, 0.92);
   position: sticky;
   top: 0;
   z-index: 5;
+  backdrop-filter: blur(8px);
 }
+.brand { display: flex; align-items: center; gap: 9px; }
+.logo {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--navy-3), var(--navy));
+  box-shadow: 0 6px 16px rgba(11, 37, 69, .28); flex: none;
+}
+.logo svg { width: 17px; height: 17px; }
+.brand .t { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+.brand .s { font-size: 9.5px; color: var(--faint); letter-spacing: .5px; margin-top: -2px; }
+.desk-nav { display: none; }
+.right { display: flex; align-items: center; gap: 8px; }
 .m-appbar .icon {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: var(--ink-2);
-  cursor: pointer;
+  width: 32px; height: 32px; border: 1px solid var(--line); background: #fff;
+  border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer;
 }
-.m-appbar .icon svg { width: 19px; height: 19px; }
-.m-appbar .icon.ghost { pointer-events: none; }
-.m-title { font-size: 15px; font-weight: 600; }
+.m-appbar .icon svg { width: 17px; height: 17px; }
 .m-scroll { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 .card {
   background: #fff;
@@ -477,11 +495,20 @@ textarea:focus {
 
 @media (min-width: 900px) {
   .m-page { height: auto; min-height: 100dvh; overflow: visible; }
-  .m-appbar, .m-scroll {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
+  .m-appbar { padding: 0 32px; }
+  .desk-nav {
+    display: flex; align-items: center; gap: 4px; margin-left: 30px; margin-right: auto;
   }
-  .m-scroll { overflow: visible; padding: 24px 20px 40px; }
+  .desk-nav button {
+    height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .desk-nav button:hover { color: var(--ink); background: var(--accent-soft); }
+  .desk-nav button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .m-appbar, .m-scroll { width: 100%; max-width: 1180px; margin: 0 auto; }
+  .m-scroll { overflow: visible; padding: 24px 32px 40px; }
+}
+@media (max-width: 899px) {
+  .desk-nav { display: none; }
 }
 </style>

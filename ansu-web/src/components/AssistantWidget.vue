@@ -71,7 +71,7 @@
                 <i /><i /><i />
               </div>
               <template v-else>
-                <span v-if="msg.source" class="aw-source" :class="msg.source">{{ sourceText(msg.source) }}</span>
+                <span v-if="msg.source" class="aw-source" :class="qaSourceClass(msg.source)">{{ sourceText(msg.source) }}</span>
                 <p class="aw-text">{{ msg.text }}<span v-if="msg.loading" class="aw-cursor" aria-hidden="true" /></p>
                 <button
                   v-if="msg.citations && msg.citations.length"
@@ -135,6 +135,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import http from '../api/http'
+import { qaSourceClass, qaSourceText } from '../utils/labels'
 import Mascot from './Mascot.vue'
 
 type Citation = { article_no?: string; document_title?: string; snippet?: string; chunk_id?: string }
@@ -176,9 +177,7 @@ const panelEl = ref<HTMLElement | null>(null)
 
 
 function sourceText(source?: string) {
-  if (source === 'rag') return '依据条款'
-  if (source === 'fallback') return '兜底回答'
-  return '未找到依据'
+  return qaSourceText(source)
 }
 
 function truncate(value?: string) {
@@ -378,11 +377,11 @@ async function scrollToBottom() {
   border-radius: 16px;
   padding: 10px 10px 8px;
   background: rgba(248, 252, 255, 0.94);
-  border: 1px solid rgba(29, 78, 216, 0.16);
+  border: 1px solid var(--line-strong);
   box-shadow: 0 24px 60px rgba(3, 12, 24, 0.38);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  color: var(--ink, #142033);
+  color: var(--ink);
   font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
 }
 .aw-head {
@@ -407,14 +406,14 @@ async function scrollToBottom() {
 .aw-id b {
   font-size: 13px;
   letter-spacing: 0.3px;
-  color: var(--ink, #142033);
+  color: var(--ink);
 }
 .aw-ai {
   height: 15px;
   padding: 0 4px;
   border-radius: 3px;
-  background: var(--accent, #1d4ed8);
-  color: #fff;
+  background: var(--accent);
+  color: var(--surface);
   font-size: 7.5px;
   font-weight: 700;
   letter-spacing: 0.6px;
@@ -426,13 +425,13 @@ async function scrollToBottom() {
   align-items: center;
   gap: 3px;
   font-size: 8.5px;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
 .aw-status i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #22c55e;
+  background: var(--success);
 }
 .aw-actions {
   margin-left: auto;
@@ -446,7 +445,7 @@ async function scrollToBottom() {
   border: 1px solid rgba(29, 78, 216, 0.14);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.55);
-  color: var(--muted, #55657a);
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -463,8 +462,8 @@ async function scrollToBottom() {
 }
 .aw-textbtn:hover,
 .aw-iconbtn:hover {
-  color: var(--accent, #1d4ed8);
-  border-color: var(--accent, #1d4ed8);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .aw-actions svg {
   width: 12px;
@@ -495,7 +494,7 @@ async function scrollToBottom() {
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
 .aw-caps {
   display: flex;
@@ -507,7 +506,7 @@ async function scrollToBottom() {
   padding: 3px 7px;
   border-radius: 5px;
   background: rgba(29, 78, 216, 0.06);
-  color: var(--accent, #1d4ed8);
+  color: var(--accent);
   font-size: 9px;
 }
 .aw-starters {
@@ -526,24 +525,24 @@ async function scrollToBottom() {
   border: 1px solid rgba(29, 78, 216, 0.12);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.55);
-  color: var(--ink, #142033);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
 .aw-starters button:hover {
-  border-color: var(--accent, #1d4ed8);
+  border-color: var(--accent);
   background: rgba(255, 255, 255, 0.85);
 }
 .aw-starter-title {
   flex: none;
   font-size: 9px;
   font-weight: 600;
-  color: var(--accent, #1d4ed8);
+  color: var(--accent);
 }
 .aw-starter-q {
   flex: 1;
   font-size: 10px;
-  color: var(--muted, #55657a);
+  color: var(--muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -552,7 +551,7 @@ async function scrollToBottom() {
   width: 11px;
   height: 11px;
   flex: none;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
 .aw-msg {
   max-width: 92%;
@@ -566,24 +565,27 @@ async function scrollToBottom() {
   background: rgba(29, 78, 216, 0.12);
   border: 1px solid rgba(29, 78, 216, 0.18);
   border-bottom-right-radius: 4px;
-  color: var(--ink, #142033);
+  color: var(--ink);
 }
 .aw-msg.bot {
   align-self: flex-start;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(29, 78, 216, 0.12);
   border-bottom-left-radius: 4px;
-  color: var(--ink, #142033);
+  color: var(--ink);
 }
 .aw-source {
   display: inline-block;
   margin-bottom: 4px;
   font-size: 8px;
-  color: var(--accent, #1d4ed8);
+  color: var(--accent);
   letter-spacing: 0.3px;
 }
-.aw-source.fallback {
-  color: var(--warning, #b45309);
+.aw-source.warn {
+  color: var(--warning);
+}
+.aw-source.info {
+  color: var(--info);
 }
 .aw-text {
   margin: 0;
@@ -599,7 +601,7 @@ async function scrollToBottom() {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent, #1d4ed8);
+  background: var(--accent);
   animation: aw-dot 1s infinite ease-in-out;
 }
 .aw-cursor {
@@ -608,7 +610,7 @@ async function scrollToBottom() {
   height: 1em;
   margin-left: 2px;
   vertical-align: -2px;
-  background: var(--accent, #1d4ed8);
+  background: var(--accent);
   animation: aw-blink 0.9s steps(2, start) infinite;
 }
 @keyframes aw-blink {
@@ -629,10 +631,10 @@ async function scrollToBottom() {
   align-items: center;
   gap: 4px;
   border: 0;
-  border-left: 2px solid var(--accent, #1d4ed8);
+  border-left: 2px solid var(--accent);
   border-radius: 0 6px 6px 0;
   background: rgba(29, 78, 216, 0.06);
-  color: var(--muted, #55657a);
+  color: var(--muted);
   font-size: 8.5px;
   text-align: left;
   cursor: pointer;
@@ -656,16 +658,16 @@ async function scrollToBottom() {
   background: rgba(29, 78, 216, 0.05);
   font-size: 9.5px;
   line-height: 1.5;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
-.aw-cite-body b { display: block; margin-bottom: 2px; color: var(--ink, #142033); }
+.aw-cite-body b { display: block; margin-bottom: 2px; color: var(--ink); }
 .aw-cite-body p { margin: 0; }
 .aw-cite-preview {
   margin: 4px 0 0;
   padding: 0 2px;
   font-size: 9.5px;
   line-height: 1.5;
-  color: var(--muted, #55657a);
+  color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -680,7 +682,7 @@ async function scrollToBottom() {
 }
 .aw-quick-label {
   font-size: 8.5px;
-  color: var(--muted, #55657a);
+  color: var(--muted);
   margin-right: 1px;
 }
 .aw-quick button {
@@ -689,13 +691,13 @@ async function scrollToBottom() {
   border: 1px solid rgba(29, 78, 216, 0.16);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.55);
-  color: var(--muted, #55657a);
+  color: var(--muted);
   font-size: 9px;
   cursor: pointer;
 }
 .aw-quick button:hover {
-  border-color: var(--accent, #1d4ed8);
-  color: var(--accent, #1d4ed8);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .aw-form {
   display: flex;
@@ -715,16 +717,16 @@ async function scrollToBottom() {
   outline: 0;
   background: transparent;
   font-size: 10.5px;
-  color: var(--ink, #142033);
+  color: var(--ink);
 }
-.aw-form input::placeholder { color: var(--muted, #55657a); }
+.aw-form input::placeholder { color: var(--muted); }
 .aw-send {
   width: 30px;
   height: 30px;
   border: 0;
   border-radius: 8px;
-  background: var(--accent, #1d4ed8);
-  color: #fff;
+  background: var(--accent);
+  color: var(--surface);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -736,7 +738,7 @@ async function scrollToBottom() {
   height: 12px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border-top-color: var(--surface);
   animation: aw-spin 0.8s linear infinite;
 }
 @keyframes aw-spin { to { transform: rotate(360deg); } }
@@ -744,7 +746,7 @@ async function scrollToBottom() {
   margin: 5px 0 0;
   text-align: center;
   font-size: 8px;
-  color: var(--muted, #55657a);
+  color: var(--muted);
   opacity: 0.85;
 }
 .aw-launcher {
@@ -775,7 +777,7 @@ async function scrollToBottom() {
 .aw-launcher:hover { transform: translateY(-1px) scale(1.02); }
 .aw-launcher:hover::before,
 .aw-launcher:focus-visible::before { opacity: 1; }
-.aw-launcher:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }
+.aw-launcher:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .aw-launcher-avatar {
   width: 62px;
   height: 62px;
@@ -791,9 +793,9 @@ async function scrollToBottom() {
   white-space: nowrap;
   padding: 6px 9px;
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid rgba(29, 78, 216, 0.14);
-  color: var(--ink, #142033);
+  color: var(--ink);
   font-size: 10px;
   box-shadow: 0 10px 24px rgba(11, 37, 69, 0.12);
   opacity: 0;
@@ -832,13 +834,13 @@ async function scrollToBottom() {
   display: block;
   margin-bottom: 3px;
   font-size: 10.5px;
-  color: var(--accent, #1d4ed8);
+  color: var(--accent);
 }
 .aw-feature-list span {
   display: block;
   font-size: 9.5px;
   line-height: 1.5;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
 .aw-tipbox {
   margin: 12px 0 0;
@@ -848,11 +850,11 @@ async function scrollToBottom() {
   border-radius: 0 7px 7px 0;
   font-size: 9.5px;
   line-height: 1.55;
-  color: var(--muted, #55657a);
+  color: var(--muted);
 }
 .aw-panel :deep(button:focus-visible),
 .aw-panel :deep(input:focus-visible) {
-  outline: 2px solid var(--accent, #1d4ed8);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (max-width: 720px) {
@@ -882,17 +884,17 @@ async function scrollToBottom() {
     radial-gradient(520px 260px at 88% -10%, rgba(77, 157, 255, .18), transparent 66%),
     linear-gradient(160deg, rgba(16, 42, 71, .96), rgba(8, 24, 42, .97));
   border-color: rgba(126, 190, 240, .24);
-  color: #eaf4ff;
+  color: var(--on-dark);
   box-shadow: 0 28px 70px -22px rgba(0, 0, 0, .78), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
-.aw-id b { color: #f2f8ff; }
-.aw-status { color: #9fbcd9; }
+.aw-id b { color: var(--on-dark); }
+.aw-status { color: var(--on-dark-muted); }
 .aw-textbtn {
   background: rgba(255, 255, 255, .06);
   border-color: rgba(126, 190, 240, .20);
-  color: #c3d6ea;
+  color: var(--on-dark-muted);
 }
-.aw-textbtn:hover { color: #8cc4ff; border-color: rgba(140, 200, 255, .45); }
+.aw-textbtn:hover { color: var(--accent-on-dark); border-color: rgba(140, 200, 255, .45); }
 .aw-lead,
 .aw-note,
 .aw-quick-label,
@@ -901,36 +903,36 @@ async function scrollToBottom() {
 .aw-cite-preview,
 .aw-cite-body,
 .aw-feature-list span,
-.aw-starter-q { color: #a3bdd8; }
-.aw-caps span { background: rgba(77, 157, 255, .14); color: #8cc4ff; }
+.aw-starter-q { color: var(--on-dark-muted); }
+.aw-caps span { background: rgba(77, 157, 255, .14); color: var(--accent-on-dark); }
 .aw-feature-list div { background: rgba(77, 157, 255, .08); border-color: rgba(126, 190, 240, .16); }
-.aw-feature-list b { color: #8cc4ff; }
+.aw-feature-list b { color: var(--accent-on-dark); }
 .aw-starters button {
   background: rgba(255, 255, 255, .05);
   border-color: rgba(126, 190, 240, .16);
-  color: #eaf4ff;
+  color: var(--on-dark);
 }
 .aw-starters button:hover { background: rgba(255, 255, 255, .10); border-color: rgba(140, 200, 255, .45); }
 .aw-msg.user {
   background: rgba(77, 157, 255, .20);
   border-color: rgba(111, 180, 255, .32);
-  color: #eaf4ff;
+  color: var(--on-dark);
 }
 .aw-msg.bot {
   background: rgba(255, 255, 255, .06);
   border-color: rgba(126, 190, 240, .16);
-  color: #eaf4ff;
+  color: var(--on-dark);
 }
 .aw-cite { background: rgba(77, 157, 255, .10); }
 .aw-cite-body { background: rgba(255, 255, 255, .05); }
-.aw-cite-body b { color: #eaf4ff; }
+.aw-cite-body b { color: var(--on-dark); }
 .aw-quick button {
   background: rgba(255, 255, 255, .05);
   border-color: rgba(126, 190, 240, .18);
-  color: #b6cbe1;
+  color: var(--on-dark-muted);
 }
 .aw-form { background: rgba(255, 255, 255, .06); border-color: rgba(126, 190, 240, .20); }
-.aw-form input { color: #eaf4ff; }
-.aw-form input::placeholder { color: #8fabca; }
-.aw-tip { background: #0d2745; border-color: rgba(126, 190, 240, .24); color: #eaf4ff; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7); }
+.aw-form input { color: var(--on-dark); }
+.aw-form input::placeholder { color: var(--on-dark-muted); }
+.aw-tip { background: var(--navy); border-color: rgba(126, 190, 240, .24); color: var(--on-dark); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7); }
 </style>

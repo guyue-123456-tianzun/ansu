@@ -1,11 +1,30 @@
 <template>
   <div class="m-page">
     <header class="m-appbar">
-      <button class="icon" aria-label="返回" @click="router.back()">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <div class="m-title">问规定</div>
-      <span class="icon ghost" />
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3.5 10.6 12 3.8l8.5 6.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M5.4 9.4V20h13.2V9.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13.2 11 9.9 15h2.4l-.6 3.6 3.4-4.2h-2.4l.5-3.4Z" fill="#7cc9f2" />
+          </svg>
+        </div>
+        <div>
+          <div class="t">安宿</div>
+          <div class="s">学生端</div>
+        </div>
+      </div>
+      <nav class="desk-nav" aria-label="学生端导航">
+        <button @click="router.push('/m/home')">首页</button>
+        <button @click="router.push('/m/notifications')">通知</button>
+        <button @click="router.push('/m/repairs')">报修</button>
+        <button class="on" @click="router.push('/m/qa')">问规定</button>
+      </nav>
+      <div class="right">
+        <button class="icon" aria-label="返回" @click="router.back()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
     </header>
 
     <div ref="scrollEl" class="m-scroll">
@@ -40,8 +59,8 @@
           <div v-if="msg.role === 'user'" class="bubble user">{{ msg.text }}</div>
           <div v-else class="answer">
             <div class="a-head">
-              <span class="badge" :class="msg.source === 'rag' ? 'ok' : msg.source === 'fallback' ? 'warn' : 'info'">
-                {{ msg.source === 'rag' ? '依据条款' : msg.source === 'fallback' ? '兜底回答' : '未找到依据' }}
+              <span class="badge" :class="qaSourceClass(msg.source)">
+                {{ qaSourceText(msg.source) }}
               </span>
               <span v-if="msg.latency" class="lat">{{ (msg.latency / 1000).toFixed(1) }}s</span>
             </div>
@@ -84,6 +103,7 @@
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
+import { qaSourceClass, qaSourceText } from '../../utils/labels'
 
 const router = useRouter()
 const draft = ref('')
@@ -150,29 +170,34 @@ async function scrollToBottom() {
   background: var(--bg);
 }
 .m-appbar {
-  height: 50px;
+  height: 52px;
   flex: none;
-  padding: 0 12px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid var(--line-soft);
+  background: rgba(242, 245, 249, 0.92);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: blur(8px);
 }
+.brand { display: flex; align-items: center; gap: 9px; }
+.logo {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--navy-3), var(--navy));
+  box-shadow: 0 6px 16px rgba(11, 37, 69, .28); flex: none;
+}
+.logo svg { width: 17px; height: 17px; }
+.brand .t { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+.brand .s { font-size: 9.5px; color: var(--faint); letter-spacing: .5px; margin-top: -2px; }
+.desk-nav { display: none; }
+.right { display: flex; align-items: center; gap: 8px; }
 .m-appbar .icon {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: var(--ink-2);
-  cursor: pointer;
+  width: 32px; height: 32px; border: 1px solid var(--line); background: #fff;
+  border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer;
 }
-.m-appbar .icon svg { width: 19px; height: 19px; }
-.m-appbar .icon.ghost { pointer-events: none; }
-.m-title { font-size: 15px; font-weight: 600; }
+.m-appbar .icon svg { width: 17px; height: 17px; }
 .m-scroll { flex: 1; overflow-y: auto; padding: 12px 16px 8px; }
 
 .intro h3 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -283,36 +308,37 @@ async function scrollToBottom() {
 .hint { margin: 6px 0 0; text-align: center; font-size: 10px; color: var(--faint); }
 .tail { height: 8px; }
 
+.tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }
+.tips b { font-size: 11.5px; color: var(--ink-2); }
+.tips ul { margin: 6px 0 0; padding-left: 16px; }
+.tips li { font-size: 11px; line-height: 1.8; color: var(--muted); }
+.starters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.starters-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11.5px; color: var(--faint); }
+.starter {
+  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft);
+  background: #fff; cursor: pointer; box-shadow: var(--shadow-1);
+}
+.starter:active { background: var(--accent-soft); }
+.starter b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
+.starter span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+
 @media (min-width: 900px) {
   .m-page { height: auto; min-height: 100dvh; overflow: visible; }
-  .m-appbar, .m-scroll, .ask-bar { width: 100%; max-width: 760px; margin: 0 auto; }
-  .m-scroll { overflow: visible; padding: 24px 20px 12px; }
+  .m-appbar { padding: 0 32px; }
+  .desk-nav {
+    display: flex; align-items: center; gap: 4px; margin-left: 30px; margin-right: auto;
+  }
+  .desk-nav button {
+    height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .desk-nav button:hover { color: var(--ink); background: var(--accent-soft); }
+  .desk-nav button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .m-appbar, .m-scroll, .ask-bar { width: 100%; max-width: 1180px; margin: 0 auto; }
+  .m-scroll { overflow: visible; padding: 24px 32px 12px; }
   .ask-bar { position: sticky; bottom: 0; border-radius: 16px 16px 0 0; }
 }
-.tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }
-.tips b { font-size: 11.5px; color: var(--ink-2); }
-.tips ul { margin: 6px 0 0; padding-left: 16px; }
-.tips li { font-size: 11px; line-height: 1.8; color: var(--muted); }
-.starters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
-.starters-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11.5px; color: var(--faint); }
-.starter {
-  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft);
-  background: #fff; cursor: pointer; box-shadow: var(--shadow-1);
+@media (max-width: 899px) {
+  .desk-nav { display: none; }
 }
-.starter:active { background: var(--accent-soft); }
-.starter b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
-.starter span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--muted); }
-.tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }
-.tips b { font-size: 11.5px; color: var(--ink-2); }
-.tips ul { margin: 6px 0 0; padding-left: 16px; }
-.tips li { font-size: 11px; line-height: 1.8; color: var(--muted); }
-.starters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
-.starters-hint { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11.5px; color: var(--faint); }
-.starter {
-  text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft);
-  background: #fff; cursor: pointer; box-shadow: var(--shadow-1);
-}
-.starter:active { background: var(--accent-soft); }
-.starter b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
-.starter span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--muted); }
 </style>

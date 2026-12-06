@@ -1,14 +1,34 @@
 <template>
   <div class="m-page">
     <header class="m-appbar">
-      <button class="icon" aria-label="关闭" @click="requestClose">
-        <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-      </button>
-      <div class="m-title">安全学习</div>
-      <span class="timer" :class="{ warn: leftS <= 120, danger: leftS <= 60 }" role="timer" aria-live="off" :aria-label="`剩余 ${timerText}`">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        <span class="num">{{ timerText }}</span>
-      </span>
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3.5 10.6 12 3.8l8.5 6.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M5.4 9.4V20h13.2V9.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13.2 11 9.9 15h2.4l-.6 3.6 3.4-4.2h-2.4l.5-3.4Z" fill="#7cc9f2" />
+          </svg>
+        </div>
+        <div>
+          <div class="t">安宿</div>
+          <div class="s">学生端</div>
+        </div>
+      </div>
+      <nav class="desk-nav" aria-label="学生端导航">
+        <button @click="router.push('/m/home')">首页</button>
+        <button @click="router.push('/m/notifications')">通知</button>
+        <button @click="router.push('/m/repairs')">报修</button>
+        <button @click="router.push('/m/qa')">问规定</button>
+      </nav>
+      <div class="right">
+        <span class="timer" :class="{ warn: leftS <= 120, danger: leftS <= 60 }" role="timer" aria-live="off" :aria-label="`剩余 ${timerText}`">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" /><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="num">{{ timerText }}</span>
+        </span>
+        <button class="icon" aria-label="关闭" @click="requestClose">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+        </button>
+      </div>
     </header>
 
     <div v-if="error" class="state-banner" role="alert">
@@ -18,6 +38,7 @@
     <div v-else-if="!task" class="loading" role="status" aria-live="polite">加载中…</div>
 
     <div v-else class="m-scroll">
+      <div class="col main-col">
       <!-- 结果 -->
       <section v-if="result" ref="resultEl" class="result-card" :class="{ pass: result.passed }" tabindex="-1">
         <div class="result-icon">
@@ -25,8 +46,9 @@
           <svg v-else viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8" /><path d="M12 8v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="16" r="1" fill="currentColor" /></svg>
         </div>
         <h2>{{ result.passed ? '学习通过' : '未通过' }} · {{ result.score }} 分</h2>
-        <p>{{ resultVariant }} 卷 · 第 {{ result.attempt_no }} 次测验</p>
-        <p v-if="result.passed">已恢复用电，信用分 {{ result.credit_after }}<template v-if="result.credit_delta">（本次 +{{ result.credit_delta }}）</template>；证书 {{ result.certificate_id || '—' }}</p>
+        <p>{{ resultVariant }} 卷 · 第 {{ result.attempt_no }} 次测验 · {{ courseName }}</p>
+        <p v-if="result.passed && result.restored !== false">已恢复用电，信用分 {{ result.credit_after }}<template v-if="result.credit_delta">（本次 +{{ result.credit_delta }}）</template>；证书 {{ result.certificate_id || '—' }}</p>
+        <p v-else-if="result.passed">学习通过，但宿舍当前{{ resultStatusText }}；信用分 {{ result.credit_after }}。证书 {{ result.certificate_id || '—' }}</p>
         <p v-else-if="result.next_action === 'reviewing'">已转宿管复核，请等待处理结果。</p>
         <p v-else>再认真看一遍材料，还可以用 B 卷再试一次。</p>
 
@@ -133,7 +155,7 @@
             </span>
           </div>
           <h2 class="q-text">{{ task.questions[current].stem }}</h2>
-          <p class="q-sub">第 {{ task.attempt_no }} 次测验 · 80 分通过</p>
+          <p class="q-sub">{{ courseName }} · 第 {{ task.attempt_no }} 次测验 · {{ task.pass_score || 80 }} 分通过</p>
 
           <div class="options" role="radiogroup" :aria-label="`第 ${current + 1} 题选项`">
             <button
@@ -173,8 +195,44 @@
           </div>
         </section>
 
-        <p class="foot-note">答对 4 题及以上可恢复用电并 +3 信用分 · 本月已加 {{ task.month_credit?.awarded ?? 0 }}/{{ task.month_credit?.cap ?? 6 }}</p>
+        <p class="foot-note">答对 {{ passCount }} 题及以上可恢复用电并 +3 信用分 · 本月已加 {{ task.month_credit?.awarded ?? 0 }}/{{ task.month_credit?.cap ?? 6 }}</p>
       </template>
+      </div>
+
+      <aside class="col side-col">
+        <section class="mcard task-info">
+          <div class="card-h"><h3>本次学习</h3><span class="more">任务详情</span></div>
+          <div class="ti-row"><span>课程</span><b>{{ courseName }}</b></div>
+          <div class="ti-row"><span>卷别</span><b>{{ resultVariant }} 卷</b></div>
+          <div class="ti-row"><span>测验次数</span><b>第 {{ task.attempt_no || 1 }} / {{ task.max_attempts || 2 }} 次</b></div>
+          <div class="ti-row"><span>剩余机会</span><b>{{ remainingAttempts }} 次</b></div>
+          <div class="ti-row"><span>宿舍状态</span><b :class="dormStatusClass">{{ dormStatusText }}</b></div>
+          <div class="ti-row"><span>累计违规</span><b>{{ task.violation_count ?? 0 }} 次</b></div>
+        </section>
+
+        <section class="mcard side-material">
+          <div class="card-h">
+            <h3>学习材料</h3>
+            <button class="more link" @click="materialOpen = !materialOpen">{{ materialOpen ? '收起' : '展开' }}</button>
+          </div>
+          <div v-if="materialOpen" class="side-material-body">
+            <div v-for="section in task.material" :key="section.title" class="material-item">
+              <h4>{{ section.title }}</h4>
+              <p>{{ section.content }}</p>
+            </div>
+          </div>
+          <p v-else class="side-empty">材料按题号给出提示，展开可对照阅读。</p>
+        </section>
+
+        <section class="mcard side-tips">
+          <div class="card-h"><h3>通过规则</h3></div>
+          <ul>
+            <li>答对 {{ passCount }} 题及以上（{{ task.pass_score || 80 }} 分）即可通过。</li>
+            <li>通过后最多加 3 信用分，每月上限 6 分。</li>
+            <li>未在时限内提交会自动交卷，未答按错误计。</li>
+          </ul>
+        </section>
+      </aside>
     </div>
 
     <div v-if="task && !result" class="bottom">
@@ -213,6 +271,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElDialog } from 'element-plus'
 import { ElMessage } from '../../utils/feedback'
+import { courseText, countdownText } from '../../utils/labels'
 import http from '../../api/http'
 
 const route = useRoute()
@@ -245,10 +304,7 @@ const visibleReview = computed(() => {
   return onlyWrong.value ? list.filter((i: any) => !i.is_correct) : list
 })
 const draftKey = computed(() => `ansu_learning_draft_${route.params.id}`)
-const timerText = computed(() => {
-  const s = Math.max(0, leftS.value)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-})
+const timerText = computed(() => countdownText(leftS.value))
 const materialHint = computed(() => {
   const sections = task.value?.material || []
   const section = sections[Math.min(current.value, Math.max(0, sections.length - 1))]
@@ -259,6 +315,31 @@ const primaryLabel = computed(() => {
   return submitting.value ? '提交中…' : '提交答案'
 })
 const resultVariant = computed(() => result.value?.paper_variant || task.value?.paper_variant || 'A')
+const courseName = computed(() => courseText(task.value?.course_id))
+const passCount = computed(() => Math.round(Number(task.value?.pass_score || 80) / 20))
+const remainingAttempts = computed(() => {
+  const max = Number(task.value?.max_attempts || 2)
+  const used = Number(task.value?.attempt_no || 1)
+  return Math.max(0, max - used)
+})
+const dormStatusText = computed(() => {
+  const map: Record<string, string> = {
+    normal: '正常', warned: '预警中', cut_off: '已断电', recovering: '恢复中', locked: '已锁定',
+  }
+  const status = task.value?.dorm_status || 'normal'
+  return map[status] || status
+})
+const dormStatusClass = computed(() => (task.value?.dorm_status === 'normal' ? 'ok' : 'warn'))
+const resultStatusText = computed(() => {
+  const map: Record<string, string> = {
+    normal: '用电正常',
+    warned: '处于预警状态',
+    cut_off: '等待恢复供电',
+    recovering: '正在恢复供电',
+    locked: '宿舍已锁定，需管理员解锁',
+  }
+  return map[result.value?.dorm_status || ''] || '状态已更新'
+})
 
 function deltaClass(value: number) {
   return value > 0 ? 'up' : value < 0 ? 'down' : 'flat'
@@ -488,42 +569,79 @@ onUnmounted(() => {
 <style scoped>
 .m-page {
   height: 100dvh;
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   background: var(--bg);
 }
 .m-appbar {
-  height: 50px;
+  height: 52px;
   flex: none;
-  padding: 0 14px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid var(--line-soft);
+  background: rgba(242, 245, 249, 0.92);
   position: sticky;
   top: 0;
   z-index: 5;
+  backdrop-filter: blur(8px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--navy-3), var(--navy));
+  box-shadow: 0 6px 16px rgba(11, 37, 69, 0.28);
+  flex: none;
+}
+.logo svg {
+  width: 17px;
+  height: 17px;
+}
+.brand .t {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.brand .s {
+  font-size: 9.5px;
+  color: var(--faint);
+  letter-spacing: 0.5px;
+  margin-top: -2px;
+}
+.desk-nav {
+  display: none;
+}
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .m-appbar .icon {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   color: var(--ink-2);
   cursor: pointer;
 }
 .m-appbar .icon svg {
-  width: 18px;
-  height: 18px;
-}
-.m-title {
-  font-size: 15px;
-  font-weight: 600;
+  width: 16px;
+  height: 16px;
 }
 .timer {
   display: inline-flex;
@@ -546,15 +664,6 @@ onUnmounted(() => {
   color: var(--danger);
   animation: timer-pulse 1.6s ease-in-out infinite;
 }
-.timer.warn {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-.timer.danger {
-  background: var(--danger-soft);
-  color: var(--danger);
-  animation: timer-pulse 1.6s ease-in-out infinite;
-}
 .timer svg {
   width: 13px;
   height: 13px;
@@ -562,7 +671,10 @@ onUnmounted(() => {
 }
 .m-scroll {
   flex: 1;
+  width: 100%;
+  max-width: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 14px 16px 20px;
   min-width: 0;
 }
@@ -729,6 +841,7 @@ onUnmounted(() => {
   line-height: 1.55;
   font-weight: 600;
   letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
 }
 .q-sub {
   margin: 6px 0 0;
@@ -784,6 +897,8 @@ onUnmounted(() => {
   color: var(--muted);
 }
 .opt .tx {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: var(--ink-2);
   line-height: 1.4;
@@ -1659,42 +1774,144 @@ onUnmounted(() => {
   }
 }
 
+.col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.side-col {
+  margin-top: 12px;
+}
+.side-col .mcard {
+  margin-top: 0;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  padding: 13px 15px;
+  background: #fff;
+  border: 1px solid rgba(20, 32, 51, 0.06);
+  box-shadow: 0 6px 18px rgba(11, 37, 69, 0.045);
+}
+.side-col .card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.side-col .card-h h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.side-col .card-h .more {
+  font-size: 11px;
+  color: var(--faint);
+}
+.side-col .card-h .link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.ti-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+.ti-row:last-child {
+  border-bottom: 0;
+}
+.ti-row span {
+  color: var(--muted);
+}
+.ti-row b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ti-row b.ok {
+  color: var(--success);
+}
+.ti-row b.warn {
+  color: var(--warning);
+}
+.side-material-body .material-item h4 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.side-material-body .material-item p,
+.side-empty {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.side-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+.side-tips li {
+  margin: 0;
+}
+
 @media (min-width: 900px) {
   .m-page {
     height: auto;
     min-height: 100dvh;
     overflow: visible;
   }
+  .m-appbar {
+    padding: 0 32px;
+  }
+  .desk-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 30px;
+    margin-right: auto;
+  }
+  .desk-nav button {
+    height: 32px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .desk-nav button:hover {
+    color: var(--ink);
+    background: var(--accent-soft);
+  }
   .m-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 32px 0;
     overflow: visible;
   }
-  .m-appbar {
-    max-width: 860px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  .m-scroll {
-    width: 100%;
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 24px 20px 0;
+  .side-col {
+    margin-top: 0;
   }
   .bottom {
-    max-width: 860px;
     width: 100%;
+    max-width: 1180px;
     margin: 0 auto;
     background: transparent;
     border-top: 0;
     box-shadow: none;
-    padding: 16px 20px 28px;
-  }
-  .bottom .row {
-    max-width: 780px;
-    margin: 0 auto 9px;
-  }
-  .nav-row {
-    max-width: 780px;
-    margin: 0 auto;
+    padding: 16px 32px 28px;
   }
   .btn.ghost {
     flex: 0 0 120px;
@@ -1702,7 +1919,12 @@ onUnmounted(() => {
   }
   .result-actions {
     max-width: 420px;
-    margin: 18px auto 0;
+    margin: 18px 0 0;
+  }
+}
+@media (max-width: 899px) {
+  .desk-nav {
+    display: none;
   }
 }
 </style>
