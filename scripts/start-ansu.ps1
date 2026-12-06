@@ -111,6 +111,16 @@ try {
     }
     Write-Host "OK" -ForegroundColor Green
 
+    # 1.5) 数据库初始化（幂等）：建库 / 建应用账号 / 授权
+    Write-Host "[+]   DB init ... " -NoNewline
+    try {
+        & (Join-Path $scriptDir "init-db.ps1") -Quiet
+        if ($LASTEXITCODE -ne 0) { throw "init-db exit $LASTEXITCODE" }
+        Write-Host "OK" -ForegroundColor Green
+    } catch {
+        Write-Host "skipped ($($_.Exception.Message))" -ForegroundColor Yellow
+    }
+
     # 2) Backend
     Write-Host "[2/3] Backend 8080 ... " -NoNewline
     $backendUrl = "http://127.0.0.1:8080/api/health"
