@@ -1,5 +1,5 @@
 <template>
-  <AdminShell active="dashboard">
+  <AdminShell active="alerts">
     <div class="detail-layout">
       <aside class="alert-side">
         <div class="side-head"><span>最近告警</span><b>{{ alertList.length }}</b></div>
