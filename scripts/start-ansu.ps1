@@ -256,17 +256,28 @@ try {
         Write-Host "started" -ForegroundColor Green
     }
 
-    # 3) Frontend：node 直接跑 vite，首次自动安装依赖
-    Write-Host "[3/4] Frontend 5173 ... " -NoNewline
-    $webUrl = "http://127.0.0.1:5173/login"
-    if (Test-Url $webUrl) {
-        Write-Host "already running" -ForegroundColor Green
+    # 3) Frontend：优先由后端托管生产包；没有或已过期时才启动 Vite
+    Write-Host "[3/4] Frontend ... " -NoNewline
+    $webDir = Join-Path $root "ansu-web"
+    $distIndex = Join-Path $webDir "dist\index.html"
+    $useProd = $false
+    if (Test-Path $distIndex) {
+        $distTime = (Get-Item $distIndex).LastWriteTime
+        $newestSrc = Get-ChildItem (Join-Path $webDir "src") -Recurse -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if (-not $newestSrc -or $newestSrc.LastWriteTime -le $distTime) { $useProd = $true }
+    }
+    if ($useProd) {
+        Write-Host "served by backend (production build)" -ForegroundColor Green
     } else {
+        $webUrl = "http://127.0.0.1:5173/login"
+        if (Test-Url $webUrl) {
+            Write-Host "already running" -ForegroundColor Green
+        } else {
         $busy = Get-Listener 5173
         if ($busy) {
             throw "Port 5173 is occupied by PID $($busy.OwningProcess), but /login is not OK."
         }
-        $webDir = Join-Path $root "ansu-web"
         $viteJs = Join-Path $webDir "node_modules\vite\bin\vite.js"
         if (-not (Test-Path $viteJs)) {
             $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
@@ -317,6 +328,7 @@ try {
             throw "Frontend did not become ready in 90s."
         }
         Write-Host "started" -ForegroundColor Green
+        }
     }
 
     # 4) AI sidecar
@@ -341,7 +353,11 @@ try {
         }
     }
 
-    $url = "http://127.0.0.1:5173/login"
+    if ($useProd) {
+        $url = "http://127.0.0.1:8080/"
+    } else {
+        $url = "http://127.0.0.1:5173/login"
+    }
     if (-not $NoBrowser) {
         Write-Host ""
         Write-Host "Opening $url" -ForegroundColor Cyan
