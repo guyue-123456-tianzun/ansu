@@ -51,7 +51,7 @@ body.student-theme {
   --line-soft: rgba(120, 160, 205, 0.14);
   background-color: #0b2545;
   background-image:
-    linear-gradient(180deg, rgba(6, 20, 38, 0.56), rgba(6, 20, 38, 0.72)),
+    linear-gradient(180deg, rgba(6, 20, 38, 0.34), rgba(6, 20, 38, 0.46)),
     url('./assets/student-night-bg.png');
   background-size: cover;
   background-position: center top;
