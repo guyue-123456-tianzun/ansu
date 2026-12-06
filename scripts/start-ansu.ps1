@@ -132,7 +132,15 @@ function Stop-ByPort([int]$port) {
     if (-not $conn) { return }
     $procId = $conn.OwningProcess
     $info = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
-    if ($info -and $info.CommandLine -and $info.CommandLine -match 'ansu') {
+    $cmdline = $null
+    if ($info) { $cmdline = $info.CommandLine }
+    $isOurs = $false
+    if ($cmdline) {
+        if ($cmdline -match 'ansu') { $isOurs = $true }
+        elseif ($port -eq 5173 -and $cmdline -match 'vite\.js') { $isOurs = $true }
+        elseif ($port -eq 8000 -and $cmdline -match 'uvicorn') { $isOurs = $true }
+    }
+    if ($isOurs) {
         $prev = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
         $null = & taskkill.exe /PID $procId /T /F 2>&1
@@ -167,6 +175,7 @@ try {
     Write-Host ""
     Write-Host "AnSu launcher" -ForegroundColor Cyan
     Write-Host "Project: $root" -ForegroundColor DarkGray
+    Write-Host "首次启动需要打包后端并安装前端依赖（约 1–2 分钟）；之后启动约 15 秒。" -ForegroundColor DarkGray
 
     # 1) MySQL
     Write-Host "[1/4] MySQL 3306 ... " -NoNewline
@@ -196,15 +205,23 @@ try {
         }
         $serverDir = Join-Path $root "ansu-server"
         $jarPath = Join-Path $serverDir "target\ansu-server-0.1.0.jar"
+        # jar 的时间戳可能被构建工具固定（当前包为 1980-02-01），不能直接和源码比较。
+        # 打包成功后写 target\build.stamp，用标记时间判断源码是否变更。
+        $stampPath = Join-Path $serverDir "target\build.stamp"
         $needBuild = $Rebuild.IsPresent -or (-not (Test-Path $jarPath))
         if (-not $needBuild) {
-            $jarTime = (Get-Item $jarPath).LastWriteTime
-            $pomTime = (Get-Item (Join-Path $serverDir "pom.xml")).LastWriteTime
-            if ($pomTime -gt $jarTime) { $needBuild = $true }
-            if (-not $needBuild) {
-                $newest = Get-ChildItem (Join-Path $serverDir "src") -Recurse -File -ErrorAction SilentlyContinue |
-                    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-                if ($newest -and $newest.LastWriteTime -gt $jarTime) { $needBuild = $true }
+            if (Test-Path $stampPath) {
+                $builtAt = (Get-Item $stampPath).LastWriteTime
+                $pomTime = (Get-Item (Join-Path $serverDir "pom.xml")).LastWriteTime
+                if ($pomTime -gt $builtAt) { $needBuild = $true }
+                if (-not $needBuild) {
+                    $newest = Get-ChildItem (Join-Path $serverDir "src") -Recurse -File -ErrorAction SilentlyContinue |
+                        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                    if ($newest -and $newest.LastWriteTime -gt $builtAt) { $needBuild = $true }
+                }
+            } else {
+                # 旧包没有构建标记：jar 已存在，视为已构建并补写标记，避免每次启动都重打包
+                Set-Content -LiteralPath $stampPath -Value (Get-Date -Format "o") -Encoding ASCII
             }
         }
         if ($needBuild) {
@@ -220,6 +237,7 @@ try {
             } finally {
                 Pop-Location
             }
+            Set-Content -LiteralPath $stampPath -Value (Get-Date -Format "o") -Encoding ASCII
             Write-Host "      package ready" -ForegroundColor Green
         }
         $javaExe = Find-Java
@@ -278,6 +296,15 @@ try {
         }
         $nodeExe = Find-Node
         if (-not $nodeExe) { throw "node.exe not found. Install Node.js 18+." }
+        # 首次运行先预构建依赖，避免浏览器第一次打开时边编译边加载（Element Plus / ECharts 较大）
+        $viteCache = Join-Path $webDir "node_modules\.vite"
+        if (-not (Test-Path $viteCache)) {
+            Write-Host ""
+            Write-Host "      pre-bundling frontend dependencies (first run) ..." -ForegroundColor DarkGray
+            $null = Start-Process -FilePath $nodeExe `
+                -ArgumentList @("node_modules\vite\bin\vite.js", "optimize") `
+                -WorkingDirectory $webDir -WindowStyle Hidden -Wait -PassThru
+        }
         $webCmd = New-RunCmd $webDir "web" (
             "`"$nodeExe`" `"node_modules\vite\bin\vite.js`" --host 127.0.0.1 --port 5173 --strictPort " +
             "1> `"..\logs\web.out.log`" 2> `"..\logs\web.err.log`""
