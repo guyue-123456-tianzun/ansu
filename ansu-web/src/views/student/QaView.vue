@@ -334,7 +334,7 @@ async function scrollToBottom() {
   }
   .desk-nav button:hover { color: var(--ink); background: var(--accent-soft); }
   .desk-nav button.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-  .m-appbar, .m-scroll, .ask-bar { width: 100%; max-width: 1180px; margin: 0 auto; }
+  .m-appbar, .m-scroll, .ask-bar { width: 100%; max-width: 1360px; margin: 0 auto; }
   .m-scroll { overflow: visible; padding: 24px 32px 12px; }
   .ask-bar { position: sticky; bottom: 0; border-radius: 16px 16px 0 0; }
 }

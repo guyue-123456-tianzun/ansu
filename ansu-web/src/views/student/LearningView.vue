@@ -1896,7 +1896,7 @@ onUnmounted(() => {
     gap: 16px;
     align-items: start;
     width: 100%;
-    max-width: 1180px;
+    max-width: 1360px;
     margin: 0 auto;
     padding: 24px 32px 0;
     overflow: visible;
@@ -1906,7 +1906,7 @@ onUnmounted(() => {
   }
   .bottom {
     width: 100%;
-    max-width: 1180px;
+    max-width: 1360px;
     margin: 0 auto;
     background: transparent;
     border-top: 0;

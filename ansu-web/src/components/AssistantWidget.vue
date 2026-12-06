@@ -756,9 +756,11 @@ async function scrollToBottom() {
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  border: 1px solid rgba(140, 200, 255, 0.3);
+  background: rgba(8, 26, 48, 0.66);
+  box-shadow: 0 12px 30px -10px rgba(3, 12, 24, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -779,8 +781,8 @@ async function scrollToBottom() {
 .aw-launcher:focus-visible::before { opacity: 1; }
 .aw-launcher:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .aw-launcher-avatar {
-  width: 62px;
-  height: 62px;
+  width: 58px;
+  height: 58px;
   display: block;
   filter: drop-shadow(0 8px 14px rgba(6, 24, 43, 0.28));
   position: relative;

@@ -119,7 +119,7 @@
         </section>
         <section v-else class="mcard empty-card">
           <strong>当前没有告警</strong>
-          <p>宿舍用电状态正常。检测到异常后，这里会同步出现提醒。</p>
+          <p>宿舍用电状态正常。系统会持续监测功率、阻性负载与漏电，异常时这里会第一时间出现提醒。</p>
         </section>
 
         <div v-if="error" class="state-banner" role="alert">
@@ -180,7 +180,7 @@
             <h3>最近告警</h3>
             <span class="more">{{ recentAlerts.length ? `最近 ${recentAlerts.length} 条` : '' }}</span>
           </div>
-          <div v-if="!recentAlerts.length" class="mini-empty">还没有告警记录，当前状态正常。</div>
+          <div v-if="!recentAlerts.length" class="mini-empty">暂无历史告警。系统每 3 秒刷新一次用电数据，异常会自动留痕。</div>
           <button
             v-for="a in recentAlerts"
             :key="a.id"
@@ -213,8 +213,11 @@
                 <span>{{ d.label }}</span>
               </div>
             </div>
+            <p v-if="energyDaysWithData < 2" class="energy-hint">
+              本月仅记录 {{ energyDaysWithData }} 天，数据满 2 天后即可看出逐日对比趋势。
+            </p>
           </template>
-          <div v-else class="mini-empty">本月还没有用电数据。</div>
+          <div v-else class="mini-empty">本月还没有用电数据，电表采集后会自动显示。</div>
         </section>
       </div>
 
@@ -262,7 +265,7 @@
             <h3>最近学习</h3>
             <span class="more">{{ learnRecords.length ? `共 ${learnRecords.length} 次` : '' }}</span>
           </div>
-          <div v-if="!learnRecords.length" class="mini-empty">还没有学习记录。</div>
+          <div v-if="!learnRecords.length" class="mini-empty">完成安全学习后，成绩、卷别和信用分变化会记录在这里。</div>
           <div v-for="r in learnRecords.slice(0, 3)" :key="r.id" class="learn-row">
             <span class="lscore" :class="{ pass: r.passed }">{{ r.score }}</span>
             <span class="lmain"><b>{{ r.course_id }}</b><span>{{ r.paper_variant }} 卷 · 第 {{ r.attempt_no }} 次</span></span>
@@ -419,6 +422,9 @@ const dailyAria = computed(() => {
   const rows = (energy.value?.daily || []).map((d: any) => `${d.label} ${d.kwh} 千瓦时`)
   return `近 7 天用电：${rows.join('，')}`
 })
+const energyDaysWithData = computed(() =>
+  (energy.value?.daily || []).filter((d: any) => Number(d.kwh) > 0).length,
+)
 
 function barHeight(kwh: number) {
   return Math.max(4, Math.round((Number(kwh) || 0) / energyMax.value * 46)) + 'px'
@@ -1582,6 +1588,13 @@ onUnmounted(() => {
   font-size: 8.5px;
   color: var(--faint);
 }
+.energy-hint {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--faint);
+  text-align: center;
+}
 .tips-wide .more.link {
   border: 0;
   background: none;
@@ -1627,11 +1640,11 @@ onUnmounted(() => {
   }
   .m-scroll {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.6fr);
+    gap: 18px;
     align-items: start;
     padding: 24px 32px 32px;
-    max-width: 1180px;
+    max-width: 1360px;
     margin: 0 auto;
     width: 100%;
   }
