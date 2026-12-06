@@ -83,26 +83,6 @@ function Show-LogTail([string]$name, [int]$lines = 20) {
     }
 }
 
-# 计算目录下所有文件（相对路径 + 内容）的 SHA256，用于判断前端生产包是否与源码一致。
-function Get-SrcHash([string]$dir) {
-    if (-not (Test-Path $dir)) { return "" }
-    $files = Get-ChildItem $dir -Recurse -File | Sort-Object FullName
-    $sep = [System.IO.Path]::DirectorySeparatorChar
-    $parts = foreach ($f in $files) {
-        $rel = $f.FullName.Substring($dir.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
-        $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
-        "$rel|$hash"
-    }
-    $joined = ($parts -join "`n")
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes($joined)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '')
-    } finally {
-        $sha.Dispose()
-    }
-}
-
 function Find-Java {
     if ($env:JAVA_HOME) {
         $candidate = Join-Path $env:JAVA_HOME "bin\java.exe"
@@ -282,15 +262,20 @@ try {
     $distIndex = Join-Path $webDir "dist\index.html"
     # 解压会重置所有文件时间，不能用 mtime 判断 dist 是否过期。
     # 改为内容指纹：构建时记录 src 的哈希，与当前 src 哈希一致则直接用生产包。
-    $distHashFile = Join-Path $webDir "dist\.src-hash"
+    # 优先使用构建时写入的版本号：解压会改时间戳、换行符也可能被转换，只有内容指纹不可靠。
+    $distVerFile = Join-Path $webDir "dist\.build-version"
+    $srcVerFile = Join-Path $webDir ".src-version"
     $useProd = $false
     if (Test-Path $distIndex) {
-        if (Test-Path $distHashFile) {
-            $builtHash = (Get-Content -LiteralPath $distHashFile -Raw).Trim()
-            $currentHash = Get-SrcHash (Join-Path $webDir "src")
-            $useProd = ($builtHash -eq $currentHash)
+        if ((Test-Path $distVerFile) -and (Test-Path $srcVerFile)) {
+            $distVer = (Get-Content -LiteralPath $distVerFile -Raw).Trim()
+            $srcVer = (Get-Content -LiteralPath $srcVerFile -Raw).Trim()
+            $useProd = ($distVer -eq $srcVer)
+            if (-not $useProd) {
+                Write-Host "(dist 版本 $distVer 与源码 $srcVer 不一致，改用开发模式)" -ForegroundColor DarkGray
+            }
         } else {
-            # 没有指纹的旧包：dist 存在即视为可用
+            # 没有版本文件的旧包：dist 存在即视为可用
             $useProd = $true
         }
     }
