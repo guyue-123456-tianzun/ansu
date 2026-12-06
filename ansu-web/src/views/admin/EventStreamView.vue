@@ -149,7 +149,7 @@ async function loadMore() {
 async function loadUnread() {
   try {
     const res: any = await http.get('/manager/badges')
-    unread.value = res.data?.notifications || 0
+    unread.value = res.data?.unread_events || 0
   } catch { /* 忽略 */ }
 }
 

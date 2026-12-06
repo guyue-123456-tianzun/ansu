@@ -51,14 +51,17 @@ public class BadgeController {
         Long repairs = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM repair_ticket WHERE status IN ('open', 'accepted', 'processing')
                 """, Long.class);
-        // 通知中心的角标读事件流未读数（与页面展示一致）
-        long unread = eventStreamService.unreadCount(principal.id());
+        // 通知中心角标 = 各类待办总和（告警 + 申诉 + 报修）
+        long unread = (alerts == null ? 0 : alerts)
+                + (appeals == null ? 0 : appeals)
+                + (repairs == null ? 0 : repairs);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("alerts", alerts == null ? 0 : alerts);
         data.put("appeals", appeals == null ? 0 : appeals);
         data.put("repairs", repairs == null ? 0 : repairs);
         data.put("notifications", unread);
+        data.put("unread_events", eventStreamService.unreadCount(principal.id()));
         return Result.ok(data);
     }
 }
