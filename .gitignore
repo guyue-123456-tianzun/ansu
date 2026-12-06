@@ -32,3 +32,6 @@ submission/
 
 # launcher runtime
 logs/
+ansu-server/run-*.cmd
+ansu-web/run-*.cmd
+ansu-ai/run-*.cmd

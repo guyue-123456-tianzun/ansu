@@ -2,7 +2,8 @@
     [switch]$NoBrowser,
     [switch]$NoPause,
     [switch]$Stop,
-    [switch]$WithAI
+    [switch]$WithAI,
+    [switch]$Rebuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,7 +12,7 @@ $root = Split-Path -Parent $scriptDir
 $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 
-# 读取项目根目录 .env（KEY=VALUE），让后端/AI 子进程继承；没有 .env 时使用 application.yml 默认值。
+# 读取项目根 .env（KEY=VALUE），让后端/AI 子进程继承。
 # 首次运行时自动由 .env.example 生成 .env，用户只需填写数据库 root 密码。
 $envFile = Join-Path $root ".env"
 $envExample = Join-Path $root ".env.example"
@@ -34,7 +35,6 @@ if (Test-Path $envFile) {
 }
 
 # Windows PowerShell 5.1: Start-Process fails if both HTTPS_PROXY and https_proxy exist.
-# Use .NET APIs (not the Env: provider) to collapse them to one uppercase key.
 foreach ($name in @("http_proxy", "https_proxy", "no_proxy", "all_proxy")) {
     $value = [Environment]::GetEnvironmentVariable($name, "Process")
     if ($value) {
@@ -73,11 +73,74 @@ function Wait-Url([string]$url, [int]$seconds, $proc) {
     return $false
 }
 
-function Start-ServiceWindow([string]$title, [string]$workDir, [string]$command) {
-    $inner = "`$Host.UI.RawUI.WindowTitle = '$title'; Set-Location '$workDir'; $command"
-    return Start-Process -FilePath "powershell.exe" `
-        -ArgumentList @("-NoExit", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $inner) `
-        -WindowStyle Normal -PassThru
+function Show-LogTail([string]$name, [int]$lines = 20) {
+    foreach ($suffix in @("out", "err")) {
+        $path = Join-Path $logs "$name.$suffix.log"
+        if ((Test-Path $path) -and ((Get-Item $path).Length -gt 0)) {
+            Write-Host "--- $name.$suffix.log (tail) ---" -ForegroundColor DarkGray
+            Get-Content $path -Tail $lines | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+        }
+    }
+}
+
+function Find-Java {
+    if ($env:JAVA_HOME) {
+        $candidate = Join-Path $env:JAVA_HOME "bin\java.exe"
+        if (Test-Path $candidate) { return $candidate }
+    }
+    $cmd = Get-Command java.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+function Find-Node {
+    $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+function Find-Mvn {
+    $cmd = Get-Command mvn.cmd -ErrorAction SilentlyContinue
+    if (-not $cmd) { $cmd = Get-Command mvn -ErrorAction SilentlyContinue }
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+# 生成 run-*.cmd 并由 cmd.exe 在独立控制台启动：
+# 1) 命令行不再经过 powershell -Command 字符串，中文目录安全；
+# 2) 子进程不共用启动器控制台，关闭启动器窗口不会结束服务；
+# 3) stdout/stderr 落到 logs\*.out.log / *.err.log。
+function New-RunCmd([string]$dir, [string]$name, [string]$commandLine) {
+    $cmdPath = Join-Path $dir "run-$name.cmd"
+    $content = @(
+        "@echo off",
+        'cd /d "%~dp0"',
+        $commandLine
+    ) -join "`r`n"
+    Set-Content -LiteralPath $cmdPath -Value $content -Encoding Default
+    return $cmdPath
+}
+
+function Start-Hidden([string]$cmdPath) {
+    return Start-Process -FilePath "cmd.exe" `
+        -ArgumentList @("/c", "`"$cmdPath`"") `
+        -WindowStyle Hidden -PassThru
+}
+
+function Stop-ByPort([int]$port) {
+    $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if (-not $conn) { return }
+    $procId = $conn.OwningProcess
+    $info = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
+    if ($info -and $info.CommandLine -and $info.CommandLine -match 'ansu') {
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $null = & taskkill.exe /PID $procId /T /F 2>&1
+        $ErrorActionPreference = $prev
+        Write-Host "Stopped port $port (PID $procId)" -ForegroundColor Green
+    } else {
+        Write-Host "Port $port is held by a non-AnSu process; left untouched." -ForegroundColor Yellow
+    }
 }
 
 if ($Stop) {
@@ -90,18 +153,13 @@ if ($Stop) {
                 $prev = $ErrorActionPreference
                 $ErrorActionPreference = "Continue"
                 $null = & taskkill.exe /PID $procId /T /F 2>&1
-                $code = $LASTEXITCODE
                 $ErrorActionPreference = $prev
-                if ($code -eq 0) {
-                    Write-Host "Stopped $name (PID $procId)" -ForegroundColor Green
-                } else {
-                    Write-Host "Already stopped: $name (PID $procId)" -ForegroundColor DarkGray
-                }
             }
             Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
         }
     }
-    Write-Host "Done. Ports 8080/5173 should be free." -ForegroundColor Cyan
+    foreach ($port in @(8080, 5173, 8000)) { Stop-ByPort $port }
+    Write-Host "Done. Ports 8080/5173/8000 should be free." -ForegroundColor Cyan
     exit 0
 }
 
@@ -111,24 +169,23 @@ try {
     Write-Host "Project: $root" -ForegroundColor DarkGray
 
     # 1) MySQL
-    Write-Host "[1/3] MySQL 3306 ... " -NoNewline
+    Write-Host "[1/4] MySQL 3306 ... " -NoNewline
     if (-not (Get-Listener 3306)) {
         throw "MySQL is not listening on 3306. Start MySQL first."
     }
     Write-Host "OK" -ForegroundColor Green
 
-    # 1.5) 数据库初始化（幂等）：建库 / 建应用账号 / 授权
+    # 1.5) 数据库初始化（幂等）
     Write-Host "[+]   DB init ... " -NoNewline
     try {
         & (Join-Path $scriptDir "init-db.ps1") -Quiet
-        if ($LASTEXITCODE -ne 0) { throw "init-db exit $LASTEXITCODE" }
         Write-Host "OK" -ForegroundColor Green
     } catch {
         Write-Host "skipped ($($_.Exception.Message))" -ForegroundColor Yellow
     }
 
-    # 2) Backend
-    Write-Host "[2/3] Backend 8080 ... " -NoNewline
+    # 2) Backend：优先 java -jar，源码或 pom 更新时自动重打包
+    Write-Host "[2/4] Backend 8080 ... " -NoNewline
     $backendUrl = "http://127.0.0.1:8080/api/health"
     if (Test-Url $backendUrl) {
         Write-Host "already running" -ForegroundColor Green
@@ -137,22 +194,52 @@ try {
         if ($busy) {
             throw "Port 8080 is occupied by PID $($busy.OwningProcess), but /api/health is not OK."
         }
-        $mvn = Get-Command mvn.cmd -ErrorAction SilentlyContinue
-        if (-not $mvn) { $mvn = Get-Command mvn -ErrorAction SilentlyContinue }
-        if (-not $mvn) { throw "mvn not found in PATH. Install Maven or add it to PATH." }
-        $mvnPath = $mvn.Source
-        $backendScript = "& '$mvnPath' -f pom.xml spring-boot:run"
-        $p = Start-ServiceWindow "AnSu Backend" (Join-Path $root "ansu-server") $backendScript
+        $serverDir = Join-Path $root "ansu-server"
+        $jarPath = Join-Path $serverDir "target\ansu-server-0.1.0.jar"
+        $needBuild = $Rebuild.IsPresent -or (-not (Test-Path $jarPath))
+        if (-not $needBuild) {
+            $jarTime = (Get-Item $jarPath).LastWriteTime
+            $pomTime = (Get-Item (Join-Path $serverDir "pom.xml")).LastWriteTime
+            if ($pomTime -gt $jarTime) { $needBuild = $true }
+            if (-not $needBuild) {
+                $newest = Get-ChildItem (Join-Path $serverDir "src") -Recurse -File -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                if ($newest -and $newest.LastWriteTime -gt $jarTime) { $needBuild = $true }
+            }
+        }
+        if ($needBuild) {
+            $mvn = Find-Mvn
+            if (-not $mvn) { throw "mvn not found in PATH. Install Maven or add it to PATH." }
+            Write-Host ""
+            Write-Host "      packaging backend (first run or sources changed) ..." -ForegroundColor DarkGray
+            Push-Location $serverDir
+            try {
+                & $mvn -q -DskipTests package 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logs "mvn-package.log") | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "mvn package failed (exit $LASTEXITCODE). See logs\mvn-package.log" }
+            } finally {
+                Pop-Location
+            }
+            Write-Host "      package ready" -ForegroundColor Green
+        }
+        $javaExe = Find-Java
+        if (-not $javaExe) { throw "java.exe not found. Install JDK 17 or set JAVA_HOME." }
+        $backendCmd = New-RunCmd $serverDir "backend" (
+            "`"$javaExe`" -Dfile.encoding=UTF-8 -jar `"target\ansu-server-0.1.0.jar`" " +
+            "--server.port=8080 1> `"..\logs\backend.out.log`" 2> `"..\logs\backend.err.log`""
+        )
+        $p = Start-Hidden $backendCmd
         Set-Content (Join-Path $logs "backend.pid") $p.Id
         if (-not (Wait-Url $backendUrl 150 $p)) {
             Write-Host "FAILED" -ForegroundColor Red
-            throw "Backend did not become healthy in 150s. Check the 'AnSu Backend' window."
+            Show-LogTail "backend"
+            throw "Backend did not become healthy in 150s."
         }
         Write-Host "started" -ForegroundColor Green
     }
 
-    # 3) Frontend
-    Write-Host "[3/3] Frontend 5173 ... " -NoNewline
+    # 3) Frontend：node 直接跑 vite，首次自动安装依赖
+    Write-Host "[3/4] Frontend 5173 ... " -NoNewline
     $webUrl = "http://127.0.0.1:5173/login"
     if (Test-Url $webUrl) {
         Write-Host "already running" -ForegroundColor Green
@@ -161,35 +248,59 @@ try {
         if ($busy) {
             throw "Port 5173 is occupied by PID $($busy.OwningProcess), but /login is not OK."
         }
-        $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
-        if (-not $npm) { $npm = Get-Command npm -ErrorAction SilentlyContinue }
-        if (-not $npm) { throw "npm not found in PATH. Install Node.js 18+." }
-        $npmPath = $npm.Source
-        $webScript = "& '$npmPath' run dev -- --host 127.0.0.1 --port 5173 --strictPort"
-        $w = Start-ServiceWindow "AnSu Web" (Join-Path $root "ansu-web") $webScript
+        $webDir = Join-Path $root "ansu-web"
+        $viteJs = Join-Path $webDir "node_modules\vite\bin\vite.js"
+        if (-not (Test-Path $viteJs)) {
+            $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+            if (-not $npm) { $npm = Get-Command npm -ErrorAction SilentlyContinue }
+            if (-not $npm) { throw "npm not found in PATH. Install Node.js 18+." }
+            Write-Host ""
+            Write-Host "      installing frontend dependencies (first run) ..." -ForegroundColor DarkGray
+            Push-Location $webDir
+            try {
+                & $npm.Source install 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logs "npm-install.log") | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "npm install failed. See logs\npm-install.log" }
+            } finally {
+                Pop-Location
+            }
+            Write-Host "      dependencies ready" -ForegroundColor Green
+        }
+        $nodeExe = Find-Node
+        if (-not $nodeExe) { throw "node.exe not found. Install Node.js 18+." }
+        $webCmd = New-RunCmd $webDir "web" (
+            "`"$nodeExe`" `"node_modules\vite\bin\vite.js`" --host 127.0.0.1 --port 5173 --strictPort " +
+            "1> `"..\logs\web.out.log`" 2> `"..\logs\web.err.log`""
+        )
+        $w = Start-Hidden $webCmd
         Set-Content (Join-Path $logs "web.pid") $w.Id
         if (-not (Wait-Url $webUrl 90 $w)) {
             Write-Host "FAILED" -ForegroundColor Red
-            throw "Frontend did not become ready in 90s. Check the 'AnSu Web' window."
+            Show-LogTail "web"
+            throw "Frontend did not become ready in 90s."
         }
         Write-Host "started" -ForegroundColor Green
     }
 
-    # Optional AI sidecar
-    if ($WithAI) {
-        Write-Host "[+]   AI 8000 ... " -NoNewline
-        if (Get-Listener 8000) {
-            Write-Host "already running" -ForegroundColor Green
+    # 4) AI sidecar
+    Write-Host "[4/4] AI 8000 ... " -NoNewline
+    if (-not $WithAI) {
+        Write-Host "skipped (-WithAI not set)" -ForegroundColor DarkGray
+    } elseif (Get-Listener 8000) {
+        Write-Host "already running" -ForegroundColor Green
+    } else {
+        $aiDir = Join-Path $root "ansu-ai"
+        $py = Join-Path $aiDir ".venv\Scripts\python.exe"
+        if (-not (Test-Path $py)) {
+            Write-Host "skipped (ansu-ai\.venv not found)" -ForegroundColor Yellow
         } else {
-            $py = Join-Path $root "ansu-ai\.venv\Scripts\python.exe"
-            if (-not (Test-Path $py)) {
-                Write-Host "skipped (venv not found)" -ForegroundColor Yellow
-            } else {
-                $aiScript = "& '$py' -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
-                $a = Start-ServiceWindow "AnSu AI" (Join-Path $root "ansu-ai") $aiScript
-                Set-Content (Join-Path $logs "ai.pid") $a.Id
-                Write-Host "started" -ForegroundColor Green
-            }
+            $aiCmd = New-RunCmd $aiDir "ai" (
+                "`"$py`" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 " +
+                "1> `"..\logs\ai.out.log`" 2> `"..\logs\ai.err.log`""
+            )
+            $a = Start-Hidden $aiCmd
+            Set-Content (Join-Path $logs "ai.pid") $a.Id
+            Write-Host "started" -ForegroundColor Green
         }
     }
 
@@ -199,7 +310,6 @@ try {
         Write-Host "Opening $url" -ForegroundColor Cyan
         Start-Process $url
     }
-    Write-Host ""
     Write-Host ""
     Write-Host "AnSu is ready: $url" -ForegroundColor Green
     Write-Host "Logs: $logs" -ForegroundColor DarkGray

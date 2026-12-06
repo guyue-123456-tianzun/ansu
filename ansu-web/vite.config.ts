@@ -3,6 +3,10 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
   plugins: [vue()],
+  // 只预构建 index.html 入口，避免把 mockups/ 下的独立原型页当作入口扫描
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     port: 5173,
     proxy: {

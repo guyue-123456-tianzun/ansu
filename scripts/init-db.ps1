@@ -66,9 +66,12 @@ if (-not $rootPwd -or $rootPwd -eq "CHANGE_ME") {
     Fail "请先在 .env 里填写 MYSQL_ROOT_PASSWORD（当前为空或仍是 CHANGE_ME）。"
 }
 
-# 找 mysql.exe：优先 PATH，其次常见安装目录
-$mysql = Get-Command mysql.exe -ErrorAction SilentlyContinue
-if (-not $mysql) {
+# 找 mysql.exe：优先 PATH，其次常见安装目录。
+# 统一保存为完整路径字符串：Get-Item 返回 FileInfo，没有 .Source 属性。
+$mysqlPath = $null
+$mysqlCmd = Get-Command mysql.exe -ErrorAction SilentlyContinue
+if ($mysqlCmd) { $mysqlPath = $mysqlCmd.Source }
+if (-not $mysqlPath) {
     $candidates = @(
         "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
         "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe",
@@ -76,10 +79,10 @@ if (-not $mysql) {
         "C:\Program Files\MySQL\MySQL Server 5.7\bin\mysql.exe"
     )
     foreach ($c in $candidates) {
-        if (Test-Path $c) { $mysql = Get-Item $c; break }
+        if (Test-Path $c) { $mysqlPath = $c; break }
     }
 }
-if (-not $mysql) {
+if (-not $mysqlPath) {
     Fail "找不到 mysql.exe。请安装 MySQL 客户端，或把 MySQL 的 bin 目录加入 PATH。"
 }
 
@@ -87,7 +90,7 @@ function Invoke-Sql([string]$user, [string]$pwd, [string]$sql) {
     $oldPwd = $env:MYSQL_PWD
     $env:MYSQL_PWD = $pwd
     try {
-        $output = & $mysql.Source "--host=$dbHost" "--port=$port" "--user=$user" `
+        $output = & $mysqlPath "--host=$dbHost" "--port=$port" "--user=$user" `
             "--default-character-set=utf8mb4" "--batch" "--skip-column-names" "--execute=$sql" 2>&1
         if ($LASTEXITCODE -ne 0) {
             throw (($output | Out-String).Trim())
