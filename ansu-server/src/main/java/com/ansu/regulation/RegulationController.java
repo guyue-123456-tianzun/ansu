@@ -80,6 +80,14 @@ public class RegulationController {
         return Result.ok(regulationService.archive(id));
     }
 
+    /** 永久删除：连同分块、解析任务和源文件一起清掉，不可恢复。 */
+    @DeleteMapping("/{id}/purge")
+    public Result<Map<String, Object>> purge(@PathVariable long id,
+                                             @AuthenticationPrincipal UserPrincipal principal) {
+        requireManager(principal);
+        return Result.ok(regulationService.purge(id));
+    }
+
     @GetMapping("/search")
     public Result<Map<String, Object>> search(@RequestParam String q,
                                               @RequestParam(defaultValue = "10") int limit,

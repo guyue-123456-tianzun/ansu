@@ -123,6 +123,7 @@
               <div class="detail-actions">
                 <button class="btn sm" :disabled="busy" @click="reindex">重建索引</button>
                 <button class="btn sm danger-ghost" :disabled="busy" @click="archive">归档</button>
+                <button class="btn sm danger" :disabled="busy" @click="purge">删除</button>
               </div>
             </div>
             <div v-if="detail.error_message" class="error-line">解析失败：{{ detail.error_message }}</div>
@@ -277,6 +278,38 @@ async function archive() {
   }
 }
 
+async function purge() {
+  if (!detail.value) return
+  const doc = detail.value
+  try {
+    await ElMessageBox.confirm(
+      `将永久删除《${doc.title}》及其 ${doc.chunk_count ?? 0} 个分块和源文件，删除后无法恢复，确定吗？`,
+      '永久删除文档',
+      {
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      },
+    )
+  } catch {
+    return
+  }
+  busy.value = true
+  try {
+    const res: any = await http.delete(`/admin/regulations/${doc.id}/purge`)
+    const cleaned = res.data?.chunks_deleted ?? doc.chunk_count ?? 0
+    ElMessage.success(`已删除《${doc.title}》，清理 ${cleaned} 个分块`)
+    detail.value = null
+    selectedId.value = null
+    await load()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '删除失败')
+  } finally {
+    busy.value = false
+  }
+}
+
 async function search() {
   const q = query.value.trim()
   if (!q) return
@@ -357,6 +390,10 @@ onMounted(load)
 }
 .btn.sm { height: 30px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
 .btn.danger-ghost { color: var(--danger); border-color: #f3cfcf; }
+.detail-actions .btn.danger,
+.btn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.detail-actions .btn.danger:hover,
+.btn.danger:hover { background: #991b1b; border-color: #991b1b; }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .ico { width: 16px; height: 16px; }
 

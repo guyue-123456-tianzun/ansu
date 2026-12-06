@@ -256,6 +256,47 @@ public class RegulationService {
         return Map.of("id", documentId, "status", "archived");
     }
 
+    /**
+     * 永久删除文档：数据库记录（chunk / ingestion_job 由外键级联清理）+ 源文件。
+     * 与归档不同，删除后无法恢复，历史问答/试卷里的引用会保留但不再能定位到该文档。
+     */
+    public Map<String, Object> purge(long documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, title, status, file_path FROM regulation_document WHERE id = ?
+                """, documentId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文档不存在");
+        }
+        Map<String, Object> row = rows.get(0);
+        String title = String.valueOf(row.get("title"));
+        String filePath = row.get("file_path") == null ? null : String.valueOf(row.get("file_path"));
+        Integer chunks = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM regulation_chunk WHERE document_id = ?", Integer.class, documentId);
+
+        jdbc.update("DELETE FROM regulation_document WHERE id = ?", documentId);
+
+        boolean fileDeleted = false;
+        if (filePath != null && !filePath.isBlank()) {
+            try {
+                Path target = Paths.get(filePath).toAbsolutePath().normalize();
+                // 只删 storageRoot 内的文件，避免路径被篡改后误删系统文件
+                if (target.startsWith(storageRoot)) {
+                    fileDeleted = Files.deleteIfExists(target);
+                }
+            } catch (Exception ignored) {
+                // 文件删不掉不影响数据库清理结果
+            }
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", documentId);
+        data.put("title", title);
+        data.put("status", "deleted");
+        data.put("chunks_deleted", chunks == null ? 0 : chunks);
+        data.put("file_deleted", fileDeleted);
+        return data;
+    }
+
     /** 关键词检索：bigram 覆盖率 + 词频打分，返回命中片段。 */
     public Map<String, Object> search(String query, int limit, Long documentId) {
         return search(query, limit, documentId, false);
