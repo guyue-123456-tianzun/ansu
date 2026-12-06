@@ -51,9 +51,9 @@ body.student-theme {
   --line-soft: rgba(120, 160, 205, 0.14);
   background-color: #0b2545;
   background-image:
-    linear-gradient(180deg, rgba(6, 20, 38, 0.34), rgba(6, 20, 38, 0.46)),
+    linear-gradient(180deg, rgba(6, 20, 38, 0.10), rgba(6, 20, 38, 0.20)),
     url('./assets/student-night-bg.png');
-  background-size: cover;
+  background-size: 125% auto;
   background-position: center top;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -69,11 +69,11 @@ body.student-theme .m-page .card,
 body.student-theme .m-page .q-card,
 body.student-theme .m-page .result-card,
 body.student-theme .m-page .side-col .mcard {
-  background: rgba(248, 252, 255, 0.88);
+  background: rgba(248, 252, 255, 0.72);
   border-color: rgba(255, 255, 255, 0.58);
   box-shadow: 0 18px 42px -26px rgba(3, 12, 24, 0.65);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
 }
 body.student-theme .m-page .m-appbar,
 body.student-theme .m-page .ask-bar {
