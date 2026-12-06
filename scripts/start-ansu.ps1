@@ -83,6 +83,26 @@ function Show-LogTail([string]$name, [int]$lines = 20) {
     }
 }
 
+# 计算目录下所有文件（相对路径 + 内容）的 SHA256，用于判断前端生产包是否与源码一致。
+function Get-SrcHash([string]$dir) {
+    if (-not (Test-Path $dir)) { return "" }
+    $files = Get-ChildItem $dir -Recurse -File | Sort-Object FullName
+    $sep = [System.IO.Path]::DirectorySeparatorChar
+    $parts = foreach ($f in $files) {
+        $rel = $f.FullName.Substring($dir.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
+        $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        "$rel|$hash"
+    }
+    $joined = ($parts -join "`n")
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($joined)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '')
+    } finally {
+        $sha.Dispose()
+    }
+}
+
 function Find-Java {
     if ($env:JAVA_HOME) {
         $candidate = Join-Path $env:JAVA_HOME "bin\java.exe"
@@ -260,12 +280,19 @@ try {
     Write-Host "[3/4] Frontend ... " -NoNewline
     $webDir = Join-Path $root "ansu-web"
     $distIndex = Join-Path $webDir "dist\index.html"
+    # 解压会重置所有文件时间，不能用 mtime 判断 dist 是否过期。
+    # 改为内容指纹：构建时记录 src 的哈希，与当前 src 哈希一致则直接用生产包。
+    $distHashFile = Join-Path $webDir "dist\.src-hash"
     $useProd = $false
     if (Test-Path $distIndex) {
-        $distTime = (Get-Item $distIndex).LastWriteTime
-        $newestSrc = Get-ChildItem (Join-Path $webDir "src") -Recurse -File -ErrorAction SilentlyContinue |
-            Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if (-not $newestSrc -or $newestSrc.LastWriteTime -le $distTime) { $useProd = $true }
+        if (Test-Path $distHashFile) {
+            $builtHash = (Get-Content -LiteralPath $distHashFile -Raw).Trim()
+            $currentHash = Get-SrcHash (Join-Path $webDir "src")
+            $useProd = ($builtHash -eq $currentHash)
+        } else {
+            # 没有指纹的旧包：dist 存在即视为可用
+            $useProd = $true
+        }
     }
     if ($useProd) {
         Write-Host "served by backend (production build)" -ForegroundColor Green
