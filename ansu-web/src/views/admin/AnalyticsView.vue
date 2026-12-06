@@ -63,7 +63,6 @@
             <div class="bar-foot">{{ pct(s.value, qa.total) }}%</div>
           </div>
         </div>
-        <p class="note">依据条款 = 模型回答并给出引用；兜底 = 模型失败后引用最高分条款；未找到 = 检索无结果。</p>
       </section>
 
       <section class="card">
