@@ -35,9 +35,57 @@
             <p>{{ fullTime(detail.alert.created_at) }} · 1 号楼 · 智能电表 {{ detail.alert.room_no }}-01</p>
           </div>
           <div class="hero-actions">
+            <button
+              v-if="!['resolved', 'closed'].includes(detail.alert.status)"
+              class="btn primary"
+              type="button"
+              @click="openDisposition('acknowledge')"
+            >标记已处置</button>
+            <button
+              v-if="!['resolved', 'closed'].includes(detail.alert.status)"
+              class="btn"
+              type="button"
+              @click="openDisposition('restore')"
+            >直接恢复用电</button>
+            <button class="btn" type="button" @click="openDisposition('repair')">转报修工单</button>
             <button class="btn" type="button" @click="router.push('/admin/appeals')">申诉工作台</button>
           </div>
         </header>
+
+        <section v-if="disposition" class="card disposition">
+          <div class="card-head">
+            <h2>{{ dispositionTitle }}</h2>
+            <button class="close-x" type="button" aria-label="关闭" @click="disposition = null">×</button>
+          </div>
+          <p class="disp-hint">{{ dispositionHint }}</p>
+
+          <template v-if="disposition === 'repair'">
+            <div class="disp-row">
+              <label>报修类别</label>
+              <select v-model="repairCategory">
+                <option value="socket">插座</option>
+                <option value="trip">跳闸</option>
+                <option value="heat">发热</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+          </template>
+          <div class="disp-row">
+            <label>{{ disposition === 'repair' ? '问题描述' : '处置说明' }}</label>
+            <textarea
+              v-model="dispositionNote"
+              :placeholder="disposition === 'repair' ? '请描述设备故障现象…' : '选填，会写入处置记录…'"
+              maxlength="200"
+              rows="2"
+            />
+          </div>
+          <div class="disp-actions">
+            <button class="btn" type="button" @click="disposition = null">取消</button>
+            <button class="btn primary" type="button" :disabled="handling" @click="submitDisposition">
+              {{ handling ? '提交中…' : '确认处置' }}
+            </button>
+          </div>
+        </section>
 
         <div class="stats">
           <div><span>触发功率</span><b>{{ Math.round(detail.alert.trigger_value) }}<small>W</small></b></div>
@@ -99,15 +147,30 @@ import AdminShell from '../../components/AdminShell.vue'
 import http from '../../api/http'
 import { init, type EChartsType } from '../../utils/echarts'
 import { alertStatusText, alertTypeText } from '../../utils/labels'
+import { ElMessage } from '../../utils/feedback'
 
 const route = useRoute()
 const router = useRouter()
 const detail = ref<any>(null)
 const alertList = ref<any[]>([])
 const error = ref('')
+const disposition = ref<'acknowledge' | 'restore' | 'repair' | null>(null)
+const dispositionNote = ref('')
+const repairCategory = ref('socket')
+const handling = ref(false)
 const chartRef = ref<HTMLDivElement | null>(null)
 let chart: EChartsType | null = null
 
+const dispositionTitle = computed(() => {
+  if (disposition.value === 'acknowledge') return '标记已处置'
+  if (disposition.value === 'restore') return '直接恢复用电'
+  return '转报修工单'
+})
+const dispositionHint = computed(() => {
+  if (disposition.value === 'acknowledge') return '表示宿管已确认处置，结束本条待办；不改变用电状态，也不回滚扣分。'
+  if (disposition.value === 'restore') return '立即恢复宿舍用电；扣分与违规记录保留，学生后续完成学习或申诉仍可恢复信用分。锁定状态需到「寝室管理」解锁。'
+  return '创建报修工单并关联本条告警；告警仍保持待处理，待维修闭环后再处置。'
+})
 const overValue = computed(() => Math.max(0, Math.round((detail.value?.alert?.trigger_value || 0) - (detail.value?.alert?.threshold || 0))))
 const tierText = computed(() => detail.value?.alert?.tier === 'severe' ? '严重档' : detail.value?.alert?.tier === 'warning' ? '警告档' : '提示')
 const signatureMeta = computed(() => {
@@ -136,6 +199,43 @@ function shortTime(value?: string) {
   if (!value) return '—'
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)
+}
+
+function openDisposition(type: 'acknowledge' | 'restore' | 'repair') {
+  disposition.value = type
+  dispositionNote.value = ''
+}
+
+async function submitDisposition() {
+  if (!disposition.value || handling.value || !detail.value) return
+  const id = detail.value.alert.id
+  const type = disposition.value
+  handling.value = true
+  try {
+    let url = ''
+    let body: any = {}
+    if (type === 'repair') {
+      url = `/manager/alerts/${id}/to-repair`
+      body = { category: repairCategory.value, description: dispositionNote.value }
+    } else {
+      url = `/manager/alerts/${id}/${type}`
+      body = { note: dispositionNote.value }
+    }
+    const res: any = await http.post(url, body)
+    if (type === 'repair') {
+      ElMessage.success(`已转报修工单 #${res.data?.ticket_id}`)
+      disposition.value = null
+    } else {
+      ElMessage.success(type === 'restore' ? '已恢复用电' : '已标记为处置完成')
+      disposition.value = null
+      await load()
+      await loadList()
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '处置失败')
+  } finally {
+    handling.value = false
+  }
 }
 
 async function load() {
@@ -413,4 +513,44 @@ onBeforeUnmount(() => chart?.dispose())
 .sig-grid span, .sig-grid b small, .note, .kv span, .tl span { color: var(--muted); }
 .tl { border-bottom-color: rgba(122, 180, 240, .10); }
 .tl i { background: #6cb0ff; }
+
+/* ---- 告警处置 ---- */
+.btn.primary { background: rgba(59, 141, 255, .9); border-color: transparent; color: #fff; }
+.btn.primary:hover { background: rgba(77, 157, 255, 1); }
+.disposition { margin-bottom: 14px; padding: 14px 18px; }
+.close-x {
+  border: 0; background: transparent; color: var(--muted); font-size: 20px;
+  line-height: 1; cursor: pointer;
+}
+.disp-hint { margin: 8px 0 12px; font-size: 11.5px; color: #9fbcd9; line-height: 1.6; }
+.disp-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.disp-row label { width: 80px; flex: none; font-size: 11.5px; color: #b6cbe1; padding-top: 7px; }
+.disp-row select, .disp-row textarea {
+  flex: 1; min-width: 0; border: 1px solid rgba(122, 180, 240, .22);
+  border-radius: 8px; background: rgba(255, 255, 255, .06); color: #eaf3ff;
+  padding: 7px 10px; font-size: 12px; font-family: inherit; outline: none;
+}
+.disp-row select:focus, .disp-row textarea:focus { border-color: rgba(140, 200, 255, .5); }
+.disp-row textarea { resize: vertical; }
+.disp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+/* ---- 告警处置 ---- */
+.btn.primary { background: rgba(59, 141, 255, .9); border-color: transparent; color: #fff; }
+.btn.primary:hover { background: rgba(77, 157, 255, 1); }
+.disposition { margin-bottom: 14px; padding: 14px 18px; }
+.close-x {
+  border: 0; background: transparent; color: var(--muted); font-size: 20px;
+  line-height: 1; cursor: pointer;
+}
+.disp-hint { margin: 8px 0 12px; font-size: 11.5px; color: #9fbcd9; line-height: 1.6; }
+.disp-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.disp-row label { width: 80px; flex: none; font-size: 11.5px; color: #b6cbe1; padding-top: 7px; }
+.disp-row select, .disp-row textarea {
+  flex: 1; min-width: 0; border: 1px solid rgba(122, 180, 240, .22);
+  border-radius: 8px; background: rgba(255, 255, 255, .06); color: #eaf3ff;
+  padding: 7px 10px; font-size: 12px; font-family: inherit; outline: none;
+}
+.disp-row select:focus, .disp-row textarea:focus { border-color: rgba(140, 200, 255, .5); }
+.disp-row textarea { resize: vertical; }
+.disp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 </style>
