@@ -698,7 +698,7 @@ button, select { font: inherit; color: inherit; }
   display: flex; flex-direction: column; gap: 16px; z-index: 3;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border-bottom: 1px solid var(--line); }
-.brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, rgba(111,208,255,.24), rgba(47,123,255,.12)); border: 1px solid rgba(111,208,255,.35); color: var(--accent); }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, #3b8dff, #1b4fa8); color: #eaf6ff; box-shadow: 0 8px 18px -6px rgba(59, 141, 255, .55); flex: none; }
 .brand-mark svg { width: 19px; height: 19px; }
 .brand b { display: block; font-size: 15px; letter-spacing: 1.2px; }
 .brand span { display: block; margin-top: 2px; font-size: 8px; letter-spacing: 1.3px; color: var(--muted); }
