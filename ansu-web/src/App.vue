@@ -53,10 +53,14 @@ body.student-theme {
   background-image:
     linear-gradient(180deg, rgba(6, 20, 38, 0.10), rgba(6, 20, 38, 0.20)),
     url('./assets/student-night-bg.png');
-  background-size: 125% auto;
+  background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
   background-attachment: fixed;
+}
+/* 背景图之外的兜底色：任何视口都不露出浏览器白底 */
+html:has(body.student-theme) {
+  background-color: #0b2545;
 }
 body.student-theme #app {
   background: transparent;
