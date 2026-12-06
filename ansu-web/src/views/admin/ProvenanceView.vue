@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>数据凭证</h1>
-        <p class="page-sub">页面上的数字来自哪里、用的哪个规则版本与模型；只读。</p>
       </div>
       <div class="actions">
         <RouterLink class="btn" to="/admin/analytics">返回数据分析</RouterLink>
@@ -122,7 +121,6 @@ onMounted(load)
 <style scoped>
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; }
-.page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .actions { display: flex; gap: 8px; }
 .btn {
   display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border-radius: 9px;

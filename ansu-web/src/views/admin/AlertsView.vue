@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>实时告警</h1>
-        <p class="page-sub">1 号楼全部告警记录，按时间倒序。点击任意一条查看证据链与处置详情。</p>
       </div>
       <button class="btn" :disabled="loading" @click="load">
         {{ loading ? '刷新中…' : '刷新' }}
@@ -138,7 +137,6 @@ onUnmounted(() => {
 <style scoped>
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; }
-.page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .btn {
   height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 500;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;

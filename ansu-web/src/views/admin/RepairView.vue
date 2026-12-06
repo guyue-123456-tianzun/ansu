@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>报修工单</h1>
-        <p class="page-sub">学生提交的插座、跳闸、发热等问题，接单 → 处理中 → 完成，学生评价后关闭。</p>
       </div>
       <button class="btn" :disabled="loading" @click="load">刷新</button>
     </div>
@@ -180,7 +179,6 @@ onMounted(load)
   font-weight: 600;
   letter-spacing: -0.5px;
 }
-.page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .btn {
   height: 36px;
   padding: 0 14px;

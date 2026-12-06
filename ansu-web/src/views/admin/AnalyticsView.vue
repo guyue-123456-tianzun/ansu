@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>数据分析</h1>
-        <p class="page-sub">近 {{ windowDays }} 天的问答质量与运营指标；命中率 = 有条款引用的回答 / 全部提问。</p>
       </div>
       <div class="head-actions">
         <div class="seg">
@@ -259,7 +258,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.5px; }
-.page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 .head-actions { display: flex; gap: 8px; align-items: center; }
 .seg { display: inline-flex; padding: 2px; background: #eef2f7; border-radius: 9px; }
 .seg button {

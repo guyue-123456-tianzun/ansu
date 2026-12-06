@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>出题工作台</h1>
-        <p class="page-sub">按规定条款生成 A/B 两套单选题，逐题审核后发布；发布卷会替换学习模块的内置题库。</p>
       </div>
       <div class="gen">
         <select v-model="genForm.courseType" class="select" aria-label="课程类型">
@@ -468,12 +467,6 @@ onMounted(load)
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.5px;
-}
-.page-sub {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
-  max-width: 680px;
 }
 .gen { display: flex; gap: 8px; align-items: center; }
 .select {

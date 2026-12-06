@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>简报中心</h1>
-        <p class="page-sub">按天或按周聚合告警、处置、申诉与学习数据，生成值班简报；数字全部来自数据库。</p>
       </div>
       <div class="gen">
         <select v-model="gen.type" class="select" aria-label="简报类型">
@@ -246,7 +245,6 @@ onMounted(load)
   font-weight: 600;
   letter-spacing: -0.5px;
 }
-.page-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); max-width: 640px; }
 .gen { display: flex; gap: 8px; align-items: center; }
 .select {
   height: 36px;

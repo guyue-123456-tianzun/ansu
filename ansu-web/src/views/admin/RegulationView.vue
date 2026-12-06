@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>规定库</h1>
-        <p class="page-sub">上传学校宿舍用电规定，系统解析成条款片段，供学习材料与问答引用。</p>
       </div>
       <div class="head-actions">
         <input ref="fileInput" type="file" accept=".pdf,.docx,.txt,.md" class="hidden-input" @change="onFilePicked" />
@@ -325,11 +324,6 @@ onMounted(load)
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.5px;
-}
-.page-sub {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
 }
 .head-actions {
   display: flex;

@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1>申诉工作台</h1>
-        <p class="page-sub">核对被诉告警的证据链，通过后自动回滚本次扣分并恢复宿舍用电。</p>
       </div>
       <div class="head-actions">
         <button class="btn" :disabled="loading" @click="load">
@@ -374,11 +373,6 @@ onMounted(load)
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.5px;
-}
-.page-sub {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
 }
 .head-actions {
   display: flex;
