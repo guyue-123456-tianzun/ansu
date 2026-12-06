@@ -79,13 +79,7 @@ mysql -uansu -pansu ansu < 02-sql/ansu-seed.sql
 
 ## 4. 配置 .env
 
-在 `01-源代码/` 根目录：
-
-```bash
-cp .env.example .env
-```
-
-最少改这几项：
+首次启动时脚本会自动由 `.env.example` 生成 `.env`，无需手动复制。打开 `01-源代码/.env`，最少确认这几项：
 
 ```ini
 DB_USER=ansu
@@ -104,12 +98,14 @@ RAG_LLM_API_KEY=你的智谱 Key   # 不填也能跑，AI 功能自动降级
 ```bash
 cd 01-源代码/ansu-server
 mvn -q package -DskipTests
-java -jar target/ansu-server-0.1.0.jar --spring.profiles.active=demo --server.port=8080
+java -jar target/ansu-server-0.1.0.jar --server.port=8080
 ```
 
 首次启动会跑 Flyway，约 10 秒；看到 `Started AnsuApplication` 即可。
 
-### 5.2 AI 侧车（可选）
+### 5.2 AI 侧车
+
+一键启动 `启动安宿.bat` 已包含 AI 侧车。需要单独启动时：
 
 ```bash
 cd 01-源代码/ansu-ai
@@ -118,8 +114,10 @@ python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -r requirements.txt
 # 需要本地向量/重排时再装：
 # ./.venv/Scripts/python.exe -m pip install -r requirements-rag.txt -r requirements-vector.txt
-./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file ../.env
+./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+侧车会自动读取项目根 `.env`，无需 `--env-file`。
 
 > 首次问答会加载本地向量模型（约 1 秒）；模型不存在时自动退回关键词检索。
 
@@ -146,23 +144,19 @@ npx vite preview --port 4173
 
 ### 5.4 一键脚本（Windows）
 
-源码根目录提供 `run-server.ps1`、`run-ai.ps1`、`run-web.ps1`，在 PowerShell 中分别执行即可；
-脚本会检查端口并复用已安装依赖。
+源码根目录双击 `启动安宿.bat`，脚本会依次完成数据库初始化、后端 8080、前端 5173 与 AI 侧车 8000 的启动（`ansu-ai/.venv` 不存在时自动跳过 AI）。
+停止服务双击 `停止安宿.bat`。
 
-## 6. 访问与演示账号
+## 6. 访问与登录
 
-打开 `http://127.0.0.1:4173/login`（或 5173），登录页直接切换角色：
+打开 `http://127.0.0.1:5173/login`（生产预览为 4173）：
 
-| 角色 | 落点 |
-|---|---|
-| 学生（314 宿舍） | `/m/home` |
-| 宿管 01 | `/admin/appeals` |
-| 管理员 01 | `/admin/dashboard` |
-| 维修 01 | `/repair/workbench` |
-| 辅导员 01 | `/counselor/overview` |
-| 评委访客 | `/admin/dashboard`（只读） |
+| 身份 | 进入方式 | 进入后 |
+|---|---|---|
+| 学生 | 下拉选择宿舍（101–405） | 学生首页 |
+| 宿管 | 直接进入 | 安全大屏 / 申诉工作台 |
 
-没有密码：调用 `POST /api/auth/demo` 按角色签发 12 小时 JWT。
+管理员、维修、辅导员账号保留在数据库与内部接口中，不在登录页展示。
 
 ## 7. 健康检查
 
