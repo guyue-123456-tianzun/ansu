@@ -19,22 +19,22 @@
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: route.path === '/admin/alerts' }" to="/admin/alerts">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          实时告警<span class="nav-badge">{{ openAlerts.length }}</span>
+          实时告警<span v-if="badgeStore.badges.alerts" class="nav-badge">{{ badgeStore.badges.alerts }}</span>
         </RouterLink>
       </div>
       <div class="nav-group">
         <div class="nav-label">处置中心</div>
         <RouterLink class="nav-item" to="/admin/appeals">
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          申诉工作台<span class="nav-badge">{{ summary?.pending_appeals || 0 }}</span>
+          申诉工作台<span v-if="badgeStore.badges.appeals" class="nav-badge">{{ badgeStore.badges.appeals }}</span>
         </RouterLink>
         <RouterLink class="nav-item" to="/admin/repairs">
           <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-1.8-1.8a3.5 3.5 0 0 0-4.7-4.7L4.7 12.7 3 11l8-8 1.8 1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="m6 18 2.5-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          报修工单
+          报修工单<span v-if="badgeStore.badges.repairs" class="nav-badge">{{ badgeStore.badges.repairs }}</span>
         </RouterLink>
         <RouterLink class="nav-item" to="/admin/notifications">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          通知中心
+          通知中心<span v-if="badgeStore.badges.notifications" class="nav-badge info">{{ badgeStore.badges.notifications }}</span>
         </RouterLink>
       </div>
       <div class="nav-group">
@@ -113,7 +113,7 @@
           <div class="kpi">
             <div class="kpi-ico amber"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg></div>
             <div><span>今日告警</span><b class="num">{{ summary?.today?.alerts ?? '—' }}<small>条</small></b></div>
-            <span class="trend amber-text">{{ openAlerts.length }} 条待处理</span>
+            <span class="trend amber-text">{{ badgeStore.badges.alerts }} 条待处理</span>
           </div>
           <div class="kpi">
             <div class="kpi-ico green"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 6.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
@@ -133,8 +133,8 @@
             <div class="panel">
               <div class="panel-head"><h2>今日待办</h2><span class="count-pill">{{ todoCount }}</span></div>
               <div class="todo-list">
-                <button class="todo" @click="router.push('/admin/appeals')"><b>{{ summary?.pending_appeals || 0 }}</b><div><strong>待复核申诉</strong><small>{{ summary?.pending_appeals ? '请及时核对证据' : '暂无待复核' }}</small></div><span class="arrow">›</span></button>
-                <button class="todo" @click="openAlertsDrawer"><b>{{ openAlerts.length }}</b><div><strong>待处理告警</strong><small>{{ openAlerts.length ? '点击查看告警流' : '暂无待处理' }}</small></div><span class="arrow">›</span></button>
+                <button class="todo" @click="router.push('/admin/appeals')"><b>{{ badgeStore.badges.appeals }}</b><div><strong>待复核申诉</strong><small>{{ summary?.pending_appeals ? '请及时核对证据' : '暂无待复核' }}</small></div><span class="arrow">›</span></button>
+                <button class="todo" @click="openAlertsDrawer"><b>{{ badgeStore.badges.alerts }}</b><div><strong>待处理告警</strong><small>{{ badgeStore.badges.alerts ? '点击查看告警流' : '暂无待处理' }}</small></div><span class="arrow">›</span></button>
                 <button class="todo" @click="focusLockedDorm"><b>{{ summary?.counts?.locked || 0 }}</b><div><strong>锁定宿舍</strong><small>{{ lockedText }}</small></div><span class="arrow">›</span></button>
               </div>
             </div>
@@ -240,7 +240,7 @@
     <div v-if="alertsOpen" class="drawer-backdrop" @click.self="alertsOpen = false">
       <aside class="alert-drawer" role="dialog" aria-modal="true" aria-label="实时告警">
         <div class="drawer-head">
-          <div><h2>实时告警</h2><p>最近 {{ alerts.length }} 条 · 未处理 {{ openAlerts.length }} 条</p></div>
+          <div><h2>实时告警</h2><p>最近 {{ alerts.length }} 条 · 未处理 {{ badgeStore.badges.alerts }} 条</p></div>
           <button class="drawer-close" aria-label="关闭" @click="alertsOpen = false">×</button>
         </div>
         <div class="drawer-list">
@@ -274,6 +274,7 @@ import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import { init, type EChartsType } from '../../utils/echarts'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
+import { useBadgeStore } from '../../stores/badge'
 import AdminTabs from '../../components/AdminTabs.vue'
 import { alertStatusText, alertTypeText, lockRemainingText } from '../../utils/labels'
 
@@ -295,6 +296,7 @@ async function toggleFullscreen() {
   syncFullscreen()
 }
 const auth = useAuthStore()
+const badgeStore = useBadgeStore()
 const summary = ref<any>(null)
 const dorms = ref<any[]>([])
 const alerts = ref<any[]>([])
@@ -327,7 +329,7 @@ const counts = computed(() => ({
   locked: Number(summary.value?.counts?.locked || 0),
 }))
 const openAlerts = computed(() => alerts.value.filter((a) => !['resolved', 'closed'].includes(a.status)))
-const todoCount = computed(() => Number(summary.value?.pending_appeals || 0) + openAlerts.value.length + counts.value.locked)
+const todoCount = computed(() => badgeStore.badges.appeals + badgeStore.badges.alerts + counts.value.locked)
 const closurePct = computed(() => Math.round(Number(summary.value?.closure_rate || 0) * 100))
 const closedRate = computed(() => {
   const total = Number(summary.value?.today?.alerts || 0)
@@ -609,6 +611,7 @@ function updateClock() {
 function resizeChart() { chart?.resize() }
 
 onMounted(() => {
+  badgeStore.start()
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
   updateClock()
@@ -628,6 +631,7 @@ watch(() => route.query.alerts, (value) => {
 })
 
 onUnmounted(() => {
+  badgeStore.stop()
   document.removeEventListener('fullscreenchange', syncFullscreen)
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)

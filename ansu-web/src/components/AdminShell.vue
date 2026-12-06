@@ -16,7 +16,7 @@
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'alerts' }" to="/admin/alerts">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 20H3L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M12 9v4.5M12 17h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          实时告警
+          实时告警<span v-if="badgeStore.badges.alerts" class="nav-badge">{{ badgeStore.badges.alerts }}</span>
         </RouterLink>
       </div>
 
@@ -24,15 +24,15 @@
         <div class="nav-label">处置中心</div>
         <RouterLink class="nav-item" :class="{ on: active === 'appeals' }" to="/admin/appeals">
           <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v16H5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          申诉工作台<span v-if="appealCount" class="nav-badge">{{ appealCount }}</span>
+          申诉工作台<span v-if="badgeStore.badges.appeals" class="nav-badge">{{ badgeStore.badges.appeals }}</span>
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'repairs' }" to="/admin/repairs">
           <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-1.8-1.8a3.5 3.5 0 0 0-4.7-4.7L4.7 12.7 3 11l8-8 1.8 1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="m6 18 2.5-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          报修工单
+          报修工单<span v-if="badgeStore.badges.repairs" class="nav-badge">{{ badgeStore.badges.repairs }}</span>
         </RouterLink>
         <RouterLink class="nav-item" :class="{ on: active === 'notifications' }" to="/admin/notifications">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          通知中心<span v-if="unreadCount" class="nav-badge info">{{ unreadCount }}</span>
+          通知中心<span v-if="badgeStore.badges.notifications" class="nav-badge info">{{ badgeStore.badges.notifications }}</span>
         </RouterLink>
       </div>
 
@@ -79,7 +79,7 @@
           <span class="clock num">{{ clock }}</span>
           <button class="icon-btn" aria-label="通知" @click="router.push('/admin/notifications')">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-            <span v-if="unreadCount" class="badge">{{ unreadCount }}</span>
+            <span v-if="badgeStore.badges.notifications" class="badge">{{ badgeStore.badges.notifications }}</span>
           </button>
           <div ref="menuWrap" class="who-wrap">
             <button ref="triggerRef" type="button" class="who" aria-haspopup="menu" :aria-expanded="menuOpen" @click.stop="toggleMenu" @keydown.down.prevent="openMenu(true)" @keydown.esc.prevent="closeMenu(true)">
@@ -106,6 +106,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AdminTabs from './AdminTabs.vue'
 import { useAuthStore } from '../stores/auth'
+import { useBadgeStore } from '../stores/badge'
 
 type Active = 'dashboard' | 'alerts' | 'appeals' | 'repairs' | 'regulations' | 'quizzes' | 'briefings' | 'analytics' | 'notifications'
 const props = withDefaults(defineProps<{ active?: Active; appealCount?: number; unreadCount?: number }>(), {
@@ -115,6 +116,7 @@ const props = withDefaults(defineProps<{ active?: Active; appealCount?: number; 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const badgeStore = useBadgeStore()
 const navOpen = ref(false)
 const menuOpen = ref(false)
 const menuWrap = ref<HTMLElement | null>(null)
@@ -166,6 +168,7 @@ function switchRole() { closeMenu(); auth.logout(); router.push('/login') }
 function updateClock() { clock.value = new Date().toLocaleTimeString('zh-CN', { hour12: false }) }
 
 onMounted(() => {
+  badgeStore.start()
   updateClock()
   clockTimer = window.setInterval(updateClock, 1000)
   document.addEventListener('click', onDocClick)
@@ -173,6 +176,7 @@ onMounted(() => {
 watch(() => route.path, () => { navOpen.value = false })
 
 onUnmounted(() => {
+  badgeStore.stop()
   if (clockTimer) window.clearInterval(clockTimer)
   document.removeEventListener('click', onDocClick)
 })
