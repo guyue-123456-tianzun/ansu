@@ -170,11 +170,17 @@ body.student-theme .m-page .m-appbar {
 body.student-theme .m-page .ask-bar {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
-body.student-theme .m-page .m-appbar .icon,
+/* .ghost 是用于让标题居中的空占位，不能套用可见的背景与边框 */
+body.student-theme .m-page .m-appbar .icon:not(.ghost),
 body.student-theme .m-page .m-appbar .icon-btn {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.22);
   color: var(--on-dark);
+}
+body.student-theme .m-page .m-appbar .icon.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: transparent;
 }
 body.student-theme .m-page .m-appbar .badge {
   border-color: #0b2545;

@@ -450,6 +450,11 @@ onUnmounted(() => {
 }
 .m-appbar .icon.ghost {
   pointer-events: none;
+  /* 纯占位：不加底色，否则全局深色主题给它画的半透明圆角底会显示成一个空方块 */
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  visibility: hidden;
 }
 .m-title {
   font-size: 15px;
