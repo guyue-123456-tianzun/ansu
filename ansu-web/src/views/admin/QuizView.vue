@@ -652,18 +652,18 @@ onMounted(load)
 .q-no {
   font-size: 10.5px;
   font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: #1d4ed8;
+  background: #eaf1fe;
   border-radius: 5px;
   padding: 1px 6px;
 }
 .q-topic { font-size: 11px; color: #46536b; }
 .q-diff { font-size: 10.5px; color: #5a6a7f; }
 .q-status { margin-left: auto; font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 5px; }
-.q-status.ok { color: var(--success); background: var(--success-soft); }
-.q-status.warn { color: var(--warning); background: var(--warning-soft); }
-.q-status.accent { color: var(--accent); background: var(--accent-soft); }
-.q-status.danger { color: var(--danger); background: var(--danger-soft); }
+.q-status.ok { color: #15803d; background: #e7f7ec; }
+.q-status.warn { color: #a16207; background: #fdf3de; }
+.q-status.accent { color: #1d4ed8; background: #eaf1fe; }
+.q-status.danger { color: #b91c1c; background: #fdecec; }
 .q-stem { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.65; color: #142033; }
 .options { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .opt {
@@ -696,20 +696,22 @@ onMounted(load)
 .opt-flag { font-size: 10.5px; font-weight: 600; color: #15803d; flex: none; }
 .q-exp { margin: 8px 0 0; font-size: 11.5px; line-height: 1.65; color: #46536b; }
 .q-quote {
-  margin: 6px 0 0;
-  padding: 7px 10px;
-  border-left: 2px solid var(--accent);
-  background: var(--accent-soft);
+  margin: 8px 0 0;
+  padding: 8px 11px;
+  border-left: 3px solid #2f7bff;
+  /* 卡片是白底，引用块不能用 --accent-soft（管理端把它覆写成半透明蓝，
+     叠在白卡上会发灰），固定浅蓝底 + 深字 */
+  background: #f1f6ff;
   border-radius: 0 6px 6px 0;
-  font-size: 11px;
-  line-height: 1.65;
-  color: #46536b;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #33415c;
 }
 .q-flags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
 .q-flags span {
   font-size: 10px;
-  color: var(--warning);
-  background: var(--warning-soft);
+  color: #a16207;
+  background: #fdf3de;
   border-radius: 5px;
   padding: 1px 6px;
 }
