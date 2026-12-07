@@ -1804,7 +1804,7 @@ onUnmounted(() => {
 }
 .side-col .card-h .more {
   font-size: 12px;
-  color: var(--muted);
+  color: #46536b;
 }
 .side-col .card-h .link {
   border: 0;
@@ -1825,7 +1825,9 @@ onUnmounted(() => {
   border-bottom: 0;
 }
 .ti-row span {
-  color: var(--muted);
+  /* 固定深色：此卡片是浅色渐变底，若依赖 --muted 继承，
+     在深色壁纸主题下可能拿到浅色值 */
+  color: #46536b;
 }
 .ti-row b {
   color: var(--ink);
@@ -1847,12 +1849,12 @@ onUnmounted(() => {
   margin: 0;
   font-size: 12px;
   line-height: 1.65;
-  color: var(--muted);
+  color: #46536b;
 }
 .side-tips ul {
   margin: 0;
   padding-left: 18px;
-  color: var(--muted);
+  color: #46536b;
   font-size: 12px;
   line-height: 1.8;
 }
