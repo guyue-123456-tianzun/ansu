@@ -94,11 +94,13 @@ body.student-theme .m-page .starter,
 body.student-theme .m-page .tips,
 body.student-theme .m-page .hint-card,
 body.student-theme .m-page .side-col .mcard {
-  /* 与首页 hero 大卡片同一套浅蓝高亮渐变，亮度对齐 */
+  /* 与首页 hero 大卡片同一套浅蓝高亮渐变，亮度对齐。
+     文字比全局浅色上下文再深一档：侧栏字号偏小（11.5–12px），
+     青灰在浅蓝渐变上容易显脏。 */
   --ink: #142033;
-  --ink-2: #43536a;
-  --muted: #55657a;
-  --faint: #5a6a7f;
+  --ink-2: #33415c;
+  --muted: #46536b;
+  --faint: #55657a;
   background:
     radial-gradient(120% 150% at 100% 0%, rgba(111, 208, 255, 0.22) 0%, rgba(111, 208, 255, 0) 55%),
     linear-gradient(135deg, rgba(250, 253, 255, 0.95) 0%, rgba(234, 244, 255, 0.93) 56%, rgba(223, 238, 255, 0.91) 100%);
@@ -108,7 +110,9 @@ body.student-theme .m-page .side-col .mcard {
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
 }
-/* 浅色底的卡片保持深色字（hero 有断电/预警变体，只换字色不换背景） */
+/* 承载白底/浅色底的容器统一声明为「浅色上下文」：字色变量恢复深色。
+   凡是内部有 background:#fff 的块，都要挂到这里，否则会继承深色壁纸的浅色变量，
+   表现为白底浅字、看不清。 */
 body.student-theme .m-page .hero,
 body.student-theme .m-page .alert-card,
 body.student-theme .m-page .material-card,
@@ -117,10 +121,18 @@ body.student-theme .m-page .compare-card,
 body.student-theme .m-page .review-item,
 body.student-theme .m-page .sig-card,
 body.student-theme .m-page .ev-card,
-body.student-theme .m-page .explain {
+body.student-theme .m-page .explain,
+body.student-theme .m-page .bottom,
+body.student-theme .m-page .btn,
+body.student-theme .m-page .seg,
+body.student-theme .m-page .chips button,
+body.student-theme .m-page .cats button,
+body.student-theme .m-page .answer,
+body.student-theme .m-page .chart-empty,
+body.student-theme .m-page .photo-add {
   --ink: #142033;
-  --ink-2: #43536a;
-  --muted: #55657a;
+  --ink-2: #33415c;
+  --muted: #4a5a72;
   --faint: #5a6a7f;
 }
 /* 底部标签栏：深色玻璃上浅色字。

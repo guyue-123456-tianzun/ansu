@@ -320,8 +320,10 @@ async function scrollToBottom() {
 .badge.ok { background: var(--success-soft); color: var(--success); }
 .badge.warn { background: var(--warning-soft); color: var(--warning); }
 .lat { margin-left: auto; font-size: 11px; color: var(--muted); }
-.a-text { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
-.loading { margin: 7px 0 0; font-size: 12px; color: var(--faint); }
+/* 回答气泡是白底，必须固定深色字：深色壁纸主题会把 --ink-2 覆写成浅蓝，
+   直接引用变量会出现白底浅字。 */
+.a-text { margin: 0; font-size: 12.5px; line-height: 1.75; color: #33415c; white-space: pre-wrap; }
+.loading { margin: 7px 0 0; font-size: 12px; color: #55657a; }
 
 .cites { margin-top: 9px; border-top: 1px dashed var(--line-soft); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }
 .cite {
@@ -331,9 +333,9 @@ async function scrollToBottom() {
   padding: 7px 9px;
 }
 .cite-top { display: flex; align-items: center; gap: 6px; }
-.cite-art { font-size: 11px; font-weight: 600; color: var(--accent); }
-.cite-doc { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cite-text { margin: 4px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.cite-art { font-size: 11.5px; font-weight: 600; color: var(--accent); }
+.cite-doc { font-size: 11.5px; color: #46536b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cite-text { margin: 4px 0 0; font-size: 11.5px; line-height: 1.65; color: #46536b; }
 
 .ask-bar {
   flex: none;

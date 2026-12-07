@@ -1803,8 +1803,8 @@ onUnmounted(() => {
   font-weight: 600;
 }
 .side-col .card-h .more {
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
 }
 .side-col .card-h .link {
   border: 0;
@@ -1819,7 +1819,7 @@ onUnmounted(() => {
   gap: 10px;
   min-height: 30px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ti-row:last-child {
   border-bottom: 0;
@@ -1845,16 +1845,16 @@ onUnmounted(() => {
 .side-material-body .material-item p,
 .side-empty {
   margin: 0;
-  font-size: 11.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.65;
   color: var(--muted);
 }
 .side-tips ul {
   margin: 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.75;
+  font-size: 12px;
+  line-height: 1.8;
 }
 .side-tips li {
   margin: 0;
