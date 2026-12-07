@@ -657,14 +657,14 @@ onMounted(load)
   border-radius: 5px;
   padding: 1px 6px;
 }
-.q-topic { font-size: 10.5px; color: var(--muted); }
-.q-diff { font-size: 10px; color: var(--faint); }
+.q-topic { font-size: 11px; color: #46536b; }
+.q-diff { font-size: 10.5px; color: #5a6a7f; }
 .q-status { margin-left: auto; font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 5px; }
 .q-status.ok { color: var(--success); background: var(--success-soft); }
 .q-status.warn { color: var(--warning); background: var(--warning-soft); }
 .q-status.accent { color: var(--accent); background: var(--accent-soft); }
 .q-status.danger { color: var(--danger); background: var(--danger-soft); }
-.q-stem { margin: 8px 0 0; font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--ink); }
+.q-stem { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.65; color: #142033; }
 .options { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .opt {
   display: flex;
@@ -673,8 +673,8 @@ onMounted(load)
   border: 1px solid var(--line-soft);
   border-radius: 8px;
   padding: 6px 9px;
-  font-size: 11.5px;
-  color: var(--ink-2);
+  font-size: 12px;
+  color: #33415c;
   min-width: 0;
 }
 .opt.correct { border-color: rgba(21, 128, 61, .32); background: rgba(34, 197, 94, .10); color: #14532d; font-weight: 600; }
@@ -694,16 +694,16 @@ onMounted(load)
 .opt.correct .opt-letter { background: rgba(34, 197, 94, .18); color: #14532d; }
 .opt-text { flex: 1; min-width: 0; }
 .opt-flag { font-size: 10.5px; font-weight: 600; color: #15803d; flex: none; }
-.q-exp { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.q-exp { margin: 8px 0 0; font-size: 11.5px; line-height: 1.65; color: #46536b; }
 .q-quote {
   margin: 6px 0 0;
   padding: 7px 10px;
   border-left: 2px solid var(--accent);
   background: var(--accent-soft);
   border-radius: 0 6px 6px 0;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+  color: #46536b;
 }
 .q-flags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
 .q-flags span {
