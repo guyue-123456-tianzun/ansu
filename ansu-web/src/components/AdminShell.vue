@@ -423,17 +423,19 @@ onUnmounted(() => {
 }
 .console-shell :deep(.content .search input) { background: transparent; border: 0; color: var(--ink); }
 .console-shell :deep(.content blockquote) {
-  background: rgba(255, 255, 255, .04);
-  border-color: rgba(122, 180, 240, .16);
-  color: var(--ink-2);
+  /* 出题审核卡片是白底，引用块也要用浅底深字 */
+  background: #f1f6ff;
+  border-color: #cfe0fb;
+  color: #33415c;
 }
 .console-shell :deep(.content .alert-box) {
   background: rgba(248, 113, 113, .10);
   border-color: rgba(248, 113, 113, .32);
 }
 .console-shell :deep(.content .q-card.approved) {
-  background: rgba(74, 222, 128, .07);
-  border-color: rgba(74, 222, 128, .26);
+  /* 已通过卷的卡片保持白底，仅用浅绿描边区分 */
+  background: #fbfefc;
+  border-color: #d8ecdf;
 }
 .console-shell :deep(.content .chunk-article) {
   background: rgba(255, 255, 255, .08);
@@ -464,17 +466,19 @@ onUnmounted(() => {
 }
 .console-shell :deep(.content .search input) { background: transparent; border: 0; color: var(--ink); }
 .console-shell :deep(.content blockquote) {
-  background: rgba(255, 255, 255, .04);
-  border-color: rgba(122, 180, 240, .16);
-  color: var(--ink-2);
+  /* 出题审核卡片是白底，引用块也要用浅底深字 */
+  background: #f1f6ff;
+  border-color: #cfe0fb;
+  color: #33415c;
 }
 .console-shell :deep(.content .alert-box) {
   background: rgba(248, 113, 113, .10);
   border-color: rgba(248, 113, 113, .32);
 }
 .console-shell :deep(.content .q-card.approved) {
-  background: rgba(74, 222, 128, .07);
-  border-color: rgba(74, 222, 128, .26);
+  /* 已通过卷的卡片保持白底，仅用浅绿描边区分 */
+  background: #fbfefc;
+  border-color: #d8ecdf;
 }
 .console-shell :deep(.content .chunk-article) {
   background: rgba(255, 255, 255, .08);

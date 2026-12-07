@@ -641,13 +641,15 @@ onMounted(load)
 .actions { display: flex; gap: 6px; }
 .questions { flex: 1; overflow-y: auto; padding: 10px 2px 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .q-card {
-  border: 1px solid var(--line-soft);
+  border: 1px solid #e3ebf5;
   border-radius: 12px;
   padding: 12px;
-  background: #fff;
+  /* 强制白底：AdminShell 会把内容区容器刷成深色渐变，
+     审核卡片需要独立的白色表面，与其他卷子保持一致 */
+  background: #fff !important;
 }
-.q-card.approved { background: #fbfefc; border-color: #d8ecdf; }
-.q-card.failed { background: #fffbfb; border-color: #f3cfcf; }
+.q-card.approved { background: #fbfefc !important; border-color: #d8ecdf; }
+.q-card.failed { background: #fffbfb !important; border-color: #f3cfcf; }
 .q-top { display: flex; align-items: center; gap: 8px; }
 .q-no {
   font-size: 10.5px;
