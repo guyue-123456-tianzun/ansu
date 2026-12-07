@@ -884,6 +884,8 @@ onUnmounted(() => {
   display: block;
   font-size: 12px;
   font-weight: 600;
+  /* 显式给色：此卡片为白底，不能继承页面级（深色壁纸用的）浅色变量 */
+  color: var(--ink);
 }
 .step .body p {
   margin: 3px 0 0;
@@ -950,9 +952,10 @@ onUnmounted(() => {
   flex: 1;
   height: 46px;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid #d7e2ef;
   background: #fff;
-  color: var(--ink);
+  /* 白底按钮固定深色字，不随学生端深色壁纸主题变化 */
+  color: #142033;
   font-size: 13px;
   font-weight: 500;
   display: flex;

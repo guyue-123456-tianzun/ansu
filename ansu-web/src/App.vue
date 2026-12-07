@@ -123,9 +123,10 @@ body.student-theme .m-page .explain {
   --muted: #55657a;
   --faint: #5a6a7f;
 }
-/* 底部标签栏 / 操作栏：深色玻璃上浅色字 */
-body.student-theme .m-page .m-tabbar,
-body.student-theme .m-page .bottom {
+/* 底部标签栏：深色玻璃上浅色字。
+   注意：只作用于 .m-tabbar。部分页面（告警详情、安全学习）的 .bottom
+   是白底操作栏，若一并套用浅色字会出现白底白字，故排除在外。 */
+body.student-theme .m-page .m-tabbar {
   --ink: var(--on-dark);
   --ink-2: var(--on-dark);
   --muted: var(--on-dark-muted);
@@ -133,6 +134,15 @@ body.student-theme .m-page .bottom {
   background: rgba(8, 26, 48, 0.9);
   border-color: rgba(150, 190, 235, 0.16);
   color: var(--on-dark);
+}
+
+/* 白底操作栏（.bottom 且自身为白底）：保持深色字，避免被页面级浅色变量污染 */
+body.student-theme .m-page .bottom {
+  --ink: #142033;
+  --ink-2: #43536a;
+  --muted: #55657a;
+  --faint: #5a6a7f;
+  color: var(--ink);
 }
 /* 弹出面板保持白底深字，避免浅色字落到白底上 */
 body.student-theme .m-page .sheet {
