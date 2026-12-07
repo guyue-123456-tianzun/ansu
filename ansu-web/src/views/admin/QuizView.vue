@@ -677,10 +677,11 @@ onMounted(load)
   color: var(--ink-2);
   min-width: 0;
 }
-.opt.correct { border-color: rgba(74, 222, 128, .35); background: rgba(74, 222, 128, .14); color: #d7fbe4; }
+.opt.correct { border-color: rgba(21, 128, 61, .32); background: rgba(34, 197, 94, .10); color: #14532d; font-weight: 600; }
 .opt-letter {
-  background: rgba(255, 255, 255, .08);
-  color: var(--ink-2);
+  /* 卡片是白底，字母块必须用浅底深字；早前按深色底写的半透明白会看不见 */
+  background: #eef2f7;
+  color: #43536a;
   width: 18px;
   height: 18px;
   border-radius: 5px;
@@ -690,9 +691,9 @@ onMounted(load)
   font-weight: 600;
   flex: none;
 }
-.opt.correct .opt-letter { background: rgba(74, 222, 128, .22); color: #a7f3c6; }
+.opt.correct .opt-letter { background: rgba(34, 197, 94, .18); color: #14532d; }
 .opt-text { flex: 1; min-width: 0; }
-.opt-flag { font-size: 9.5px; color: var(--success); flex: none; }
+.opt-flag { font-size: 10.5px; font-weight: 600; color: #15803d; flex: none; }
 .q-exp { margin: 8px 0 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
 .q-quote {
   margin: 6px 0 0;
