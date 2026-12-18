@@ -322,7 +322,7 @@ public class RegulationService {
                        c.embedding_json, d.title, d.version
                 FROM regulation_chunk c
                 JOIN regulation_document d ON d.id = c.document_id
-                WHERE d.status = 'ready'
+                WHERE d.status = 'ready' AND c.content NOT LIKE '# %'
                 """ + (documentId == null ? "" : " AND c.document_id = ?") + " ORDER BY c.document_id, c.chunk_no";
         List<Map<String, Object>> rows = documentId == null
                 ? jdbc.queryForList(sql)
@@ -333,13 +333,19 @@ public class RegulationService {
         int[] docFreq = new int[terms.size()];
         List<int[]> counts = new ArrayList<>(total);
         List<Integer> firstIdxList = new ArrayList<>(total);
-        for (Map<String, Object> row : rows) {
+        int[] titleCoverage = new int[total];
+        for (int r = 0; r < total; r++) {
+            Map<String, Object> row = rows.get(r);
             String lower = String.valueOf(row.get("content")).toLowerCase();
+            String titleLower = String.valueOf(row.get("title")).toLowerCase();
             int[] perTerm = new int[terms.size()];
             int firstIdx = -1;
             for (int t = 0; t < terms.size(); t++) {
                 int count = TextTokenizer.occurrences(lower, terms.get(t));
                 perTerm[t] = count;
+                if (titleLower.contains(terms.get(t))) {
+                    titleCoverage[r]++;
+                }
                 if (count > 0) {
                     docFreq[t]++;
                     int idx = lower.indexOf(terms.get(t));
@@ -380,6 +386,10 @@ public class RegulationService {
             }
             double kw = coverage == 0 ? 0
                     : rareScore + Math.min(frequency, 10) + (coverage == terms.size() ? 4 : 0);
+            // 问题带学校名时优先命中该校文档，避免校名只匹配到其他文档的泛词
+            if (kw > 0 && titleCoverage[r] >= 2) {
+                kw += titleCoverage[r] * 12;
+            }
             kwScores[r] = kw;
             termCoverage[r] = coverage;
             maxKw = Math.max(maxKw, kw);

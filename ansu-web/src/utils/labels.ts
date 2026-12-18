@@ -135,6 +135,7 @@ export const qaSourceText = (source?: string) => {
     rag: '依据条款',
     rule: '依据条款',
     fallback: '兜底回答',
+    commonsense: '常识回答',
     none: '未找到依据',
   }
   return map[source || ''] || '未找到依据'

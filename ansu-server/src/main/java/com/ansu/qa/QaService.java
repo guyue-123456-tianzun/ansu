@@ -44,8 +44,8 @@ public class QaService {
 
     public Map<String, Object> ask(UserPrincipal user, String rawQuestion) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
-        if (question.length() < 2) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题太短");
+        if (question.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入问题");
         }
         if (question.length() > 200) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题最多 200 字");
@@ -73,6 +73,8 @@ public class QaService {
             // 闲聊和通用问题交给侧车自由回答；侧车也不可用时才用固定话术。
             return chatOnly(user, question);
         }
+        // 多份规定都命中时只取匹配度最高的那一份，避免把多校/多条依据混在一起回答
+        items = singleRegulation(items);
 
         List<Map<String, Object>> snippets = new ArrayList<>();
         for (Map<String, Object> item : items) {
@@ -176,8 +178,14 @@ public class QaService {
             model = chat.get().model();
             latency = chat.get().latencyMs();
         } else {
-            answer = localChatFallback(question);
-            hitSource = "rule";
+            var common = CommonsenseAnswers.answer(question);
+            if (common.isPresent()) {
+                answer = common.get();
+                hitSource = "commonsense";
+            } else {
+                answer = localChatFallback(question);
+                hitSource = "rule";
+            }
         }
         Map<String, Object> data = buildData(question, answer, hitSource, List.of(), model, latency);
         log(user, question, hitSource, answer, List.of(), latency, chat.isPresent(), List.of(), data);
@@ -203,6 +211,24 @@ public class QaService {
             return "晚安，注意用电安全。";
         }
         return "规定库里没有检索到与「" + question + "」直接相关的条款。可以换个说法，或直接联系宿管确认。";
+    }
+
+    /** 只保留首条命中对应的文档分块（最多 2 块），回答只依据一份规定。 */
+    private List<Map<String, Object>> singleRegulation(List<Map<String, Object>> items) {
+        if (items.size() <= 1) {
+            return items;
+        }
+        long docId = ((Number) items.get(0).get("document_id")).longValue();
+        List<Map<String, Object>> kept = new ArrayList<>();
+        for (Map<String, Object> item : items) {
+            if (item.get("document_id") instanceof Number n && n.longValue() == docId) {
+                kept.add(item);
+            }
+            if (kept.size() >= 2) {
+                break;
+            }
+        }
+        return kept.isEmpty() ? List.of(items.get(0)) : kept;
     }
 
     /** 取分数最高的 5 块：向量检索下同一问题常有多条相关条款，4 条容易漏掉处置细节。 */
@@ -325,6 +351,7 @@ public class QaService {
         return switch (hitSource) {
             case "fallback" -> "fallback";
             case "rule" -> "rule";
+            case "commonsense" -> "rule";
             case "chat" -> "llm";
             default -> "rag";
         };

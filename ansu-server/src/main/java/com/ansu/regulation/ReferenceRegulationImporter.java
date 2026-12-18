@@ -45,7 +45,17 @@ public class ReferenceRegulationImporter implements ApplicationRunner {
             new SeedDoc("北京邮电大学学生公寓用电须知（后勤部·摘录）",
                     "regulations/reference/bupt-dorm-electricity.md", "ref-bupt", "v1.0", null),
             new SeedDoc("鄂尔多斯应用技术学院学生宿舍用电负载管理与安全规定（通知·摘录）",
-                    "regulations/reference/oit-load-management-2025.md", "ref-oit", "v1.0", LocalDate.of(2025, 11, 3)));
+                    "regulations/reference/oit-load-management-2025.md", "ref-oit", "v1.0", LocalDate.of(2025, 11, 3)),
+            new SeedDoc("北京信息科技大学学生宿舍管理规定（节选）",
+                    "regulations/reference/bistu-dorm-rules.md", "ref-bistu", "v1.0", null),
+            new SeedDoc("延安大学西安创新学院学生公寓智能控电管理办法（修订·节选）",
+                    "regulations/reference/xacxxy-smart-power-2026.md", "ref-xacxxy", "v1.0", null),
+            new SeedDoc("邵阳学院学生宿舍消防安全用电规定（通知·摘录）",
+                    "regulations/reference/hnsyu-dorm-fire-safety.md", "ref-hnsyu", "v1.0", null),
+            new SeedDoc("湖州学院学生公寓违章电器管理规定（通知·摘录）",
+                    "regulations/reference/huzhou-college-dorm-appliances.md", "ref-huzhou", "v1.0", null),
+            new SeedDoc("湖南工学院商学院学生宿舍管理规定（节选）",
+                    "regulations/reference/hnit-dorm-rules.md", "ref-hnit", "v1.0", null));
 
     public record SeedDoc(String title, String resource, String category, String version, LocalDate effectiveFrom) {
     }
