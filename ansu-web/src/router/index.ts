@@ -36,6 +36,7 @@ const router = createRouter({
     { path: '/admin/alerts/:id', component: () => import('../views/admin/AlertDetailView.vue'), meta: { title: '告警详情', roles: ADMIN_ROLES } },
     { path: '/m/home', component: () => import('../views/student/HomeView.vue'), meta: { title: '首页', roles: ['student'] } },
     { path: '/m/notifications', component: () => import('../views/NotificationView.vue'), meta: { title: '通知', roles: ['student'] } },
+    { path: '/m/profile', component: () => import('../views/student/ProfileView.vue'), meta: { title: '我的', roles: ['student'] } },
     { path: '/m/repairs', component: () => import('../views/student/MyRepairsView.vue'), meta: { title: '我的报修', roles: ['student'] } },
     { path: '/m/qa', component: () => import('../views/student/QaView.vue'), meta: { title: '问规定', roles: ['student'] } },
     { path: '/admin/notifications', component: () => import('../views/admin/NotificationsView.vue'), meta: { title: '通知', roles: ADMIN_ROLES } },

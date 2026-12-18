@@ -14,12 +14,7 @@
           <div class="s">学生端</div>
         </div>
       </div>
-      <nav class="desk-nav" aria-label="学生端导航">
-        <button @click="router.push('/m/home')">首页</button>
-        <button @click="router.push('/m/notifications')">通知</button>
-        <button class="on" @click="router.push('/m/repairs')">报修</button>
-        <button @click="router.push('/m/qa')">问规定</button>
-      </nav>
+      <StudentTopNav active="repairs" />
       <div class="right">
         <button class="icon" aria-label="返回" @click="router.back()">
           <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -88,6 +83,7 @@
       </section>
       <div class="tail" />
     </div>
+    <StudentTabbar active="repairs" />
     <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="uploadPhoto" />
   </div>
 </template>
@@ -98,6 +94,8 @@ import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { ElMessage } from '../../utils/feedback'
 import { repairCategoryText, repairStatusText } from '../../utils/labels'
+import StudentTabbar from '../../components/StudentTabbar.vue'
+import StudentTopNav from '../../components/StudentTopNav.vue'
 
 const router = useRouter()
 const categories = [

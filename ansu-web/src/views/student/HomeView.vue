@@ -14,12 +14,7 @@
           <div class="s">学生端</div>
         </div>
       </div>
-      <nav class="desk-nav" aria-label="学生端导航">
-        <button class="on" @click="router.push('/m/home')">首页</button>
-        <button @click="router.push('/m/notifications')">通知<span v-if="overview?.unread_notifications" class="nav-dot">{{ overview.unread_notifications }}</span></button>
-        <button @click="goRepairs">报修</button>
-        <button @click="goQa">问规定</button>
-      </nav>
+      <StudentTopNav active="home" />
       <div class="right">
         <button
           class="icon-btn"
@@ -29,7 +24,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke-width="1.7" stroke-linecap="round" /></svg>
           <span v-if="overview?.unread_notifications" class="badge" aria-hidden="true">{{ overview.unread_notifications }}</span>
         </button>
-        <button class="avatar" @click="profileOpen = true">{{ avatarLetter }}</button>
+        <button class="avatar" @click="router.push('/m/profile')">{{ avatarLetter }}</button>
       </div>
     </header>
 
@@ -302,20 +297,7 @@
     </div>
 
     <!-- 底部导航 -->
-    <nav class="m-tabbar">
-      <button class="tab active" @click="router.push('/m/home')">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9.5L12 4l8 5.5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9.5 20v-5h5v5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-        首页<span class="dot-ind" />
-      </button>
-      <button class="tab" @click="router.push('/m/notifications')">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8L6 17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M10.2 20a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        通知<span v-if="overview?.unread_notifications" class="tab-badge">{{ overview.unread_notifications }}</span>
-      </button>
-      <button class="tab" @click="profileOpen = true">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.7" /><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-        我的
-      </button>
-    </nav>
+    <StudentTabbar active="home" :unread="overview?.unread_notifications ?? 0" />
 
     <!-- 我的 -->
     <div v-if="profileOpen" class="sheet-mask" @click.self="profileOpen = false">
@@ -349,6 +331,8 @@ import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
 import { alertStatusText, dormStatusText, lockRemainingText } from '../../utils/labels'
+import StudentTabbar from '../../components/StudentTabbar.vue'
+import StudentTopNav from '../../components/StudentTopNav.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
