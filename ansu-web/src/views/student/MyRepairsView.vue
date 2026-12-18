@@ -307,7 +307,7 @@ onMounted(load)
   border: 1px dashed #c6d3e2; background: #fbfdff; color: var(--accent); font-size: 12px; cursor: pointer;
 }
 .photo-pick:active { background: var(--accent-soft); }
-.photo-hint { font-size: 10px; color: var(--faint); }
+.photo-hint { font-size: 11px; color: var(--muted); }
 .photo-preview { position: relative; width: 56px; height: 56px; }
 .photo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .photo-remove {
@@ -359,6 +359,10 @@ textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
+textarea::placeholder {
+  color: #5f6f86;
+  opacity: 1;
+}
 .submit {
   margin-top: 12px;
   width: 100%;
@@ -404,7 +408,7 @@ textarea:focus {
   padding: 0 2px 8px;
 }
 .list-head h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
-.list-head span { font-size: 11px; color: var(--faint); }
+.list-head span { font-size: 11.5px; color: var(--muted); }
 .ticket {
   background: #fff;
   border: 1px solid rgba(20, 32, 51, 0.06);
@@ -433,15 +437,15 @@ textarea:focus {
 .status.accepted, .status.processing { color: var(--accent); background: var(--accent-soft); }
 .status.done { color: var(--success); background: var(--success-soft); }
 .status.closed { color: var(--info); background: var(--info-soft); }
-.when { margin-left: auto; font-size: 10.5px; color: var(--faint); }
+.when { margin-left: auto; font-size: 11px; color: var(--muted); }
 .desc { margin: 8px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
 .t-foot {
   margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
-  color: var(--faint);
+  font-size: 11.5px;
+  color: var(--muted);
 }
 .rate-hint { color: var(--success); }
 .stars { color: #d97706; letter-spacing: 2px; }
@@ -488,8 +492,10 @@ textarea:focus {
 .empty {
   padding: 28px 8px;
   text-align: center;
-  font-size: 12px;
-  color: var(--faint);
+  font-size: 13px;
+  font-weight: 500;
+  color: #33415c;
+  letter-spacing: 0.2px;
 }
 .tail { height: 12px; }
 

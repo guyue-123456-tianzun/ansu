@@ -106,10 +106,24 @@ public class QaService {
             latency = ai.get().latencyMs();
         } else {
             Map<String, Object> top = items.get(0);
-            answer = "根据《" + top.get("document_title") + "》"
-                    + (top.get("article_no") == null ? "" : top.get("article_no"))
-                    + "：" + abbreviate(String.valueOf(top.get("content")), 90)
-                    + "……。完整条款可在规定库查看，或联系宿管确认。";
+            String content = String.valueOf(top.get("content"));
+            String snippetText = String.valueOf(top.getOrDefault("snippet", content));
+            String articleLabel = top.get("article_no") == null ? "" : String.valueOf(top.get("article_no"));
+            // 一个块可能跨条：优先取命中片段里出现的条号，避免答案与所引条文对不上
+            java.util.regex.Matcher inSnippet = java.util.regex.Pattern
+                    .compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(snippetText);
+            if (inSnippet.find()) {
+                articleLabel = inSnippet.group(1);
+            } else {
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(content);
+                if (m.find()) {
+                    articleLabel = m.group(1);
+                }
+            }
+            answer = "根据《" + top.get("document_title") + "》" + articleLabel
+                    + "：" + abbreviate(snippetText, 140)
+                    + "。完整条款可在规定库查看，或联系宿管确认。";
             hitSource = "fallback";
             citations = citationsFor(List.of(((Number) top.get("chunk_id")).longValue()), items, answer);
             latency = System.currentTimeMillis() - started;
