@@ -11,7 +11,7 @@
 
 ```text
 ansu/
-├─ ansu-server/        Java 21 + Spring Boot 3.3
+├─ ansu-server/        Java 17 + Spring Boot 3.3
 ├─ ansu-ai/            Python 3.11 + FastAPI（health / RAG health）
 ├─ ansu-web/           Vue3 + Vite（登录 / 管理壳 / 学生壳）
 ├─ scripts/            smoke / reset
@@ -32,7 +32,7 @@ ansu/
 
 ## 快速启动（当前默认：本机 MySQL 3306）
 
-`.env` 已指向本机 MySQL `127.0.0.1:3306`，并已执行过 `scripts/init-db.py`；`ansu` 库、`ansu` 账号、23 表、20 寝种子都已就绪。
+`.env` 已指向本机 MySQL `127.0.0.1:3306`；启动脚本会自动执行 `scripts/init-db.ps1` 建库建账号，后端启动时由 Flyway V1–V13 建 26 张表并写入 20 寝种子。
 
 ### 1) 确认 MySQL 服务
 
@@ -55,7 +55,7 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 
 ## 一键启动（推荐）
 
-前置：MySQL 已启动（3306）；`ansu-web/node_modules` 已安装。
+前置：MySQL 已启动（3306）。交付包已预置后端 jar 与前端 dist，首次启动无需安装依赖。
 
 在项目根**双击 `启动安宿.bat`**，或执行：
 
@@ -65,20 +65,21 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 
 脚本会：
 
-1. 检查 MySQL 3306；
-2. 8080 没有服务时，新开「AnSu Backend」窗口；
-3. 5173 没有服务时，新开「AnSu Web」窗口；
-4. 等健康检查通过，自动打开 `http://127.0.0.1:5173/login`；
+1. 检查 MySQL 3306，并幂等初始化数据库（建库 / 建账号 / 授权）；
+2. 8080 没有服务时，启动后端（预置 jar；源码或配置有变更时自动重新打包）；
+3. 检测到 `ansu-web/dist` 与源码版本一致时由后端直接托管（8080）；否则启动 Vite 开发服务 5173；
+4. 等健康检查通过，自动打开浏览器（生产托管 `http://127.0.0.1:8080/`，开发模式 `http://127.0.0.1:5173/login`）；
 5. 如果服务已在运行，只打开浏览器，不重复启动。
 
 可选参数：
 
 ```bat
 .\scripts\start-ansu.ps1 -WithAI     # 同时启动 AI 侧车 8000
+.\scripts\start-ansu.ps1 -Rebuild    # 强制重新打包后端
 .\scripts\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
 ```
 
-也可以双击 `停止安宿.bat`。后端与前端的日志直接在各自窗口里看，PID 存在 `logs/`。
+也可以双击 `停止安宿.bat`。日志在 `logs\`（`backend.out.log` / `backend.err.log`）。
 
 ### 手动启动（排错用）
 
@@ -86,7 +87,7 @@ Windows 服务里确认 `MySQL80` 正在运行，或：
 
 ```bash
 cd ansu-server
-mvn spring-boot:run -Dspring-boot.run.profiles=demo
+mvn spring-boot:run
 ```
 
 前端：
@@ -104,7 +105,7 @@ source .venv/Scripts/activate
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-打开 `http://127.0.0.1:5173/login`，学生默认 314。
+打开 `http://127.0.0.1:5173/login`（生产托管直接从 `http://127.0.0.1:8080/` 进入），学生默认 314。
 
 ### 可选：改用 Docker MySQL
 
@@ -155,7 +156,7 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 已实现
 
-- `V1__schema.sql`：23 表（16 核心 + 6 RAG + 1 刷新令牌）
+- `V1__schema.sql`：23 表（16 核心 + 6 RAG + 1 刷新令牌）；V2–V13 增量迁移后共 26 表（V10 `event_signature`、V12 `event_read`、V13 `event_read_watermark`）
 - `V2__seed.sql`：1 号楼、20 寝（含 314/315）、各角色初始账号
 - `thresholds.yaml`：版本、时间带、白名单、信用、定时器（含 `night_limit_w: 400`）
 - `POST /api/auth/role`：学生按宿舍、宿管按角色签发 12h JWT；`/api/auth/login` 保留给管理员/内部账号
@@ -419,21 +420,23 @@ curl -s http://127.0.0.1:8080/api/safety/thresholds \
 
 ## 下一批
 
-1. 报修图片上传与派单
-2. 出题难度配比与题干相似度去重
-3. 报修图片上传与派单
+1. `LoadEvaluator` 基线窗口可配置化（当前 5 秒硬编码），并验证 1 秒采样
+2. 白名单 / PFC 排除接入实时判定主链路
+3. 真实硬件 / 边缘网关方案现场核验
+
+详见 [docs/项目进度与变更记录.md](docs/项目进度与变更记录.md) 待办清单。
 
 ## 当前验证状态
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| SQL 23 表 | **通过** | 本机 MySQL 8.0 实际执行；Flyway v1/v2 成功 |
-| `thresholds.yaml` | 通过 | PyYAML 解析成功；version=2026.11.1，night_limit=400 |
+| SQL 26 表 | **通过** | 本机 MySQL 8.0 实际执行；Flyway V1–V13 成功 |
+| `thresholds.yaml` | 通过 | PyYAML 解析成功；version=2026.12.1，night_limit=400 |
 | Python health | 通过 | `/ai/health` 200；无令牌 401；`/ai/rag/health` 200 |
 | 前端 | 通过 | `npm run build` 成功 |
 | 鉴权 | 通过 | 学生 314 拿 JWT；admin 拿 JWT；无 token 访问阈值 401 |
-| Java | **编译/打包/运行通过** | JDK17；`mvn spring-boot:run -Dspring-boot.run.profiles=demo` 已验证；`/api/health` 返回 ok |
-| MySQL/Flyway | **通过** | 本机 MySQL 8.0（3306）；Flyway 应用 2 个迁移；20 寝 + 阈值版本已入库 |
+| Java | **编译/打包/运行通过** | JDK17；`mvn package` 与 `java -jar` 已验证；`/api/health` 返回 ok |
+| MySQL/Flyway | **通过** | 本机 MySQL 8.0（3306）；Flyway 应用 V1–V13（26 表）；20 寝 + 阈值版本已入库 |
 | S2 主链路 | **通过** | 20 寝/曲线正常；注入 800W → 5 秒 cut_off；信用 100→92；学生证据 8 点；重置后恢复 20 正常/100 分 |
 | S3 申诉/学习/恢复 | **通过** | 撤除/申诉/学习均恢复；恢复后功率 32W；申诉信用回 100；学习信用 92→95；重置后 100 分、0 未读 |
 
