@@ -1,449 +1,382 @@
-# 安宿 · 学生社区用电安全平台
+<div align="center">
 
-> 学生 / 宿管双身份入口、分层处置、全站智能助手、实时负荷与完整处置闭环。
-> 后端 Spring Boot + MySQL，前端 Vue 3 + Vite，AI 侧车可选。
+# 安宿 AnSu · 高校宿舍用电安全共治平台
 
-**交付文档**：[项目设计文档](docs/项目设计文档.md)（为什么这样设计）｜[项目开发文档](docs/项目开发文档.md)（如何实现和部署）。
+**从"识别一次违规"到"完成一次安全教育"的完整闭环。**
 
-**项目级文档（先读）**：[项目进度与变更记录](docs/项目进度与变更记录.md)（动手前必读，改完需同步更新）｜[算法外置与边缘网关升级方案](docs/算法外置与边缘网关升级方案.md)｜[项目介绍 Word](docs/安宿AnSu项目介绍.docx)。
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F)
+![Vue](https://img.shields.io/badge/Vue-3.5-42b883)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1)
+![Flyway](https://img.shields.io/badge/Flyway-V1--V13-CC0200)
+![Python](https://img.shields.io/badge/Python-3.12%20(optional)-3776AB)
+![Stage](https://img.shields.io/badge/stage-demo%20%C2%B7%20simulated-blue)
 
-## 目录
+[项目介绍 Word](docs/安宿AnSu项目介绍.docx) · [设计文档](docs/项目设计文档.md) · [开发文档](docs/项目开发文档.md) · [算法外置与边缘网关方案](docs/算法外置与边缘网关升级方案.md) · [进度与变更记录](docs/项目进度与变更记录.md)
+
+</div>
+
+---
+
+## 📖 这是什么
+
+安宿（AnSu）是一套面向高校学生社区的**宿舍用电安全共治平台**。
+
+多数宿舍限电系统还停在"总功率限流"这一代：用电器一多就跳闸，分不清是电脑还是热得快；就算识别到了，也只是断电了事，告警之后既没有证据，也没有教育，学生不服、宿管疲于奔命。
+
+安宿把重心放在**识别之后的处置**：
+
+- **看得见**——只看"新增负荷阶跃 ΔP + 功率因数 PF + 持续时间"三项联合判断，不用拆插座也能认出阻性违规电器；每条告警固化 8 点功率证据与判定依据。
+- **说得清**——告警解释、规定问答、值班简报全部可由大模型生成，但**护栏校验数字来源**，对不上就回退模板，绝不编造。
+- **闭环管**——提醒 → 证据 → 申诉 → 安全学习 → 恢复供电 → 复盘简报，全流程在线留痕；信用分、分层处置、24 小时内第 3 次违规锁定，一整套规则都在 `thresholds.yaml` 里版本化管理。
+- **能外置**——识别规则与阈值全部在软件侧，为"算法外置、边缘网关低成本升级老旧限电表"留好了接口（见 [延伸方案](docs/算法外置与边缘网关升级方案.md)，当前为方案阶段，未接真实硬件）。
+
+> **当前阶段：软件演示版。** 遥测数据为模拟源（20 间宿舍），"分闸"为软件状态模拟，不控制真实继电器、不触碰强电。真实电表接入与边缘网关属于规划/方案，详见文末 [边界声明](#-边界声明)。
+
+---
+
+## 🖼️ 界面预览
+
+| 管理端 · 安全大屏 | 学生端 · 宿舍首页 |
+|---|---|
+| ![安全大屏](docs/ui/screenshots-p3/command/01-command-center.png) | ![学生首页](docs/ui/screenshots-p3/home/05-home-new.png) |
+| **学生端 · 告警详情（严重档）** | **学生端 · 安全学习** |
+| ![告警详情](docs/ui/screenshots-p3/tier/01-severe.png) | ![安全学习](docs/ui/screenshots-p3/learning/01-question.png) |
+
+| 登录入口 | 学生端 · 规定问答 |
+|---|---|
+| ![登录页](docs/ui/screenshots-p3/login/01-login-dynamic.png) | ![规定问答](docs/ui/screenshots-p3/ai-qa/02-vector-qa.png) |
+
+更多截图（管理端各模块、锁定/警告档、简报、出题工作台等）见 [`docs/ui/`](docs/ui/)。
+
+---
+
+## ✨ 核心功能
+
+### 1. 负荷事件识别（项目的心脏）
+
+不依赖硬件厂商的"恶性负载算法"，在软件侧用三个电表就能读到的标量做联合判定：
+
+| 特征 | 默认判据 | 含义 |
+|---|---|---|
+| 新增负荷 ΔP | ≥ 300 W | 只认"最近约 5 秒的阶跃"，正常电器陆续开启不会累加误判 |
+| 功率因数 PF | ≥ 0.95 | 电阻性负载的典型特征 |
+| 持续时间 | ≥ 3 s | 瞬时毛刺不触发 |
+| 同签名累计 | 10 秒内同签名 ΔP 之和 + 本次 ≥ 800 W | 小功率违规电器多次/多台叠加也能识别 |
+
+- **只认 `resistive_like`**（PF ≥ 0.985）转阻性告警；`pc_like`（0.90–0.985）与 `motor_like`（< 0.90）只记事件签名，不误伤电脑和吹风机。
+- **总功率兜底优先**：夜间（23:00–06:00）≥ 400 W、洗漱（19:00–23:00）≥ 2000 W、其余 ≥ 1500 W 时先走 `overload` 过载通知，不按违规分闸。
+- 所有阈值集中在 [`thresholds.yaml`](ansu-server/src/main/resources/thresholds.yaml)（当前 `version: 2026.12.1`），改规则不用改代码。
+
+### 2. 分层处置与信用分
+
+| 档位 | 触发 | 处置 | 恢复 |
+|---|---|---|---|
+| 警告 `warning` | 阻性特征成立，功率在处置线（白天 500 W / 夜间 400 W）到 800 W 之间 | 扣 5 分、告警、**不断电** | 通过安全学习后消除 |
+| 严重 `severe` | 阻性特征成立，ΔP ≥ 800 W | **立即模拟分闸**、扣 30 分、通知学生与管理员 | 学习通过或申诉通过才恢复 |
+| 低信用整改 `minor` | 警告扣分后信用分 < 60 | 立即分闸、进入整改 | 学习或申诉恢复 |
+
+- 信用分 0–100：基础 100，违规扣分、安全学习通过可加分（每门课每自然月 +3、每月上限 6），申诉通过回滚扣分。
+- 24 小时内第 3 次违规 → `locked` 锁定 3 小时，期间不建新告警、不扣分，到期自动解锁；管理员可带理由手动解锁（写 `action_log`）。
+
+> 细则见 [docs/tiered-policy.md](docs/tiered-policy.md)、[docs/s4-lock.md](docs/s4-lock.md)。
+
+### 3. 证据链、申诉与安全学习
+
+- 每条告警固化 **8 点功率曲线快照 + 判定依据 + 事件签名**，学生端可以逐条核对。
+- 学生可**撤除负载**、**提交申诉**（宿管/管理员在申诉工作台审核，通过则回滚扣分并恢复），或**完成安全学习**（3 段材料 + 5 道题）。
+- 学习不及格出 **B 卷重试**，通过后逐题解析；每门课每自然月 +3 分、每月上限 6 分。
+- **30 秒恢复倒计时**：撤除后等满恢复窗口，按低功率条件自动回到 `normal`。
+
+### 4. 大模型只做"解释、问答、出题、简报"
+
+AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级为规则与模板，**不参与任何判定**：
+
+| 能力 | 说明 | 降级 |
+|---|---|---|
+| 规定问答 | 条款检索（0.65 向量 + 0.35 关键词混合）+ 引用护栏；无关问题直说"没找到依据" | 关键词检索 + 模板 |
+| 告警解释 | 只依据告警事实与规则生成三段式解释，数字来源校验 | 模板 |
+| 值班简报 | 按日/周聚合告警、锁定、申诉、学习，输出四章节 Markdown | 模板 |
+| 智能出题 | 依据规定条文生成 A/B 两卷候选题，逐题人工审核后才能发布 | 规则出题 |
+| 全站助手 | 登录后所有角色页可用（"小安"），SSE 流式输出，带条款引用 | 普通问答接口 |
+
+- 本地向量模型 `bge-small-zh-v1.5`（fastembed/ONNX）；cross-encoder 重排代码就绪、默认关闭。
+- 所有 AI 产物落库记录 `model / latency_ms / guard_json`，出题工作台支持逐题通过/驳回/编辑、批量审核。
+
+### 5. 工单、简报与运营
+
+- **报修工单**：`open → accepted → processing → done → closed` 严格状态机；创建即按技能与在手单量**自动派单**，10 秒兜底扫描；支持拍照上传（≤5 MB）。
+- **值班简报**：每天 07:30 自动生成前一日日报、周一 07:35 生成周报，支持预览、确认、下载；已确认不覆盖。
+- **通知中心**：outbox 派发 + 失败退避重试（最多 3 次）、游标分页、未读计数。
+- **运营分析**：问答总量、命中率、平均/P95 耗时、来源分布、近 7/30 天趋势。
+- **多角色工作台**：学生端、宿管/管理员端、维修工（只看自己的单）、辅导员（只读概览）。
+
+### 6. 工程与体验
+
+- 无障碍：axe-core WCAG A/AA 扫描 19 个页面 0 违规（[docs/a11y-report.md](docs/a11y-report.md)）。
+- 全站回归：6 个角色 × 22 条路由 × 3 档宽度、22 个接口、9 步主链路全部通过（[docs/regression-report.md](docs/regression-report.md)）。
+- 数据凭证接口：`GET /api/admin/provenance` 返回规则版本、模型、分块向量化与迁移记录，回答"数字从哪来"（前端独立页面入口目前重定向到数据分析页）。
+
+---
+
+## 🏗️ 系统架构
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│  前端  ansu-web（Vue 3 + Vite + TypeScript + Pinia + ECharts）   │
+│  学生端 /m/*  ·  宿管·管理 /admin/*  ·  维修 /repair/*  ·  辅导员  │
+│  ·  全站智能助手（SSE 流式）  ·  Element Plus 按需引入            │
+└───────────────────────────┬──────────────────────────────────────┘
+                            │  /api  （JWT · 12h）
+┌───────────────────────────▼──────────────────────────────────────┐
+│  业务后端  ansu-server（Spring Boot 3.3 + JdbcTemplate + Flyway） │
+│  遥测采样 → LoadEvaluator（每 2s 评估）→ SafetyEngine（规则）      │
+│  → EventSignatureService（标量签名/累计）→ AlertService（证据快照）│
+│  申诉 · 学习 · 信用分 · 锁定 · 报修派单 · 简报 · 规定/出题 · 通知  │
+└──────────┬───────────────────────────────┬───────────────────────┘
+           │ JDBC                          │ HTTP + X-Internal-Token
+┌──────────▼──────────┐        ┌───────────▼──────────────────────┐
+│  MySQL 8（26 张表）  │        │  AI 侧车  ansu-ai（FastAPI，可选）│
+│  Flyway V1–V13      │        │  GLM 出题/解释/简报/问答 · bge-small│
+│  20 间宿舍种子数据   │        │  失败自动降级到模板/关键词检索     │
+└─────────────────────┘        └──────────────────────────────────┘
+```
+
+### 技术栈
+
+| 层 | 技术 | 版本 |
+|---|---|---|
+| 后端 | Java · Spring Boot · Spring Security · JdbcTemplate · MyBatis-Plus · JJWT · Flyway | Java 17 / Boot 3.3.5 / Flyway V1–V13 |
+| 数据库 | MySQL（utf8mb4，`docker-compose.yml` 提供 8.0 镜像） | 8.0.16+ |
+| 前端 | Vue · Vite · TypeScript · Pinia · Vue Router · Element Plus · ECharts | Vue 3.5 / Vite 5.4 |
+| AI 侧车（可选） | Python · FastAPI · Uvicorn · 智谱 GLM · fastembed（bge-small-zh-v1.5） | Python 3.12（3.13 未验证） |
+| 测试/回归 | JUnit 5、`scripts/regression/`（Python API 冒烟 + Node/Playwright 路由回归） | — |
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+
+| 组件 | 版本 | 是否必需 |
+|---|---|---|
+| JDK | 17+ | 必需 |
+| Maven | 3.9+ | 首次构建必需（脚本会自动打包后端） |
+| Node.js | 18+（推荐 20 LTS） | 首次构建前端必需 |
+| MySQL | 8.0.16+ | 必需（本机 3306 或 Docker 3307） |
+| Python | 3.12 | 可选（仅 AI 侧车需要） |
+
+### 方式一：一键启动（Windows，推荐）
+
+1. 确保 MySQL 80 服务已启动、端口 3306 可连；
+2. **双击 `启动安宿.bat`**，或：
+
+```powershell
+.\scripts\start-ansu.ps1              # 默认
+.\scripts\start-ansu.ps1 -WithAI      # 同时启动 AI 侧车（8000）
+.\scripts\start-ansu.ps1 -Rebuild     # 强制重新打包后端
+.\scripts\start-ansu.ps1 -Stop        # 停止全部服务
+```
+
+脚本会依次完成：
+
+1. 首次运行由 `.env.example` 生成 `.env`（**请先把 `MYSQL_ROOT_PASSWORD` 改成本机 MySQL root 密码**）；
+2. `scripts/init-db.ps1` 幂等建库 / 建账号 / 授权；
+3. 启动后端 8080（无 jar 或源码变更时自动 `mvn package`）；
+4. 前端：`dist` 版本与源码一致时由后端直接托管（8080），否则自动 `npm install` 并启动 Vite 5173；
+5. 等待健康检查通过后打开浏览器。
+
+日志在 `logs/`（`backend.out.log` / `web.out.log` / `ai.out.log` / `mvn-package.log`）。停止也可双击 `停止安宿.bat`。
+
+### 方式二：手动启动（排错 / 非 Windows）
+
+```bash
+# 0) 准备数据库（任选其一）
+#    a. 本机 MySQL 3306：按 .env.example 建库建账号
+#    b. Docker MySQL（宿主机 3307，不冲突）：
+docker compose up -d mysql
+#    并在 .env 中把 DB_URL 端口改为 3307
+
+# 1) 后端 8080（首次启动由 Flyway 建 26 张表并写入 20 间宿舍种子）
+cd ansu-server
+mvn -q package -DskipTests
+java -jar target/ansu-server-0.1.0.jar --server.port=8080
+
+# 2) 前端 5173（另开终端）
+cd ansu-web
+npm install
+npm run dev
+
+# 3) AI 侧车 8000（可选，另开终端）
+cd ansu-ai
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+.venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+> 依赖较重的 RAG 解析/向量组件（PyMuPDF、fastembed 等）在 `requirements-rag.txt`，按需安装；未安装时侧车自动退回关键词检索。
+
+### 访问与登录
+
+打开 **http://127.0.0.1:8080/login**（开发模式为 5173，生产预览 `npm run preview` 为 4173）。
+
+| 身份 | 进入方式 | 进入后 |
+|---|---|---|
+| 学生 | 下拉选择宿舍（1 号楼 101–405） | 学生首页 `/m/home` |
+| 宿管 | 直接进入 | 安全大屏 `/admin/dashboard` |
+
+后端接口为 `POST /api/auth/role`。管理员、维修工、辅导员账号保留在数据库与内部接口中，不在登录页展示（初始密码见 `V9__formal_accounts.sql`，部署后请修改）。
+
+### 演示数据
+
+- 宿管登录后，安全大屏右上角 **「+ 注入测试数据」** 或 `POST /api/admin/test/inject`（需宿管/管理员 token）：
+  `{"dormId":314,"scenario":"heater"}`，`scenario` 可选 `normal / heater / two_heaters / mixed / motor`。
+- 导入 7 天负荷曲线与告警/申诉/报修/通知/简报等演示数据：`.\scripts\demo-data.ps1`（可重复执行）。
+- 冒烟：
+
+```bash
+curl -s http://127.0.0.1:8080/api/health
+curl -s -X POST http://127.0.0.1:8080/api/auth/role \
+  -H 'Content-Type: application/json' -d '{"role":"student","dormId":314}'
+```
+
+### 配置说明
+
+配置全部走环境变量，模板见 [`.env.example`](.env.example)：
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | 本机 3306 / `ansu` / `ansu` | 数据库连接 |
+| `MYSQL_ROOT_PASSWORD` | `CHANGE_ME` | 仅 `init-db.ps1` 建库用，**必须修改** |
+| `JWT_SECRET` | 开发占位值 | 至少 32 字节，生产请替换 |
+| `TELEMETRY_ENABLED` | `true` | 接真实表后设 `false` |
+| `TELEMETRY_TICK_MS` / `TELEMETRY_EVALUATE_MS` | 5000 / 2000 | 模拟采样周期 / 评估周期（基线窗口 5 秒目前硬编码） |
+| `AI_BASE_URL` / `INTERNAL_TOKEN` | `http://127.0.0.1:8000` / 开发值 | 后端调用 AI 侧车 |
+| `RAG_ENABLED` / `RAG_LLM_MODE` / `RAG_LLM_MODEL` | `true` / `api` / `glm-4-flash` | RAG 问答与出题；不填 Key 自动降级 |
+| `RAG_LLM_API_KEY` | 空 | 智谱 API Key（免费 `glm-4-flash` 即可跑） |
+| `RAG_RERANK_ENABLED` | `false` | 本地 cross-encoder 重排（模型较大，按需开启） |
+| `STORAGE_ROOT` | `./data/uploads` | 报修图片本地存储目录 |
+
+---
+
+## 📁 项目结构
 
 ```text
 ansu/
-├─ ansu-server/        Java 17 + Spring Boot 3.3
-├─ ansu-ai/            Python 3.11 + FastAPI（health / RAG health）
-├─ ansu-web/           Vue3 + Vite（登录 / 管理壳 / 学生壳）
-├─ scripts/            smoke / reset
-├─ docs/               运行手册（后续）
-├─ docker-compose.yml  MySQL 8
+├─ ansu-server/                 Spring Boot 3 后端（:8080）
+│  ├─ src/main/java/com/ansu/
+│  │  ├─ telemetry/             模拟遥测、LoadEvaluator、EventSignatureService、演示注入
+│  │  ├─ safety/                SafetyEngine、ThresholdService（thresholds.yaml）
+│  │  ├─ alert/                 告警、证据快照、恢复/锁定调度
+│  │  ├─ dorm/ appeal/          宿舍状态、信用分、违规锁定、申诉
+│  │  ├─ learning/ quiz/        安全学习、A/B 卷、出题与审核发布
+│  │  ├─ regulation/ qa/        规定库上传/分块/检索、规定问答
+│  │  ├─ repair/ notify/        工单状态机、自动派单、通知 outbox
+│  │  ├─ briefing/ analytics/   值班简报（定时）、运营分析
+│  │  ├─ ai/                    AI 侧车客户端（超时/降级）
+│  │  ├─ auth/ dashboard/ student/ manager 角色接口
+│  │  └─ counselor/ provenance/ storage/  辅导员、数据凭证、文件存储
+│  └─ src/main/resources/
+│     ├─ db/migration/          Flyway V1–V13（26 张表）
+│     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.1）
+│     └─ regulations/           内置样例规定（演示用，可自行上传替换）
+├─ ansu-web/                    Vue 3 前端（Vite）
+│  ├─ src/views/                admin/(宿管·管理) student/(学生) repair/ counselor/
+│  ├─ src/components/           AdminShell、AdminTabs、AssistantWidget、Mascot
+│  └─ src/styles/tokens.css     设计 token（间距/字号/颜色/对比度）
+├─ ansu-ai/                     Python FastAPI AI 侧车（:8000，可选）
+│  └─ app/routers/              quiz / explain / briefing / qa / embed / rerank / health
+├─ prototype/waveform/          10 kHz 波形签名合成波形原型（研究用，未上线）
+├─ scripts/                     一键启动、建库、演示数据、回归脚本
+├─ docs/                        全部设计与过程文档（见下）
+├─ docker-compose.yml           MySQL 8（宿主机 3307）
 └─ .env.example
 ```
 
-## 前置环境
+---
 
-| 组件 | 版本 |
+## 📚 文档导航
+
+| 想了解 | 看这里 |
 |---|---|
-| JDK | 17+（推荐 21；本项目 17 可跑） |
-| Maven | 3.9+ |
-| Node | 20 LTS+ |
-| Python | 3.11+ |
-| MySQL | 8.0.16+（或 Docker） |
-
-## 快速启动（当前默认：本机 MySQL 3306）
-
-`.env` 已指向本机 MySQL `127.0.0.1:3306`；启动脚本会自动执行 `scripts/init-db.ps1` 建库建账号，后端启动时由 Flyway V1–V13 建 26 张表并写入 20 寝种子。
-
-### 1) 确认 MySQL 服务
-
-Windows 服务里确认 `MySQL80` 正在运行，或：
-
-```bash
-"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql" -h127.0.0.1 -P3306 -uansu -pansu -e "SELECT 1;"
-```
-
-## 登录入口
-
-登录页只保留两个身份：
-
-| 身份 | 进入方式 | 落点 |
-|---|---|---|
-| 学生 | 填写宿舍号（如 314） | `/m/home` |
-| 宿管 | 直接进入 | `/admin/appeals` |
-
-后端入口为 `POST /api/auth/role`；管理员/维修/辅导员账号仅用于后台接口，不在登录页展示。
-
-## 一键启动（推荐）
-
-前置：MySQL 已启动（3306）。交付包已预置后端 jar 与前端 dist，首次启动无需安装依赖。
-
-在项目根**双击 `启动安宿.bat`**，或执行：
-
-```bat
-.\scripts\start-ansu.ps1
-```
-
-脚本会：
-
-1. 检查 MySQL 3306，并幂等初始化数据库（建库 / 建账号 / 授权）；
-2. 8080 没有服务时，启动后端（预置 jar；源码或配置有变更时自动重新打包）；
-3. 检测到 `ansu-web/dist` 与源码版本一致时由后端直接托管（8080）；否则启动 Vite 开发服务 5173；
-4. 等健康检查通过，自动打开浏览器（生产托管 `http://127.0.0.1:8080/`，开发模式 `http://127.0.0.1:5173/login`）；
-5. 如果服务已在运行，只打开浏览器，不重复启动。
-
-可选参数：
-
-```bat
-.\scripts\start-ansu.ps1 -WithAI     # 同时启动 AI 侧车 8000
-.\scripts\start-ansu.ps1 -Rebuild    # 强制重新打包后端
-.\scripts\start-ansu.ps1 -Stop       # 停止后端 / 前端 / AI
-```
-
-也可以双击 `停止安宿.bat`。日志在 `logs\`（`backend.out.log` / `backend.err.log`）。
-
-### 手动启动（排错用）
-
-后端：
-
-```bash
-cd ansu-server
-mvn spring-boot:run
-```
-
-前端：
-
-```bash
-cd ansu-web
-npm run dev
-```
-
-AI 侧车：
-
-```bash
-cd ansu-ai
-source .venv/Scripts/activate
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-打开 `http://127.0.0.1:5173/login`（生产托管直接从 `http://127.0.0.1:8080/` 进入），学生默认 314。
-
-### 可选：改用 Docker MySQL
-
-`docker-compose.yml` 已把宿主机端口设为 `3307`，不会和本机 3306 冲突。用 Docker 时把 `.env` 的 `DB_URL` 改成 `3307`、`DB_PASSWORD` 改成 `ansu` 即可。
-
-## 在 VSCode 打开
-
-1. VSCode → `File → Open Folder` → 选择 `ansu` 整个文件夹（不要只打开单个文件）。
-2. 推荐扩展：
-   - Extension Pack for Java
-   - Vue - Official
-   - Python
-3. 终端在 VSCode 里打开时，默认目录是 `ansu`；按上面的步骤启动即可。
-
-## Git
-
-本地仓库已推送到 `https://github.com/guyue-123456-tianzun/ansu`（`main` 分支）。  
-后续提交：
-
-```bash
-cd ansu
-git add .
-git commit -m "feat: ..."
-git push
-```
-
-如果是 HTTPS，第一次 push 会让你登录/填 token；不要在聊天里发密码或 token。  
-也可以在 VSCode 的“源代码管理”里点 `Publish Branch`，按提示登录。
-
-## 冒烟
-
-```bash
-# 健康
-curl -s http://127.0.0.1:8080/api/health | jq .
-
-# 学生身份
-curl -s -X POST http://127.0.0.1:8080/api/auth/role \
-  -H 'Content-Type: application/json' \
-  -d '{"role":"student","dormId":314}' | jq .
-
-# 阈值（需带 token；管理员仍可用账号接口）
-TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"admin01","password":"Ansu@2026"}' | jq -r '.data.token')
-curl -s http://127.0.0.1:8080/api/safety/thresholds \
-  -H "Authorization: Bearer $TOKEN" | jq '.data.version'
-```
-
-## 已实现
-
-- `V1__schema.sql`：23 表（16 核心 + 6 RAG + 1 刷新令牌）；V2–V13 增量迁移后共 26 表（V10 `event_signature`、V12 `event_read`、V13 `event_read_watermark`）
-- `V2__seed.sql`：1 号楼、20 寝（含 314/315）、各角色初始账号
-- `thresholds.yaml`：版本、时间带、白名单、信用、定时器（含 `night_limit_w: 400`）
-- `POST /api/auth/role`：学生按宿舍、宿管按角色签发 12h JWT；`/api/auth/login` 保留给管理员/内部账号
-- `GET /api/health`：DB + 阈值版本
-- `GET /api/safety/thresholds`：返回当前阈值（需登录）
-- Python `GET /ai/health`、`GET /ai/rag/health`
-- **S2 第一段**：大屏三区、20 寝状态、60 分钟曲线、告警流
-- `GET /api/dashboard/summary`、`/dorms`、`/load`、`/alerts`、`/alerts/{id}`
-- `GET /api/student/overview`、`/student/alerts/{id}`：学生宿舍卡 + 证据 + 三段式
-- 前端：管理大屏、学生宿舍卡、告警证据页；无演示注入/重置入口
-
-## 分层处置（2026-12-01 起）
-
-- **警告档**：阻性特征成立且功率在处置线（白天 500W / 夜间 400W）到 800W 之间 → 扣 5 分、告警、**不断电**，完成安全学习后清除
-- **严重档**：≥800W → **立即分闸**、扣 30 分、通知学生与管理员；只有学习通过或申诉通过才恢复，不自动恢复
-- **低信用整改**：警告扣分后信用分 <60 → 立即分闸、标记 `restore_mode=learning`，通知管理员；学习/申诉后恢复
-- 数据：Flyway V8 增加 `alert_log.tier`、`dorm.restore_mode`；自动恢复任务跳过整改中的宿舍
-- 详见 [docs/tiered-policy.md](docs/tiered-policy.md)
-
-## S3 已完成
-
-- `POST /api/student/alerts/{id}/respond`：已撤除；普通档 30 秒低功率自动恢复，严重/整改档需学习或申诉
-- `POST /api/student/appeals`、`GET /api/student/appeals`：申诉提交/进度
-- `GET /api/manager/appeals`、`POST /api/manager/appeals/{id}/review`：宿管通过/驳回
-- `GET /api/student/learning/task`、`POST /api/student/learning/complete`：材料 + 5 题 + 评分 + 恢复
-- 前端：告警详情已撤除/申诉弹窗/安全学习；学习页；申诉工作台
-- 验证：撤除恢复（信用保持）、申诉通过（信用回滚）、学习 100 分（信用 92→95）
-- 恢复用电后当前功率回到 32W，不再出现“状态正常但 812W”
-- 学生端响应式：手机单列；宽屏（≥900px）双列，不再只占中间 430px
-- 信用分范围 0–100：基础 100，学习/无违规加分到 100 为止；界面显示“xx / 100”
-
-## S4 已完成：第 3 次违规锁定 / 管理员解锁
-
-- `DormLockService`：滚动 24h 窗口第 1/2/≥3 次违规分别 -8/-12/-20；第 3 次起 `status=locked`、`lock_until=+3h`
-- 锁定中注入：只写 `load_record`，不建告警、不分闸、不扣分（urgent 漏电/温度仍走安全覆盖）
-- 锁定中学习/撤除：`422 42201`「锁定中不能解锁」
-- `POST /api/manager/dorms/{id}/unlock`：仅 `admin` 可调，必须带 `reason`，写 `action_log(admin_unlock)` 并通知学生
-- 到期自动解锁：`AlertScheduler` 每 5 秒扫 `lock_until <= now`，恢复 `normal` 并记 `lock_expired`
-- 前端：大屏新增「锁定」指标与锁定提示条 + 解锁按钮（仅 admin 可见）；学生端锁定态换深灰卡并显示剩余时间
-- 详见 [docs/s4-lock.md](docs/s4-lock.md)
-
-## S4 已完成：通知列表与已读
-
-- `GET /api/notifications?limit=&unread=`：本人通知列表 + `unread_count`
-- `PATCH /api/notifications/{id}`：标记已读，幂等；只能操作自己的通知（他人 404）
-- `PATCH /api/notifications/read-all`：全部已读，返回更新条数
-- `GET /api/dashboard/summary` 增加 `unread_notifications`，供大屏顶栏角标
-- 前端 `/m/notifications`、`/admin/notifications` 共用一页：类型标签、未读圆点、相对时间、点击跳证据、全部已读
-- 详见 [docs/s4-notify.md](docs/s4-notify.md)
-
-## S4 已完成：30 秒恢复倒计时
-
-- 撤除接口返回 `recover_at` / `recover_in_s`；overview / 详情 / dorms 输出 `recovery` 与 `recover_in_s`
-- 恢复真正等满 `restore_s`（30s）：定时任务加时间闸，等待期每秒补 32W 记录，避免记录滚出窗口后卡在 `cut_off`
-- 学生端详情与首页显示倒计时横幅 + 进度条，到点复查后显示「已恢复用电」；大屏左栏显示「恢复中 · Ns」
-- 恢复不撤销本次违规与扣分（信用仍 92）
-- 详见 [docs/s4-recovery.md](docs/s4-recovery.md)
-
-## S4 已完成：学习 A/B 卷与月度加分上限
-
-- 第 1 次出 A 卷，不及格返回逐题解析，重试出 B 卷（同蓝图、不同题目），再不过转宿管复核
-- 每门课每自然月 +3，每月上限 6；同课同月重复通过不再加分
-- `task` 返回 `paper_variant` / `credit_delta` / `month_credit`；`complete` 返回 `review`（逐题解析 + 依据）并写 `learning_record.paper_variant`
-- 前端题卡显示 A/B 卷，结果页从一行分数改为逐题解析，页脚显示本月已加 X/6
-- 详见 [docs/s4-learning.md](docs/s4-learning.md)
-
-## 前端视觉（M1）
-
-- 按 `docs/ui/mockups/` 的设计稿 v1 重做了 7 个页面（登录、学生首页、告警详情、学习、通知、管理大屏、申诉工作台）
-- 管理端抽了共用壳 `AdminShell`，1440×960 一屏内不滚动
-- 详见 [docs/ui/ui-changes.md](docs/ui/ui-changes.md) 的 M1 段，截图在 `docs/ui/screenshots-mockup/`
-
-## P3-1 已完成：规定上传 / 解析分块 / 检索
-
-- 支持 pdf / docx / txt / md，≤30MB，SHA-256 去重；解析失败落 `failed` 并保留错误信息
-- 按「第 X 章 / 第 X 条」分块（目标 600 字、上限 900），块号取块内首条，PDF 保留页码
-- `GET /api/admin/regulations/search` 中文 bigram + 覆盖率打分，跨文档检索，命中位置回填条号
-- 空库启动自动导入内置样例规定；前端新增 `/admin/regulations`（列表 / 检索 / 分块详情 / 重建 / 归档）
-- 详见 [docs/p3-rag-upload.md](docs/p3-rag-upload.md)
-
-## P3-2 已完成：出题、审核与发布
-
-- 规则出题（数值填空 / 禁止行为 / 条款定位三类混排），一次生成 A/B 两卷，每题带原文引用
-- 自动校验对齐规格 §7.4 可落地子集：选项数/去重/答案范围/引用子串/绝对化与长度疑点
-- 逐题审核（通过 / 驳回 / 编辑后重审），整卷全部通过才能发布；同课程同卷别旧版自动退役
-- 学习模块优先使用发布卷（`paper_source=rag`），卷别未发布时回退内置题库（`builtin`）
-- 前端 `/admin/quizzes` 出题工作台：生成、逐题审核、编辑、发布/退役
-- 详见 [docs/p3-rag-quiz.md](docs/p3-rag-quiz.md)
-
-## 通知 outbox 与分页
-
-- 通知统一以 `pending` 入队（5 个写入点全部改走 `NotificationOutbox`），派发器每 5s 扫描并置 `sent`
-- 失败按 `2^retry × 30s` 退避、最多 3 次，超限置 `failed`（先判超限再派发，避免耗尽重试的记录被成功投递）
-- `GET /api/notifications` 支持 `beforeId` 游标分页，返回 `has_more` / `next_cursor`；前端「加载更多」+「待推送」标记
-- 详见 [docs/notify-outbox.md](docs/notify-outbox.md)
-
-## 报修工单与值班简报
-
-- 报修状态机 `open → accepted → processing → done → closed`，跳级返回 422；接单写 assignee、完成写 resolved_at、学生评分后关闭
-- 学生端 `/m/repairs` 提交与评价，管理端 `/admin/repairs` 接单/处理/完成，每次流转走 outbox 通知
-- 简报按日报/周报聚合告警、锁定、申诉、学习、功率与高发宿舍，模板生成四章节 Markdown，支持预览、确认、下载
-- 同日重复生成：草稿覆盖、已确认返回 `reused=true` 不覆盖
-- 详见 [docs/repair-brief.md](docs/repair-brief.md)
-
-## ansu-ai 出题接入
-
-- 侧车新增 `POST /ai/quiz/generate`：GLM-4-Plus、只发 top16 片段、返回带 `source_chunk_id/source_quote` 的候选题，侧车先做结构校验
-- Java 新增 `AiClient`，出题支持 `mode=auto|ai|rule`：auto 先试 AI，失败或题量不足回退规则模板并返回 `fallback_reason`
-- 试卷记录引擎（`model` 字段）：`glm-4-plus` 或 `rule-template`；审核/发布/A/B 卷替换逻辑不变
-- 已用真实 GLM-4-Plus 跑通：约 26 秒生成 A/B 两卷；修了 Java 默认 h2c 被 uvicorn 拒收（强制 HTTP/1.1）与「少 1 道就整体回退」两个问题
-- 否定题干（不包括/除外）自动打标，交人工确认后才算通过
-- 详见 [docs/ai-quiz.md](docs/ai-quiz.md)
-
-## 告警解释接入 AI
-
-- 新增 `/ai/explain` 三段式解释：模型只依据告警事实与规则，护栏校验数字来源与禁用词，不过则回退模板
-- Java 按告警缓存解释（首次 ~2.7s，再次 0.1s），详情页显示「AI 生成 / 模板」来源标记
-- 修了两个护栏误杀：`5` 与 `5.0` 数值比较、模型自算的阶跃值需显式提供
-- 详见 [docs/ai-explain.md](docs/ai-explain.md)
-
-## 简报成文接入 AI
-
-- `/ai/briefing`：只喂聚合统计与 top3 宿舍，输出四章节 Markdown；护栏校验数字来源、禁用「环比/同比」等无依据表述
-- Java 先生成 AI 稿，失败回退模板；`gen_by/model/latency_ms/guard_json` 落库，已确认的简报不覆盖
-- 实测日报 6.7s、侧车停止时 0.08s 回退模板；截图 `docs/ui/screenshots-p3/ai-briefing/`
-- 详见 [docs/ai-briefing.md](docs/ai-briefing.md)
-
-## 全站智能助手
-
-- 登录后所有角色页统一挂载（学生 / 宿管 / 维修 / 辅导员 / 管理员），登录页隐藏
-- 原创机器人 SVG（`Mascot.vue`）+ 文本问答，走 `/api/qa/stream`（SSE）逐段输出并显示光标；失败自动回退 `/api/qa`
-- 回答带条款引用、可展开原文
-- 首屏三张示例卡（违规判定 / 断电恢复 / 报修流程），顶栏「新对话 / 全屏 / 收起」是文字按钮
-- 顶栏「全屏」调用浏览器全屏 API，让**整个系统**进入全屏展示；Esc 退出全屏，再按一次收起面板
-- 桌面默认展开，移动端收起在底栏上方；关闭状态记在 localStorage，不反复打扰
-- 组件：`ansu-web/src/components/AssistantWidget.vue`、`Mascot.vue`
-- 截图：`docs/ui/screenshots-p3/assistant/07-assistant-live-dashboard.png`、`08-assistant-live-mobile.png`
-- 设计/验收清单：[docs/assistant-widget-spec.md](docs/assistant-widget-spec.md)
-
-## 规定问答接入 AI
-
-- `/ai/qa`：检索 4 条条款 → 模型只依据片段作答 → 引用/条号/数字护栏 → 不通过回退模板
-- 检索改为稀有词加权（IDF），解决「宿舍」泛词把弱相关条款顶上前面的问题
-- 页面 `/m/qa` 对话式问答，回答带「依据条款 / 兜底 / 未找到依据」标记与依据卡片
-- 实测：违规判定 2.5s、申诉 5.2s（含重试）、无关问题直说没检索到
-- 详见 [docs/ai-qa.md](docs/ai-qa.md)
-
-## 检索向量化
-
-- 用本地 `bge-small-zh-v1.5`（fastembed/ONNX，512 维，77ms/条）替代 embedding-3 API（3.4s/条）
-- 分块入库即写向量，启动自动补齐历史分块；检索按 0.65 语义 + 0.35 关键词混合打分
-- 「跳闸了怎么办」从召回标题块变为命中第十条，问答能答出「30 秒恢复」；检索 0.36s、问答 2.1s
-- 详见 [docs/vector-retrieval.md](docs/vector-retrieval.md)
-
-## 数据分析
-
-- `/admin/analytics`：问答总量、命中率、平均/P95 耗时、近 7 天双轴曲线、来源与耗时分布、最近提问
-- 口径集中在 `AnalyticsService`：命中率 = 有引用回答 / 全部提问；P95 由 Java 排序取分位
-- 详见 [docs/analytics.md](docs/analytics.md)
-
-### 多设备叠加怎么判
-
-违规电器识别看**新增负荷阶跃**（最近约 5 秒的功率增量），不是看宿舍总功率：
-
-- 正常电器陆续接入，总功率累计到 1200W：没有单个 ≥500W 的阶跃 → 不判违规；
-- 两台 350W 在同一采样周期启动：新增 700W → 警告档，不断电；
-- 两台 400W 同时启动：新增 800W → 严重档，立即分闸；
-- 先后接入两台 250W：每次阶跃 250W，不足 500W → 不判违规（总功率 500W 仍在回路容量内）；
-- 总功率超过 1500W（夜间 400W、洗衣时段 2000W）→ **回路过载提示**，和违规电器识别分开。
-
-边界：单台 800W 的电脑电源也可能形成 800W 阶跃；要区分“电脑”和“热得快”需要插座级计量/负荷指纹，单宿舍总表做不到。
-
-## 无障碍
-
-- axe-core WCAG A/AA 扫 19 页：0 违规、0 空名称
-- 修复：对比度 token、表单 label、题号语义、滚动区焦点、登录方向键、结果页焦点
-- 详见 [docs/a11y-report.md](docs/a11y-report.md)
-
-## 初始数据与电表采样
-
-- 启动时自动补齐 20 间宿舍最近 60 分钟负荷，避免大屏曲线空白
-- 未接真实电表时由 `TelemetryService` 每 5 秒采样；接表后设 `TELEMETRY_ENABLED=false`
-- 大屏每 3 秒刷新；学生首页当前功率 1.5 秒、负荷曲线 3 秒刷新，纵轴自适应放大正常用电波动
-- 曲线为空时提示最后采样时间，不再只写「暂无数据」
-- 采样开关：`ansu.telemetry.enabled`
-
-## 全站回归
-
-- 22 条路由 × 6 角色、22 个接口、9 步主链路，全部通过
-- 修复： favicon 404、访客可见管理操作（已只读化）
-- 脚本在 `scripts/regression/`，报告 [docs/regression-report.md](docs/regression-report.md)
-
-## 登录页
-
-- 整页深蓝电子背景 + 白色磨砂登录卡
-- 学生 / 宿管双身份入口；不展示管理员/维修/辅导员，也不出现“演示”字样
-- 宿舍号校验、身份卡键盘切换、错误条与焦点管理
-- 提交 spinner；失败用全站统一错误条（含重试、焦点移到横幅）；2px 焦点环；≤1080 移动品牌
-- 详见 [docs/login-page.md](docs/login-page.md)
-
-## 出题工作台
-
-- 试卷按 全部/草稿/已发布 筛选并显示数量
-- 未审完时发布按钮禁用；审完弹确认后才发布
-- 「全部通过」批量审核（二次确认）；编辑中切换试卷会拦截
-- 详见 [docs/quiz-workbench.md](docs/quiz-workbench.md)
-
-## 学生首页
-
-- 桌面端补齐：近 30 分钟负荷（网格 + 回路阈值线）、最近告警、本月用电对比（近 7 天柱状）、快捷入口、最近学习、全宽用电贴士
-- 今日用电不足 0.1 kWh 时按 Wh 显示，避免「0.0 kWh」的空感受
-- 告警历史走 `GET /api/student/alerts?limit=4`
-- 详见 [docs/ui/screenshots-p3/home](docs/ui/screenshots-p3/home)
-
-## 学习页交互
-
-- 题号导航（44px，已答/当前/未答）、上一题、结果页「只看错题」
-- 答案草稿本地保存，刷新恢复（2 小时过期，按 A/B 卷隔离）
-- 倒计时归零自动交卷；提交失败保留答案
-- 键盘 1–4 选项、←/→ 切题、Enter 继续；radiogroup + 2px 焦点环
-- 结果页知识点统计：按题组聚合正确率，薄弱项标红并给出复习建议
-- 第 2 次测验显示「和上次相比」：分数差 + 各知识点 pp 变化（红降绿升）
-- 详见 [docs/learning-ux.md](docs/learning-ux.md)
-
-## 角色端与数据凭证
-
-- 维修工工作台 `/repair/workbench`：只看自己的工单，开始/完成带归属校验（别人的工单 403）
-- 辅导员工作台 `/counselor/overview`：重点宿舍、未闭环告警、待复核申诉、学习通过，只读
-- 数据凭证 `/admin/provenance`：数量、规则版本、模型、分块向量化、迁移记录，回答「数字从哪来」
-- 当前使用本地身份入口；CAS/企业微信登录待接入真实 IdP
-- 详见 [docs/role-workbenches.md](docs/role-workbenches.md)、[docs/provenance.md](docs/provenance.md)
-
-## 自动派单
-
-- 创建工单即派：按类别匹配维修工技能，再按在手单量/最久未接单排序
-- 技能无人匹配 → 任意维修工 → 宿管；都没有才退回广播人工接单
-- 另有 10 秒兜底扫描：建单没派出去的工单，维修工空出手后自动接，无需人工点
-- 实测 6 单后三人各 2 单；全员不可用时工单保持待接单，恢复后 12 秒内自动派出
-- 详见 [docs/auto-dispatch.md](docs/auto-dispatch.md)
-
-## 报修图片
-
-- `StorageService` 抽象 + `LocalStorageService`：`data/uploads/repairs/yyyyMM/uuid.png`，对外 `/uploads/**`
-- 学生端可拍照/选图、预览、移除；管理端列表显示缩略图；单张 ≤5MB、仅 jpg/png/webp
-- 重传替换旧文件；非本宿舍、已开始处理的工单拒绝补图
-- 详见 [docs/repair-photo.md](docs/repair-photo.md)
-
-## 查询改写与重排
-
-- 查询改写已启用：跳闸→分闸/断电/恢复，被发现→违规/处置/扣分；关键词与 embedding 同时受益
-- 「被发现了会怎么处理」从泛答变为「5 秒撤除→分闸→扣分」；「跳闸」稳定命中第十一条 30 秒恢复
-- cross-encoder 重排（bge-reranker-v2-m3-int8）代码就绪，模型下载过慢，`RAG_RERANK_ENABLED` 默认关
-- 详见 [docs/retrieval-rewrite-rerank.md](docs/retrieval-rewrite-rerank.md)
-
-## 定时简报与出题质量
-
-- 简报每天 07:30 生成前一日日报、周一 07:35 生成周报；已确认不覆盖，失败只记日志
-- 出题：题干 bigram 去重（Jaccard ≥ 0.75）、难度 4:4:2 配比并交错排布、答案按题号轮转
-- 模型输出非 JSON 时自动提醒重试一次
-- 详见 [docs/schedule-quiz-quality.md](docs/schedule-quiz-quality.md)
-
-## 下一批
-
-1. `LoadEvaluator` 基线窗口可配置化（当前 5 秒硬编码），并验证 1 秒采样
-2. 白名单 / PFC 排除接入实时判定主链路
-3. 真实硬件 / 边缘网关方案现场核验
-
-详见 [docs/项目进度与变更记录.md](docs/项目进度与变更记录.md) 待办清单。
-
-## 当前验证状态
+| **动手前必读**（先读再改，改完要更新） | [docs/项目进度与变更记录.md](docs/项目进度与变更记录.md) |
+| 面向非专业读者的一页介绍 | [docs/安宿AnSu项目介绍.docx](docs/安宿AnSu项目介绍.docx) |
+| 为什么这样设计 | [docs/项目设计文档.md](docs/项目设计文档.md) |
+| 如何实现与部署 | [docs/项目开发文档.md](docs/项目开发文档.md) |
+| 算法外置 + 边缘网关 + 成本对比（方案） | [docs/算法外置与边缘网关升级方案.md](docs/算法外置与边缘网关升级方案.md) |
+| 识别规则与事件签名 | [docs/tiered-policy.md](docs/tiered-policy.md) · [docs/event-signature-and-socket.md](docs/event-signature-and-socket.md) · [docs/vector-retrieval.md](docs/vector-retrieval.md) |
+| 各模块专项记录（AI、工单、简报、无障碍、回归等 20+ 篇） | [docs/README.md](docs/README.md) |
+| 界面截图与设计稿 | [docs/ui/](docs/ui/) |
+
+---
+
+## 🧪 测试与验证
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| SQL 26 表 | **通过** | 本机 MySQL 8.0 实际执行；Flyway V1–V13 成功 |
-| `thresholds.yaml` | 通过 | PyYAML 解析成功；version=2026.12.1，night_limit=400 |
-| Python health | 通过 | `/ai/health` 200；无令牌 401；`/ai/rag/health` 200 |
-| 前端 | 通过 | `npm run build` 成功 |
-| 鉴权 | 通过 | 学生 314 拿 JWT；admin 拿 JWT；无 token 访问阈值 401 |
-| Java | **编译/打包/运行通过** | JDK17；`mvn package` 与 `java -jar` 已验证；`/api/health` 返回 ok |
-| MySQL/Flyway | **通过** | 本机 MySQL 8.0（3306）；Flyway 应用 V1–V13（26 表）；20 寝 + 阈值版本已入库 |
-| S2 主链路 | **通过** | 20 寝/曲线正常；注入 800W → 5 秒 cut_off；信用 100→92；学生证据 8 点；重置后恢复 20 正常/100 分 |
-| S3 申诉/学习/恢复 | **通过** | 撤除/申诉/学习均恢复；恢复后功率 32W；申诉信用回 100；学习信用 92→95；重置后 100 分、0 未读 |
+| 单元测试 | 5 个测试类 | `SafetyEngineTest`、`EventSignatureServiceTest`、`NotificationRetryTest`、`QuestionGeneratorTest`、`RegulationChunkerTest` |
+| 全站回归 | 通过 | 6 角色 × 22 路由、22 接口、9 步主链路（[报告](docs/regression-report.md)） |
+| 无障碍 | 通过 | axe-core WCAG A/AA，19 页 0 违规（[报告](docs/a11y-report.md)） |
+| 数据库 | 通过 | MySQL 8.0 实测执行 Flyway V1–V13，26 表 + 20 寝种子 |
+| 后端运行 | 通过 | JDK 17 `mvn package` + `java -jar`，`/api/health` 返回 `db: ok` |
+| 前端构建 | 通过 | `npm run build` 成功 |
 
-## 注意
+> 以上验证记录来自 2026-12-18 的构建与运行检查（`main` 分支）；最新状态以 [进度与变更记录](docs/项目进度与变更记录.md) 为准。
 
-- 学生按宿舍号进入，宿管直接进入；底层管理员账号仍保留在数据库。
-- `GET /api/health` 的 `python` 字段暂为 `not_checked`；下一批接入 AI 健康检查。
-- 本机若只有 JDK 17 / 无 Maven / 无 Docker，先安装再启动。
-- 前端已按需引入：Element Plus 全局只注册 `ElButton`，其余组件在页面内引入；ECharts 走 `echarts/core`。全量 JS 约 926 KB、CSS 约 100 KB，首屏（登录）约 600 KB JS。新增组件时记得同时引入 `element-plus/es/components/<name>/style/css`。
-- 想看生产包效果用 `npm run preview`（端口 4173，已配 `/api` 代理），不要用 dev server 的体积数据判断性能。
+```bash
+# 后端单元测试
+cd ansu-server && mvn test
+
+# 回归脚本（需先启动服务；路由回归需 Playwright + Edge）
+python scripts/regression/api_smoke.py
+node scripts/regression/smoke.mjs
+```
+
+---
+
+## 🗺️ 路线图
+
+**已实现（演示版）**
+
+- [x] 模拟遥测（20 间宿舍）+ 标量事件签名识别 + 同签名累计 + 分时总功率兜底
+- [x] 警告 / 严重 / 低信用整改三档处置，信用分、24h 第 3 次违规锁定与解锁
+- [x] 证据快照、撤除、30 秒恢复、申诉、安全学习（A/B 卷 + 月度上限）
+- [x] 规定上传/分块/向量检索/问答、AI 出题与审核发布、告警解释、值班简报
+- [x] 工单状态机、自动派单、报修拍照、通知 outbox、运营分析
+- [x] 多角色工作台（学生 / 宿管 / 管理员 / 维修 / 辅导员）
+- [x] 兼容性/无障碍/回归验证
+
+**下一步**
+
+- [ ] `LoadEvaluator` 基线窗口可配置化（当前 5 秒硬编码），校准 1 秒采样
+- [ ] 白名单 / PFC 排除接入实时判定主链路（目前仅配置预留）
+- [ ] 真实硬件与现场核验：电表型号、协议（DL/T 645 / Modbus / 私有）、上报粒度、远程拉闸能力
+- [ ] 波形签名实测标定（`prototype/waveform` 目前为合成波形）
+
+**远期方案（尚未实现，详见方案文档）**
+
+- [ ] 算法外置：边缘网关汇聚原表通信口数据做楼栋侧识别，老旧限电表不换表升级为"准智能电表"；若原表可远程拉闸，100 间/栋硬件粗估 600–1500 元（约换表的 1%–4%）；若需每间加磁保持继电器，中位仍省 40%–60%
+- [ ] 混合负载/多设备同时接入的波形级复核、分路/插座级计量
+- [ ] 学校 CAS / 企业微信等真实身份对接
+
+---
+
+## ⚠️ 边界声明
+
+- **本仓库是软件演示版**：遥测由 `TelemetryService` 模拟生成，"分闸"仅更新软件状态（`cut_off`），**不会**驱动任何真实继电器或断路器。
+- **外置边缘网关、采集终端、10 kHz 波形签名、真实分闸**等均为方案或原型，**不是当前已实现能力**；成本数字为粗估，取决于原表协议、现场施工与认证，以实际报价为准。
+- **识别限制度**：单宿舍总表只能按"最近约 5 秒的新增阶跃 + 合成功率因数"判断；多台设备在同一窗口同时接入时会合并为一个 ΔP 与合成 PF，可能命中、漏判或误判。彻底区分需要更细粒度计量或波形特征。
+- **AI 不参与判定**：大模型只用于解释、问答、出题与简报，全部带护栏与降级路径；不填 API Key 也能完整运行。
+- **数据与隐私**：只采集判定所需电气量，不做摄像头、人脸或行为画像；演示账号密码仅用于本地演示。
+
+---
+
+## 🤝 团队与致谢
+
+- **项目组**：胡斯凯（组长）· 崔栩豪 · 宋文静
+- 感谢指导老师与参与试用反馈的同学；仓库自带的样例规定仅作检索演示素材，实际使用请上传本校正式规定。
+
+## 📄 许可
+
+本项目为高校课程 / 竞赛作品，仓库暂未附加开源许可证。欢迎学习与交流；如需转载、引用或用于其他用途，请先联系作者。
+
