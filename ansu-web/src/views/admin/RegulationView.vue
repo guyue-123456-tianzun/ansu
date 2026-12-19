@@ -3,6 +3,7 @@
     <div class="page-head">
       <div>
         <h1>规定库</h1>
+        <p class="page-sub">江西水利电力大学学生宿舍用电统一制度 · 共 {{ docs.length }} 份 / {{ totalChunks }} 条</p>
       </div>
       <div class="head-actions">
         <input ref="fileInput" type="file" accept=".pdf,.docx,.txt,.md" class="hidden-input" @change="onFilePicked" />
@@ -24,14 +25,14 @@
         <div class="trend">含 {{ readyCount }} 份已就绪</div>
       </div>
       <div class="kpi">
-        <div class="k-label">分块总数</div>
+        <div class="k-label">条款分块</div>
         <div class="k-value num">{{ totalChunks }}</div>
-        <div class="trend">平均 {{ avgChunks }} 块 / 份</div>
+        <div class="trend">平均 {{ avgChunks }} 块 / 份 · 全部可检索</div>
       </div>
       <div class="kpi">
-        <div class="k-label">最新上传</div>
-        <div class="k-value num">{{ latestTitle }}</div>
-        <div class="trend">检索覆盖全部已就绪文档</div>
+        <div class="k-label">制度主题</div>
+        <div class="k-value num">{{ topicCount }} 类</div>
+        <div class="trend topic-line"><span v-for="t in categories" :key="t" class="topic-dot">{{ t }}</span></div>
       </div>
     </div>
 
@@ -63,6 +64,7 @@
             <span class="doc-body">
               <span class="doc-title">{{ doc.title }}</span>
               <span class="doc-meta">
+                <span v-if="doc.category" class="chip cat" :class="catClass(doc.category)">{{ doc.category }}</span>
                 <span class="chip" :class="statusClass(doc.status)">{{ statusText(doc.status) }}</span>
                 <span v-if="doc.active" class="chip accent">当前版本</span>
                 <span class="muted">{{ doc.chunk_count }} 块 · {{ doc.file_type.toUpperCase() }}</span>
@@ -110,14 +112,14 @@
               <div>
                 <h3>{{ detail.title }}</h3>
                 <div class="detail-meta">
+                  <span v-if="detail.category" class="chip cat" :class="catClass(detail.category)">{{ detail.category }}</span>
                   <span class="chip" :class="statusClass(detail.status)">{{ statusText(detail.status) }}</span>
-                  <span>{{ detail.version }}</span>
+                  <span class="chip accent">{{ detail.version }}</span>
+                  <span v-if="detail.effective_from">自 {{ detail.effective_from }} 起施行</span>
                   <span class="sep" />
-                  <span>{{ detail.file_name }}</span>
+                  <span>{{ detail.chunk_count }} 条<template v-if="detail.page_count"> · {{ detail.page_count }} 页</template></span>
                   <span class="sep" />
                   <span>{{ formatSize(detail.file_size) }}</span>
-                  <span class="sep" />
-                  <span>{{ detail.chunk_count }} 块<template v-if="detail.page_count"> · {{ detail.page_count }} 页</template></span>
                 </div>
               </div>
               <div class="detail-actions">
@@ -127,17 +129,28 @@
               </div>
             </div>
             <div v-if="detail.error_message" class="error-line">解析失败：{{ detail.error_message }}</div>
-            <div class="chunks" tabindex="0" role="region" aria-label="命中片段">
-              <div v-for="chunk in detail.chunks" :key="chunk.chunk_no" class="chunk" :id="`chunk-${chunk.chunk_no}`">
+            <div v-if="visibleChunks.length" class="toc" aria-label="条款导航">
+              <span class="toc-label">条款导航</span>
+              <button
+                v-for="chunk in visibleChunks"
+                :key="`toc-${chunk.chunk_no}`"
+                type="button"
+                class="toc-item"
+                @click="jumpChunk(chunk.chunk_no)"
+              >
+                {{ chunk.article_no || `第 ${chunk.chunk_no} 条` }}
+              </button>
+            </div>
+            <div class="chunks" tabindex="0" role="region" aria-label="条款列表">
+              <div v-for="chunk in visibleChunks" :key="chunk.chunk_no" class="chunk" :id="`chunk-${chunk.chunk_no}`">
                 <div class="chunk-head">
-                  <span class="chunk-no">#{{ chunk.chunk_no }}</span>
-                  <span v-if="chunk.article_no" class="chunk-article">{{ chunk.article_no }}</span>
+                  <span class="chunk-article">{{ chunk.article_no || `第 ${chunk.chunk_no} 条` }}</span>
                   <span v-if="chunk.chapter" class="chunk-chapter">{{ chunk.chapter }}</span>
                   <span class="chunk-len">{{ chunk.char_count }} 字</span>
                 </div>
-                <p class="chunk-text">{{ chunk.content }}</p>
+                <p class="chunk-text">{{ chunkBody(chunk.content) }}</p>
               </div>
-              <div v-if="!detail.chunks || detail.chunks.length === 0" class="empty">该文档还没有分块</div>
+              <div v-if="visibleChunks.length === 0" class="empty">该文档还没有分块</div>
             </div>
           </template>
           <div v-else class="empty">从左侧选择一份文档查看解析结果</div>
@@ -169,7 +182,28 @@ const searching = ref(false)
 const readyCount = computed(() => docs.value.filter((d) => d.status === 'ready').length)
 const totalChunks = computed(() => docs.value.reduce((sum, d) => sum + (d.chunk_count || 0), 0))
 const avgChunks = computed(() => (docs.value.length ? Math.round(totalChunks.value / docs.value.length) : 0))
-const latestTitle = computed(() => (docs.value.length ? docs.value[0].title : '—'))
+const categories = computed(() => Array.from(new Set(docs.value.map((d) => d.category).filter(Boolean))))
+const topicCount = computed(() => categories.value.length)
+const visibleChunks = computed(() => (detail.value?.chunks || []).filter((c: any) => !String(c.content || '').trim().startsWith('# ')))
+
+function catClass(category?: string) {
+  if (!category) return 'info'
+  if (category.includes('违规')) return 'danger'
+  if (category.includes('消防') || category.includes('电池')) return 'warn'
+  if (category.includes('报修')) return 'info'
+  return 'ok'
+}
+function chunkBody(content?: string) {
+  const text = String(content || '').trim()
+  return text.replace(/^第[一二三四五六七八九十百千两0-9]+条\s*/, '')
+}
+function jumpChunk(chunkNo: number) {
+  const el = document.getElementById(`chunk-${chunkNo}`)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  el.classList.add('flash')
+  window.setTimeout(() => el.classList.remove('flash'), 1600)
+}
 
 function statusText(status: string) {
   const map: Record<string, string> = {
@@ -358,6 +392,11 @@ onMounted(load)
   font-weight: 600;
   letter-spacing: -0.5px;
 }
+.page-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 .head-actions {
   display: flex;
   gap: 8px;
@@ -409,7 +448,21 @@ onMounted(load)
   padding: 12px 16px;
   box-shadow: var(--shadow-1);
   min-width: 0;
+  position: relative;
+  overflow: hidden;
 }
+.kpi::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #3b8dff, #1d4ed8);
+  opacity: .75;
+}
+.topic-line { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+.topic-dot { font-size: 10px; color: var(--accent); background: var(--accent-soft); padding: 0 6px; border-radius: 5px; line-height: 17px; }
 .k-label { font-size: 12px; color: var(--muted); }
 .k-value {
   margin-top: 4px;
@@ -526,6 +579,7 @@ onMounted(load)
 .chip.danger { color: var(--danger); background: var(--danger-soft); }
 .chip.info { color: var(--info); background: var(--info-soft); }
 .chip.accent { color: var(--accent); background: var(--accent-soft); }
+.chip.cat { color: #1f3e66; background: #e8f1ff; }
 
 .main {
   display: flex;
@@ -643,35 +697,57 @@ onMounted(load)
   overflow-y: auto;
   padding-top: 10px;
 }
-.chunk {
-  border-bottom: 1px dashed var(--line-soft);
-  padding: 9px 2px;
-  border-radius: 8px;
-  transition: background 0.3s ease;
+.toc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 9px 0 4px;
+  border-bottom: 1px solid var(--line-soft);
 }
-.chunk.flash { background: #fff8e8; }
+.toc-label { font-size: 10.5px; color: var(--faint); margin-right: 2px; }
+.toc-item {
+  border: 1px solid #d7e3f4;
+  background: #f6faff;
+  color: #1f4c8f;
+  font-size: 10.5px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.toc-item:hover { background: #e8f2ff; border-color: #9dc3f7; }
+.chunk {
+  background: #fbfdff;
+  border: 1px solid #e6eef9;
+  border-left: 3px solid #cfe0f7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  transition: background 0.3s ease, border-color .2s ease;
+}
+.chunk:hover { border-color: #b8d2f5; background: #f8fbff; }
+.chunk.flash { background: #fff8e8; border-color: #f1d28c; }
 .chunk-head {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
-.chunk-no { font-size: 10.5px; color: var(--faint); font-family: var(--font-mono); }
 .chunk-article {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-  background: #f1f5f9;
-  border-radius: 5px;
-  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #e8f1ff;
+  border-radius: 6px;
+  padding: 2px 8px;
 }
 .chunk-chapter { font-size: 10.5px; color: var(--muted); }
 .chunk-len { margin-left: auto; font-size: 10px; color: var(--faint); }
 .chunk-text {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.75;
-  color: var(--ink-2);
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: #22324a;
   white-space: pre-wrap;
 }
 .empty {

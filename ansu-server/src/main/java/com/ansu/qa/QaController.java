@@ -49,7 +49,8 @@ public class QaController {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请先登录");
         }
-        SseEmitter emitter = new SseEmitter(60_000L);
+        // 超时略大于前端 30s 的 AbortController，留出收尾余量
+        SseEmitter emitter = new SseEmitter(45_000L);
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
                 Map<String, Object> data = qaService.ask(principal, request.question());
@@ -60,22 +61,29 @@ public class QaController {
                 meta.put("model", data.get("model"));
                 emitter.send(SseEmitter.event().name("meta").data(json.writeValueAsString(meta)));
 
+                // 不再在服务端 sleep 模拟打字：逐字节奏交给前端打字机控制，
+                // 这样连接能尽快推完并释放，长回答的显示时长也更稳定。
                 String answer = String.valueOf(data.get("answer"));
-                for (int i = 0; i < answer.length(); i += 4) {
-                    String chunk = answer.substring(i, Math.min(answer.length(), i + 4));
+                for (int i = 0; i < answer.length(); i += 8) {
+                    String chunk = answer.substring(i, Math.min(answer.length(), i + 8));
                     emitter.send(SseEmitter.event().name("delta").data(chunk));
-                    Thread.sleep(22L);
                 }
                 emitter.send(SseEmitter.event().name("done").data("[DONE]"));
                 emitter.complete();
             } catch (Exception e) {
+                // 客户端主动断开（AbortController/cancel）属于正常情况：
+                // 能发就发一个 error 事件并正常 complete，避免 completeWithError 触发无意义的错误分派。
                 try {
                     emitter.send(SseEmitter.event().name("error")
                             .data("问答流中断，请重试"));
                 } catch (Exception ignored) {
                     // client already disconnected
                 }
-                emitter.completeWithError(e);
+                try {
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // already completed
+                }
             }
         });
         return ResponseEntity.ok()

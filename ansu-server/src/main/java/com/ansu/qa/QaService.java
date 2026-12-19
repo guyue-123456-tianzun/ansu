@@ -59,14 +59,51 @@ public class QaService {
             return chatOnly(user, question);
         }
 
+        // 安全应急类常识（电器着火、触电急救等）优先给常识处置，避免被“电器”等词带偏到无关条款
+        var safety = CommonsenseAnswers.safetyFirst(question);
+        if (safety.isPresent()) {
+            return directAnswer(user, question, safety.get(), "commonsense");
+        }
+
+        // 明确的常见电器/设备短词（如「电吹风」「空气炸锅」「电脑」「暖气片」）且没有点名学校时，
+        // 直接用常识速查给自然、完整的结论，避免把某校的整段违章清单念出来；
+        // 点名了具体学校的问题仍走规定检索，引用该校条款。
+        boolean mentionsSchool = java.util.regex.Pattern.compile("(大学|学院|学校|校区)").matcher(question).find();
+        if (!mentionsSchool) {
+            var repair = CommonsenseAnswers.repairGuide(question);
+            if (repair.isPresent()) {
+                return guideAnswer(user, question, repair.get());
+            }
+            var guide = CommonsenseAnswers.guide(question);
+            if (guide.isPresent()) {
+                return guideAnswer(user, question, guide.get());
+            }
+        }
+
         // 完全不像规定问题时（例如「今天天气怎么样」）直接对话，
         // 避免被向量相似度蹭到规定库里的无关文档。
         if (!looksLikeRegulationQuestion(question)) {
             return chatOnly(user, question);
         }
 
-        Map<String, Object> search = regulationService.search(question, 6, null, true);
-        List<Map<String, Object>> items = filterRelevant(castItems(search.get("items")));
+        // 口语词扩展（做饭→电饭锅/炊具/烹饪 等），只影响检索，不改展示的问题
+        String expandedQuery = QueryExpander.expand(question);
+        String searchQuery = expandedQuery.isEmpty() ? question : question + " " + expandedQuery;
+        // 问题里点名了某所已收录学校时，优先只在该校文档里检索，避免被其他学校的清单抢走
+        Long schoolDocId = matchSchoolDocument(question);
+        List<Map<String, Object>> items;
+        if (schoolDocId != null) {
+            Map<String, Object> schoolSearch = regulationService.search(searchQuery, 6, schoolDocId, true);
+            items = filterRelevant(castItems(schoolSearch.get("items")));
+            if (items.isEmpty()) {
+                Map<String, Object> fallbackSearch = regulationService.search(searchQuery, 6, null, true);
+                items = filterRelevant(castItems(fallbackSearch.get("items")));
+            }
+        } else {
+            Map<String, Object> search = regulationService.search(searchQuery, 6, null, true);
+            items = filterRelevant(castItems(search.get("items")));
+        }
+        items = rerankByQuestionTerms(items, question);
 
         if (items.isEmpty()) {
             // 规定库没有检索结果时，不再直接甩固定兜底话术：
@@ -123,11 +160,14 @@ public class QaService {
                     articleLabel = m.group(1);
                 }
             }
-            answer = "根据《" + top.get("document_title") + "》" + articleLabel
-                    + "：" + abbreviate(snippetText, 140)
-                    + "。完整条款可在规定库查看，或联系宿管确认。";
+            var composed = FriendlyAnswers.compose(question, expandedQuery,
+                    String.valueOf(top.get("document_title")), articleLabel, content, content);
+            answer = composed.answer();
+            if (composed.article() != null && !composed.article().isBlank()) {
+                articleLabel = composed.article();
+            }
             hitSource = "fallback";
-            citations = citationsFor(List.of(((Number) top.get("chunk_id")).longValue()), items, answer);
+            citations = citationsFor(List.of(((Number) top.get("chunk_id")).longValue()), items, answer, articleLabel);
             latency = System.currentTimeMillis() - started;
         }
 
@@ -157,12 +197,120 @@ public class QaService {
     /** 出现这些词才认为是在问宿舍/用电/规定，否则按通用问题处理。 */
     private static final java.util.regex.Pattern REGULATION_HINT = java.util.regex.Pattern.compile(
             "违规|违章|电器|功率|瓦数|断电|停电|跳闸|恢复|复电|供电|信用分|扣分|加分|申诉|报修|维修"
-                    + "|宿舍|寝室|用电|热得快|吹风机|电饭|电炉|电磁炉|电热|限电|限流|安全|检查|查处"
-                    + "|处分|罚款|规定|条例|条款|第[一二三四五六七八九十百千两0-9]+条|充电|插座|插排"
-                    + "|线路|负载|电阻|电费|空调|热水器|洗衣机|熄灯|门禁");
+                    + "|宿舍|寝室|用电|热得快|吹风|电饭|电炉|电磁炉|电热|限电|限流|安全|检查|查处"
+                    + "|处分|罚款|规定|条例|条款|第[一二三四五六七八九十百千两0-9]+条|充电|插座|插排|排插|插线板"
+                    + "|线路|负载|电阻|电费|空调|热水器|洗衣机|熄灯|门禁"
+                    // 常见电器/设备短词：让学生只打一个词也能进入规定检索与同义扩展
+                    + "|电脑|笔记本|台式机|显示器|平板|手机|充电宝|充电器|电池|电动车|电瓶|平衡车|滑板车"
+                    + "|暖气|取暖|电暖|暖风机|小太阳|油汀|热水壶|烧水壶|电水壶|水壶|电热杯|电热壶|热水瓶"
+                    + "|火锅|煮锅|电煮锅|电饭锅|电饭煲|电压力锅|空气炸锅|炸锅|烤箱|微波炉|电饼铛|煮蛋器|蒸蛋器"
+                    + "|养生壶|豆浆机|榨汁机|酸奶机|咖啡机|电熨斗|熨斗|挂烫机|烘鞋器|烘干机|干衣机|冰箱|冰柜"
+                    + "|台灯|风扇|卷发棒|直发|夹板|电热毯|暖手宝|电暖宝|烤火炉|吹头发|做饭|做菜|烹饪|自炊|明火|酒精炉|卡式炉"
+                    + "|吸烟|抽烟|香烟|电子烟|烟蒂|打火机|蜡烛|蚊香|电蚊香|艾灸|烧烤|煤油炉"
+                    + "|饮水机|净化器|加湿器|除湿机|空气净化器|接线板|串联|私拉|乱接|电线|飞线"
+                    + "|没收|暂扣|收缴|领回|热得块|热的快|电砂锅|砂锅|烤炉|面包机|三明治机|早餐机|电蒸锅|电炖锅|电热饼|热水袋|暖宝宝|蚊帐");
 
     private boolean looksLikeRegulationQuestion(String question) {
         return REGULATION_HINT.matcher(question).find();
+    }
+
+    /**
+     * 常识速查回答：答案用自然口语，同时补一条最相关的高校条款作为可展开的依据卡片，
+     * 让用户能看到原文；找不到相关条款时就不附依据，不硬凑。
+     */
+    private Map<String, Object> guideAnswer(UserPrincipal user, String question, String answer) {
+        List<Map<String, Object>> citations = List.of();
+        List<Long> chunkIds = new ArrayList<>();
+        try {
+            Map<String, Object> best = pickBestClauseForAnswer(question, answer);
+            if (best != null) {
+                long chunkId = ((Number) best.get("chunk_id")).longValue();
+                chunkIds.add(chunkId);
+                citations = citationsFor(List.of(chunkId), List.of(best), answer, null);
+            }
+        } catch (Exception ignored) {
+            // 依据补充失败不影响速查回答本身
+        }
+        Map<String, Object> data = buildData(question, answer, "commonsense", citations, null, 0);
+        log(user, question, "commonsense", answer, citations, 0, false, chunkIds, data);
+        return data;
+    }
+
+    /** 速查条目回答词表里常见的泛词，做条款匹配时不计分。 */
+    private static final java.util.Set<String> CITATION_STOP = java.util.Set.of(
+            "学校", "宿舍", "学生", "规定", "可以", "使用", "进行", "以及", "或者", "需要", "属于",
+            "不要", "不能", "如果", "时候", "方面", "导致", "造成", "可能", "一般", "相关", "注意",
+            "违规", "违章", "电器", "用电", "安全", "管理", "要求", "具体", "发现", "应当", "不得");
+
+    /**
+     * 为速查回答挑选最贴切的依据条款：把回答文本也作为检索词，找与回答内容重叠最多的条款块，
+     * 再按该块内命中位置回推条号（一个块可能跨多条），保证卡片内容与回答对得上。
+     */
+    private Map<String, Object> pickBestClauseForAnswer(String question, String answer) {
+        String query = (answer == null ? "" : answer) + " " + question;
+        Map<String, Object> search = regulationService.search(query, 12, null, true);
+        List<Map<String, Object>> all = castItems(search.get("items"));
+        if (all.isEmpty()) {
+            return null;
+        }
+        List<String> keys = new ArrayList<>();
+        for (String t : com.ansu.regulation.TextTokenizer.terms(answer)) {
+            if (t.length() >= 2 && !GENERIC_TERMS.contains(t) && !CITATION_STOP.contains(t)) {
+                keys.add(t);
+            }
+        }
+        Map<String, Object> best = null;
+        int bestHits = 0;
+        int bestPos = Integer.MAX_VALUE;
+        for (Map<String, Object> item : all) {
+            String content = String.valueOf(item.get("content")).toLowerCase();
+            int hits = 0;
+            int firstPos = Integer.MAX_VALUE;
+            for (String key : keys) {
+                int idx = content.indexOf(key);
+                if (idx >= 0) {
+                    hits++;
+                    if (idx < firstPos) {
+                        firstPos = idx;
+                    }
+                }
+            }
+            if (hits > bestHits || (hits == bestHits && hits > 0 && firstPos < bestPos)) {
+                bestHits = hits;
+                bestPos = firstPos;
+                best = item;
+            }
+        }
+        if (best == null || bestHits == 0) {
+            return null;
+        }
+        // 按命中位置回推该块内对应的条号（块可能包含多条）
+        String content = String.valueOf(best.get("content"));
+        String lower = content.toLowerCase();
+        int pos = lower.length();
+        for (String key : keys) {
+            int idx = lower.indexOf(key);
+            if (idx >= 0 && idx < pos) {
+                pos = idx;
+            }
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("第[一二三四五六七八九十百千两0-9]+条").matcher(content.substring(0, Math.max(0, pos)));
+        String found = null;
+        while (m.find()) {
+            found = m.group();
+        }
+        if (found != null) {
+            best.put("article_no", found);
+        }
+        return best;
+    }
+
+    /** 直接返回单条答案（常识/应急类），不检索规定。 */
+    private Map<String, Object> directAnswer(UserPrincipal user, String question, String answer, String hitSource) {
+        Map<String, Object> data = buildData(question, answer, hitSource, List.of(), null, 0);
+        log(user, question, hitSource, answer, List.of(), 0, false, List.of(), data);
+        return data;
     }
 
     /** 只走通用对话，不检索规定；侧车不可用时回退本地话术。 */
@@ -210,7 +358,103 @@ public class QaService {
         if (q.matches(".*(再见|拜拜|晚安).*")) {
             return "晚安，注意用电安全。";
         }
-        return "规定库里没有检索到与「" + question + "」直接相关的条款。可以换个说法，或直接联系宿管确认。";
+        return "这个问题我暂时没有找到确切的答案。你可以换个说法再问一次，或者直接联系宿管确认。";
+    }
+
+    /** 从「XX大学/XX学院」类标题提取校名，若问题里点名了该校则返回对应文档 id。 */
+    private Long matchSchoolDocument(String question) {
+        try {
+            List<Map<String, Object>> docs = jdbc.queryForList(
+                    "SELECT id, title FROM regulation_document WHERE status = 'ready' ORDER BY id");
+            java.util.regex.Pattern school = java.util.regex.Pattern
+                    .compile("^([\\u4e00-\\u9fa5]{2,10}(?:大学|学院))");
+            for (Map<String, Object> doc : docs) {
+                String title = String.valueOf(doc.get("title"));
+                java.util.regex.Matcher m = school.matcher(title);
+                if (m.find() && question.contains(m.group(1))) {
+                    return ((Number) doc.get("id")).longValue();
+                }
+            }
+        } catch (Exception ignored) {
+            // 识别失败时按普通检索处理
+        }
+        return null;
+    }
+
+    /** 问题里除了泛词以外的实词（设备名、动作等），命中它们的条款优先。 */
+    private static final java.util.Set<String> GENERIC_TERMS = java.util.Set.of(
+            "宿舍", "舍内", "在宿", "可以", "以在", "我可", "我们", "我的", "违规", "规电", "电器",
+            "器吗", "算违", "使用", "能用", "用吗", "规定", "定吗", "怎么", "什么", "多少", "哪些",
+            "是否", "不能", "行不", "行的", "这个", "那个", "一下", "请问", "吗", "的", "了");
+
+    /**
+     * 关键词检索只按 bigram 计分，容易被「电器 / 违规 / 宿舍」这类泛词带走。
+     * 这里把问题中的实词命中额外加权，让「做饭」「热得快」「吹风机」问题落到真正相关的条款上。
+     */
+    private List<Map<String, Object>> rerankByQuestionTerms(List<Map<String, Object>> items, String question) {
+        if (items.size() <= 1) {
+            return items;
+        }
+        List<String> keys = new ArrayList<>();
+        for (String term : com.ansu.regulation.TextTokenizer.terms(question)) {
+            if (!GENERIC_TERMS.contains(term) && term.length() >= 2) {
+                keys.add(term);
+            }
+        }
+        if (keys.isEmpty()) {
+            return items;
+        }
+        List<Map<String, Object>> copy = new ArrayList<>(items);
+        Map<Long, Double> adjusted = new java.util.HashMap<>();
+        for (Map<String, Object> item : copy) {
+            String content = String.valueOf(item.get("content")).toLowerCase();
+            int hits = 0;
+            for (String key : keys) {
+                if (content.contains(key)) {
+                    hits++;
+                }
+            }
+            String title = String.valueOf(item.get("document_title")).toLowerCase();
+            int titleHits = 0;
+            for (String key : keys) {
+                if (title.contains(key)) {
+                    titleHits++;
+                }
+            }
+            String questionLower = question.toLowerCase();
+            int lcs = longestCommonSubstring(questionLower, title);
+            double base = item.get("score") instanceof Number n ? n.doubleValue() : 0;
+            long id = ((Number) item.get("chunk_id")).longValue();
+            // 标题命中 + 与问题的最长公共子串（如「厦门大学」「山东大学」连续 4 字）加权，
+            // 让点名学校的问题优先落到该校文档，而不是别的学校清单。
+            adjusted.put(id, base + hits * 18.0 + titleHits * 24.0 + (lcs >= 2 ? lcs * 36.0 : 0));
+        }
+        copy.sort((a, b) -> Double.compare(
+                adjusted.get(((Number) b.get("chunk_id")).longValue()),
+                adjusted.get(((Number) a.get("chunk_id")).longValue())));
+        return copy;
+    }
+
+    /** 两段文字的最长公共连续子串长度（用于识别问题里点名的学校名）。 */
+    private static int longestCommonSubstring(String a, String b) {
+        if (a == null || b == null || a.isEmpty() || b.isEmpty()) {
+            return 0;
+        }
+        int[] prev = new int[b.length() + 1];
+        int best = 0;
+        for (int i = 1; i <= a.length(); i++) {
+            int[] cur = new int[b.length() + 1];
+            for (int j = 1; j <= b.length(); j++) {
+                if (a.charAt(i - 1) == b.charAt(j - 1)) {
+                    cur[j] = prev[j - 1] + 1;
+                    if (cur[j] > best) {
+                        best = cur[j];
+                    }
+                }
+            }
+            prev = cur;
+        }
+        return best;
     }
 
     /** 只保留首条命中对应的文档分块（最多 2 块），回答只依据一份规定。 */
@@ -271,9 +515,14 @@ public class QaService {
         return data;
     }
 
-    /** 把 cited_chunk_ids 映射成前端可直接渲染的依据列表。 */
     private List<Map<String, Object>> citationsFor(List<Long> citedIds, List<Map<String, Object>> items,
                                                     String answer) {
+        return citationsFor(citedIds, items, answer, null);
+    }
+
+    /** 把 cited_chunk_ids 映射成前端可直接渲染的依据列表；fallbackArticle 为兜底回答实际引用的条号。 */
+    private List<Map<String, Object>> citationsFor(List<Long> citedIds, List<Map<String, Object>> items,
+                                                    String answer, String fallbackArticle) {
         // 一个块可能横跨多条；如果回答点到了块内的条号，就显示那个条号，而不是块首条
         java.util.List<String> mentioned = new ArrayList<>();
         java.util.regex.Matcher m = java.util.regex.Pattern
@@ -288,7 +537,8 @@ public class QaService {
                     continue;
                 }
                 String content = String.valueOf(item.get("content"));
-                String label = item.get("article_no") == null ? null : String.valueOf(item.get("article_no"));
+                String label = fallbackArticle != null ? fallbackArticle
+                        : (item.get("article_no") == null ? null : String.valueOf(item.get("article_no")));
                 for (String article : mentioned) {
                     if (content.contains(article)) {
                         label = article;
@@ -298,10 +548,12 @@ public class QaService {
                 Map<String, Object> citation = new LinkedHashMap<>();
                 citation.put("chunk_id", id);
                 citation.put("document_title", item.get("document_title"));
-                citation.put("article_no", label);
+                citation.put("article_no", label == null || label.isBlank() ? "相关条款" : label);
                 citation.put("chapter", item.get("chapter"));
                 citation.put("chunk_no", item.get("chunk_no"));
-                citation.put("snippet", abbreviate(String.valueOf(item.get("content")), 100));
+                citation.put("snippet", abbreviate(content, 100));
+                // 完整条文：前端点击条款卡片时展开查看全文
+                citation.put("content", content);
                 result.add(citation);
                 break;
             }

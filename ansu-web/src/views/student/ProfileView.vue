@@ -62,7 +62,7 @@
           <span class="ic">
             <svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v12H9l-4 3V5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 9.5h6M9 12.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </span>
-          <span class="tx"><b>问规定</b><small>违规判定、跳闸恢复、信用分与多校参考</small></span>
+          <span class="tx"><b>问规定</b><small>违规判定、跳闸恢复、信用分与报修申诉</small></span>
           <span class="arr">→</span>
         </button>
       </section>
@@ -162,8 +162,8 @@ onMounted(load)
   background: var(--accent-soft); color: var(--accent);
   display: grid; place-items: center; font-size: 16px; font-weight: 700; flex: none;
 }
-.who .name { font-size: 16px; font-weight: 600; color: var(--ink); }
-.who .meta { margin-top: 3px; font-size: 12px; color: var(--muted); }
+.who .name { font-size: 16px; font-weight: 600; color: #142033; }
+.who .meta { margin-top: 3px; font-size: 12px; color: #3f4f66; }
 .stats {
   margin-top: 16px;
   display: grid;
@@ -176,9 +176,9 @@ onMounted(load)
   background: var(--bg);
   text-align: center;
 }
-.stat span { display: block; font-size: 11px; color: var(--muted); }
-.stat b { display: block; margin-top: 4px; font-size: 18px; color: var(--ink); font-weight: 700; }
-.stat small { font-size: 10px; font-weight: 500; color: var(--muted); margin-left: 1px; }
+.stat span { display: block; font-size: 11.5px; color: #3f4f66; }
+.stat b { display: block; margin-top: 4px; font-size: 18px; color: #142033; font-weight: 700; }
+.stat small { font-size: 10.5px; font-weight: 500; color: #3f4f66; margin-left: 1px; }
 .menu-card {
   margin-top: 14px;
   background: #fff;
@@ -207,9 +207,9 @@ onMounted(load)
 }
 .menu-row .ic svg { width: 17px; height: 17px; }
 .menu-row .tx { flex: 1; min-width: 0; }
-.menu-row .tx b { display: block; font-size: 13.5px; color: var(--ink); font-weight: 600; }
-.menu-row .tx small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
-.menu-row .arr { color: var(--faint); font-size: 13px; }
+.menu-row .tx b { display: block; font-size: 13.5px; color: #142033; font-weight: 600; }
+.menu-row .tx small { display: block; margin-top: 2px; font-size: 11.5px; color: #3f4f66; }
+.menu-row .arr { color: #4d5d74; font-size: 13px; }
 .logout {
   margin-top: 18px;
   width: 100%;

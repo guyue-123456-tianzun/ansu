@@ -138,6 +138,18 @@ body.student-theme .m-page .photo-add {
 /* 底部标签栏：深色玻璃上浅色字。
    注意：只作用于 .m-tabbar。部分页面（告警详情、安全学习）的 .bottom
    是白底操作栏，若一并套用浅色字会出现白底白字，故排除在外。 */
+/* 白底列表/工单卡片（通知列表、报修工单）：显式恢复深色字，避免继承壁纸浅色变量 */
+body.student-theme .m-page .list,
+body.student-theme .m-page .ticket,
+body.student-theme .m-page .form-card,
+body.student-theme .m-page .profile-card,
+body.student-theme .m-page .menu-card {
+  --ink: #142033;
+  --ink-2: #33415c;
+  --muted: #3f4f66;
+  --faint: #4d5d74;
+  color: var(--ink);
+}
 body.student-theme .m-page .m-tabbar {
   --ink: var(--on-dark);
   --ink-2: var(--on-dark);

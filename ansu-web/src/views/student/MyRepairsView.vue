@@ -305,7 +305,7 @@ onMounted(load)
   border: 1px dashed #c6d3e2; background: #fbfdff; color: var(--accent); font-size: 12px; cursor: pointer;
 }
 .photo-pick:active { background: var(--accent-soft); }
-.photo-hint { font-size: 11px; color: var(--muted); }
+.photo-hint { font-size: 11.5px; font-weight: 500; color: #3f4f66; }
 .photo-preview { position: relative; width: 56px; height: 56px; }
 .photo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .photo-remove {
@@ -323,7 +323,7 @@ onMounted(load)
 .t-photo { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; margin-top: 8px; border: 1px solid var(--line-soft); cursor: zoom-in; }
 
 .form-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.sub { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+.sub { margin: 5px 0 0; font-size: 12.5px; color: #2f3e56; line-height: 1.65; }
 .cats { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .cats button {
   height: 30px;
@@ -358,7 +358,7 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
 textarea::placeholder {
-  color: #5f6f86;
+  color: #42526a;
   opacity: 1;
 }
 .submit {
@@ -406,7 +406,7 @@ textarea::placeholder {
   padding: 0 2px 8px;
 }
 .list-head h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
-.list-head span { font-size: 11.5px; color: var(--muted); }
+.list-head span { font-size: 12px; font-weight: 500; color: #3f4f66; }
 .ticket {
   background: #fff;
   border: 1px solid rgba(20, 32, 51, 0.06);
@@ -435,15 +435,15 @@ textarea::placeholder {
 .status.accepted, .status.processing { color: var(--accent); background: var(--accent-soft); }
 .status.done { color: var(--success); background: var(--success-soft); }
 .status.closed { color: var(--info); background: var(--info-soft); }
-.when { margin-left: auto; font-size: 11px; color: var(--muted); }
-.desc { margin: 8px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
+.when { margin-left: auto; font-size: 11.5px; color: #3f4f66; }
+.desc { margin: 8px 0 0; font-size: 13px; line-height: 1.65; color: #1b2a44; }
 .t-foot {
   margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
-  color: var(--muted);
+  font-size: 12px;
+  color: #33415c;
 }
 .rate-hint { color: var(--success); }
 .stars { color: #d97706; letter-spacing: 2px; }
@@ -466,6 +466,7 @@ textarea::placeholder {
   line-height: 1;
 }
 .star.on { color: #d97706; }
+.rate-input::placeholder { color: #4d5d74; opacity: 1; }
 .rate-input {
   flex: 1;
   min-width: 100px;

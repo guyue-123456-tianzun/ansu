@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.ansu.auth.JwtAuthFilter;
 import com.ansu.auth.JwtService;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
@@ -38,6 +39,9 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // SSE 等异步请求在收尾（异步回派）和错误分派阶段不携带登录上下文，
+                        // 必须放行，否则会在响应已提交后抛 AccessDeniedException 干扰连接关闭。
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         // /error 必须放行：否则控制器抛出的 4xx 会被错误转发再次鉴权，
                         // 统一被兜成 401，前端永远看不到真正的业务错误码。
                         .requestMatchers("/api/auth/login", "/api/auth/role", "/api/auth/dorms", "/api/health", "/actuator/health", "/error").permitAll()

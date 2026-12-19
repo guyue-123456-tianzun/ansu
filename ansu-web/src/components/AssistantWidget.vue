@@ -1,15 +1,23 @@
 <template>
-  <div class="aw-root" :class="{ fullscreen }">
+  <div class="aw-root" :class="{ fullscreen, dragging: panelDragging }">
     <Transition name="aw-panel">
       <section
         v-if="open"
         id="ansu-assistant-panel"
         ref="panelEl"
         class="aw-panel"
+        :class="{ floating: !fullscreen, 'is-measuring': measuring }"
+        :style="panelStyle"
         role="complementary"
         aria-label="安宿智能助手"
       >
-        <header class="aw-head">
+        <header
+          class="aw-head"
+          @pointerdown="onPanelDragStart"
+          @pointermove="onPanelDragMove"
+          @pointerup="onPanelDragEnd"
+          @pointercancel="onPanelDragEnd"
+        >
           <div class="aw-topbar">
             <div class="aw-id">
               <b>小安</b>
@@ -51,9 +59,9 @@
               <span>报修 / 申诉</span>
             </div>
             <div class="aw-feature-list">
-              <div><b>查规定</b><span>违规电器、功率限额、多校参考</span></div>
+              <div><b>查规定</b><span>违规电器、功率限额、安全常识</span></div>
               <div><b>看处置</b><span>为什么跳闸、多久恢复、怎么申诉</span></div>
-              <div><b>去报修</b><span>插座、线路故障与工单进度</span></div>
+              <div><b>问常识</b><span>电器着火、触电急救、湿手用电</span></div>
             </div>
             <div class="aw-starters">
               <button v-for="s in starters" :key="s.title" @click="ask(s.q)">
@@ -62,7 +70,7 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
               </button>
             </div>
-            <p class="aw-tipbox">怎么问更准：带上设备名或数字，例如“热得快算违规吗”“宿舍多少瓦会跳闸”；命中多条时只引用最相关的一份规定。</p>
+            <p class="aw-tipbox">怎么问更准：带上设备名或数字，例如“热得快算违规吗”“宿舍多少瓦会跳闸”；也可以直接问用电常识，例如“电器着火先做什么”。命中多条时只引用最相关的一份规定。</p>
           </div>
 
           <template v-for="(msg, idx) in messages" :key="idx">
@@ -87,7 +95,7 @@
                 <p v-if="msg.citations?.length && openCite !== idx" class="aw-cite-preview">{{ truncate(msg.citations[0].snippet) }}</p>
                 <div v-if="openCite === idx" class="aw-cite-body">
                   <b>{{ msg.citations?.[0]?.document_title }}</b>
-                  <p>{{ msg.citations?.[0]?.snippet }}</p>
+                  <p>{{ msg.citations?.[0]?.content || msg.citations?.[0]?.snippet }}</p>
                 </div>
               </template>
             </div>
@@ -122,10 +130,16 @@
       v-if="!open"
       ref="launcherEl"
       class="aw-launcher"
+      :class="{ 'tip-right': launcherPos ? launcherPos.left < 150 : false }"
+      :style="launcherStyle"
       aria-label="打开安宿助手"
       aria-controls="ansu-assistant-panel"
       aria-expanded="false"
-      @click="openPanel"
+      @click="onLauncherClick"
+      @pointerdown="onDragStart"
+      @pointermove="onDragMove"
+      @pointerup="onDragEnd"
+      @pointercancel="onDragEnd"
     >
       <span class="aw-launcher-avatar"><Mascot /></span>
       <span class="aw-tip">有问题？问小安</span>
@@ -134,9 +148,10 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import http from '../api/http'
 import { qaSourceClass, qaSourceText } from '../utils/labels'
+import { createTyper, type Typer } from '../utils/typer'
 import Mascot from './Mascot.vue'
 
 type Citation = { article_no?: string; document_title?: string; snippet?: string; chunk_id?: string }
@@ -155,8 +170,8 @@ const props = withDefaults(
     suggestions?: string[]
   }>(),
   {
-    greeting: '我是小安。已收录本校规定和多所高校用电管理参考，违规电器、功率限额、断电恢复、学习与报修都可以问我，回答会附条款依据或常识说明。',
-    suggestions: () => ['热得快算违规吗？', '跳闸了怎么办？', '安全学习几分通过？'],
+    greeting: '我是小安。已收录学校宿舍用电统一规定和常见电器安全常识，违规电器、功率限额、断电恢复、学习与报修都可以问我，回答会附条款依据或常识说明。',
+    suggestions: () => ['热得快算违规吗？', '跳闸了怎么办？', '电器着火先做什么？', '安全学习几分通过？'],
   },
 )
 
@@ -165,6 +180,8 @@ const fullscreen = ref(false)
 const starters = [
   { title: '违规判定', q: '热得快算违规吗？' },
   { title: '跳闸恢复', q: '跳闸了怎么办？' },
+  { title: '火情处置', q: '电器着火先做什么？' },
+  { title: '触电急救', q: '有人触电了怎么急救？' },
   { title: '报修申诉', q: '插座坏了怎么报修？' },
 ]
 const draft = ref('')
@@ -190,15 +207,236 @@ onMounted(() => {
   // 默认收起，避免面板遮挡页面右侧的告警/详情入口；点击悬浮球再展开。
   // 全屏为面板自身的铺满模式（在预览 iframe 内也能生效），不依赖浏览器 Fullscreen API。
   window.addEventListener('keydown', onGlobalKey)
+  window.addEventListener('resize', onViewportResize)
+  restoreLauncherPos()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKey)
+  window.removeEventListener('resize', onViewportResize)
+  activeAbort?.abort()
+  activeTyper?.cancel()
 })
 
-/** 面板全屏：铺满当前可视区域；Esc 或再次点击“退出”还原。 */
+/* ---------- 悬浮球拖动（位置持久化，透明背景） ---------- */
+const launcherPos = ref<{ left: number; top: number } | null>(null)
+const launcherStyle = computed(() =>
+  launcherPos.value
+    ? {
+        position: 'fixed' as const,
+        left: `${launcherPos.value.left}px`,
+        top: `${launcherPos.value.top}px`,
+        right: 'auto',
+        bottom: 'auto',
+      }
+    : {},
+)
+
+let dragState: {
+  pointerId: number
+  startX: number
+  startY: number
+  originLeft: number
+  originTop: number
+  moved: boolean
+} | null = null
+let suppressClick = false
+
+function clampLauncherPos(left: number, top: number) {
+  const el = launcherEl.value
+  const w = el?.offsetWidth || 66
+  const h = el?.offsetHeight || 66
+  const pad = 6
+  return {
+    left: Math.min(Math.max(pad, left), Math.max(pad, window.innerWidth - w - pad)),
+    top: Math.min(Math.max(pad, top), Math.max(pad, window.innerHeight - h - pad)),
+  }
+}
+
+function restoreLauncherPos() {
+  try {
+    const raw = localStorage.getItem('ansu_assistant_pos')
+    if (!raw) return
+    const saved = JSON.parse(raw)
+    if (typeof saved?.left === 'number' && typeof saved?.top === 'number') {
+      launcherPos.value = clampLauncherPos(saved.left, saved.top)
+    }
+  } catch {
+    // 无效存档直接忽略，回到默认角落
+  }
+}
+
+function onViewportResize() {
+  if (launcherPos.value) {
+    launcherPos.value = clampLauncherPos(launcherPos.value.left, launcherPos.value.top)
+  }
+  if (panelPos.value && !fullscreen.value && panelEl.value) {
+    const pad = 6
+    const w = panelEl.value.offsetWidth
+    const h = panelEl.value.offsetHeight
+    panelPos.value = {
+      left: Math.min(Math.max(pad, panelPos.value.left), Math.max(pad, window.innerWidth - w - pad)),
+      top: Math.min(Math.max(pad, panelPos.value.top), Math.max(pad, window.innerHeight - h - pad)),
+    }
+  }
+}
+
+function onDragStart(e: PointerEvent) {
+  if (e.button !== 0) return
+  const el = launcherEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  dragState = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    originLeft: rect.left,
+    originTop: rect.top,
+    moved: false,
+  }
+  try {
+    el.setPointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+}
+
+function onDragMove(e: PointerEvent) {
+  if (!dragState || e.pointerId !== dragState.pointerId) return
+  const dx = e.clientX - dragState.startX
+  const dy = e.clientY - dragState.startY
+  if (!dragState.moved && Math.hypot(dx, dy) > 4) {
+    dragState.moved = true
+  }
+  if (!dragState.moved) return
+  launcherPos.value = clampLauncherPos(dragState.originLeft + dx, dragState.originTop + dy)
+}
+
+function onDragEnd(e: PointerEvent) {
+  if (!dragState || e.pointerId !== dragState.pointerId) return
+  const moved = dragState.moved
+  dragState = null
+  try {
+    launcherEl.value?.releasePointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+  if (moved) {
+    // 拖动结束后浏览器仍会派发一次 click，这里拦掉避免误打开面板
+    suppressClick = true
+    window.setTimeout(() => {
+      suppressClick = false
+    }, 80)
+    if (launcherPos.value) {
+      try {
+        localStorage.setItem('ansu_assistant_pos', JSON.stringify(launcherPos.value))
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function onLauncherClick() {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  void openPanel()
+}
+
+/** 对话面板全屏：铺满当前可视区域；Esc 或再次点击“退出”还原。 */
 function toggleFullscreen() {
   fullscreen.value = !fullscreen.value
+}
+
+/* ---------- 对话面板拖动 & 跟随小安位置打开 ---------- */
+const panelPos = ref<{ left: number; top: number } | null>(null)
+const panelDragging = ref(false)
+const measuring = ref(false)
+const panelStyle = computed(() =>
+  fullscreen.value || !panelPos.value
+    ? {}
+    : { left: `${panelPos.value.left}px`, top: `${panelPos.value.top}px` },
+)
+
+let panelDrag: {
+  pointerId: number
+  startX: number
+  startY: number
+  originLeft: number
+  originTop: number
+} | null = null
+
+/** 计算面板应出现的位置：贴近小安所在处，优先在图标上方弹出，空间不够则放到下方，并保证不出屏。 */
+function computeAnchoredPos(
+  anchor: { left: number; top: number; width: number; height: number },
+  pw: number,
+  ph: number,
+) {
+  const pad = 10
+  const gap = 10
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const centerX = anchor.left + anchor.width / 2
+  let left = centerX > vw / 2 ? anchor.left + anchor.width - pw : anchor.left
+  const spaceAbove = anchor.top - pad - gap
+  const spaceBelow = vh - (anchor.top + anchor.height) - pad - gap
+  let top = spaceAbove >= ph || spaceAbove >= spaceBelow ? anchor.top - gap - ph : anchor.top + anchor.height + gap
+  left = Math.min(Math.max(pad, left), Math.max(pad, vw - pw - pad))
+  top = Math.min(Math.max(pad, top), Math.max(pad, vh - ph - pad))
+  return { left, top }
+}
+
+function onPanelDragStart(e: PointerEvent) {
+  if (e.button !== 0 || fullscreen.value) return
+  const target = e.target as HTMLElement | null
+  // 顶栏按钮/输入框不触发面板拖动
+  if (target?.closest('button, input, textarea, select, a, label')) return
+  const panel = panelEl.value
+  if (!panel) return
+  const rect = panel.getBoundingClientRect()
+  panelPos.value = { left: rect.left, top: rect.top }
+  panelDrag = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    originLeft: rect.left,
+    originTop: rect.top,
+  }
+  panelDragging.value = true
+  e.preventDefault()
+  try {
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+}
+
+function onPanelDragMove(e: PointerEvent) {
+  if (!panelDrag || e.pointerId !== panelDrag.pointerId) return
+  const panel = panelEl.value
+  if (!panel) return
+  const pad = 6
+  const dx = e.clientX - panelDrag.startX
+  const dy = e.clientY - panelDrag.startY
+  const maxLeft = Math.max(pad, window.innerWidth - panel.offsetWidth - pad)
+  const maxTop = Math.max(pad, window.innerHeight - panel.offsetHeight - pad)
+  panelPos.value = {
+    left: Math.min(Math.max(pad, panelDrag.originLeft + dx), maxLeft),
+    top: Math.min(Math.max(pad, panelDrag.originTop + dy), maxTop),
+  }
+}
+
+function onPanelDragEnd(e: PointerEvent) {
+  if (!panelDrag || e.pointerId !== panelDrag.pointerId) return
+  panelDrag = null
+  panelDragging.value = false
+  try {
+    ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
 }
 
 function onGlobalKey(event: KeyboardEvent) {
@@ -215,9 +453,22 @@ function onGlobalKey(event: KeyboardEvent) {
 }
 
 async function openPanel() {
-  open.value = true
+  // 先记录小安当前所在位置，再打开面板并把面板摆到它旁边
+  const rect = launcherEl.value?.getBoundingClientRect()
+  const anchor = rect
+    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    : { left: window.innerWidth - 90, top: window.innerHeight - 90, width: 66, height: 66 }
+  measuring.value = true
+  panelPos.value = null
   fullscreen.value = false
+  open.value = true
   localStorage.removeItem('ansu_assistant_closed')
+  await nextTick()
+  const panel = panelEl.value
+  if (panel) {
+    panelPos.value = computeAnchoredPos(anchor, panel.offsetWidth, panel.offsetHeight)
+  }
+  measuring.value = false
   await nextTick()
   inputEl.value?.focus()
 }
@@ -230,7 +481,23 @@ async function closePanel() {
   launcherEl.value?.focus()
 }
 
+let activeTyper: Typer | null = null
+let activeAbort: AbortController | null = null
+let lastScrollAt = 0
+
+function scheduleScroll() {
+  const now = Date.now()
+  if (now - lastScrollAt < 60) return
+  lastScrollAt = now
+  void scrollToBottom()
+}
+
 async function reset() {
+  activeAbort?.abort()
+  activeTyper?.cancel()
+  activeAbort = null
+  activeTyper = null
+  loading.value = false
   messages.value = []
   openCite.value = null
   draft.value = ''
@@ -254,64 +521,107 @@ async function ask(preset?: string) {
   } catch {
     await fallbackAnswer(text, answerIndex)
   } finally {
-    messages.value[answerIndex].loading = false
+    const message = messages.value[answerIndex]
+    if (message) message.loading = false
+    activeAbort = null
+    activeTyper = null
     loading.value = false
     await scrollToBottom()
   }
 }
 
+/**
+ * 读取 SSE 并交给打字机展示。收到 done 后立刻 reader.cancel() 释放连接，
+ * 避免经代理的长连接一直占住浏览器名额；带 30 秒超时兜底。
+ */
 async function streamAnswer(question: string, index: number) {
   const token = localStorage.getItem('ansu_token')
-  const response = await fetch('/api/qa/stream', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ question }),
-  })
-  if (!response.ok || !response.body) {
-    throw new Error('stream unavailable')
-  }
+  const ctrl = new AbortController()
+  activeAbort = ctrl
+  const timer = setTimeout(() => ctrl.abort(), 30_000)
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
+  let typer: Typer | null = null
 
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let chunks = 0
-  let finished = false
+  try {
+    const response = await fetch('/api/qa/stream', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ question }),
+      signal: ctrl.signal,
+    })
+    if (!response.ok || !response.body) {
+      throw new Error('stream unavailable')
+    }
 
-  while (!finished) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const blocks = buffer.split(/\r?\n\r?\n/)
-    buffer = blocks.pop() || ''
+    reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finished = false
 
-    for (const block of blocks) {
-      const event = parseSse(block)
-      if (!event) continue
-      if (event.name === 'meta') {
-        const meta = JSON.parse(event.data)
-        const message = messages.value[index]
-        message.source = meta.hit_source
-        message.citations = meta.citations || []
-        message.latency = meta.latency_ms
-      } else if (event.name === 'delta') {
-        messages.value[index].text += event.data
-        chunks += 1
-        if (chunks % 6 === 0) {
-          await nextTick()
-          await scrollToBottom()
+    typer = createTyper((shown) => {
+      const message = messages.value[index]
+      if (!message) return
+      message.text = shown
+      scheduleScroll()
+    })
+    activeTyper = typer
+
+    while (!finished) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const blocks = buffer.split(/\r?\n\r?\n/)
+      buffer = blocks.pop() || ''
+
+      for (const block of blocks) {
+        const event = parseSse(block)
+        if (!event) continue
+        if (event.name === 'meta') {
+          const meta = JSON.parse(event.data)
+          const message = messages.value[index]
+          if (message) {
+            message.source = meta.hit_source
+            message.citations = meta.citations || []
+            message.latency = meta.latency_ms
+          }
+        } else if (event.name === 'delta') {
+          typer?.push(event.data)
+        } else if (event.name === 'error') {
+          throw new Error(event.data)
+        } else if (event.name === 'done') {
+          finished = true
+          break
         }
-      } else if (event.name === 'error') {
-        throw new Error(event.data)
-      } else if (event.name === 'done') {
-        finished = true
       }
     }
-  }
 
-  if (!messages.value[index].text) throw new Error('empty stream')
+    // 关键修复：流结束立即取消读取器，释放浏览器连接名额
+    try {
+      await reader.cancel()
+    } catch {
+      // ignore
+    }
+    reader = null
+
+    if (!typer || typer.size === 0) throw new Error('empty stream')
+    await typer.finishStream()
+    const message = messages.value[index]
+    if (message) message.text = typer.text
+  } finally {
+    clearTimeout(timer)
+    typer?.cancel()
+    if (reader) {
+      try {
+        await reader.cancel()
+      } catch {
+        // ignore
+      }
+    }
+    ctrl.abort()
+  }
 }
 
 function parseSse(block: string) {
@@ -329,12 +639,24 @@ async function fallbackAnswer(question: string, index: number) {
     const res: any = await http.post('/qa', { question })
     const data = res.data ?? res
     const message = messages.value[index]
-    message.text = data.answer || '没有找到可用的回答。'
+    if (!message) return
     message.source = data.hit_source
     message.citations = data.citations || []
     message.latency = data.latency_ms
+    const typer = createTyper((shown) => {
+      const target = messages.value[index]
+      if (!target) return
+      target.text = shown
+      scheduleScroll()
+    })
+    activeTyper = typer
+    await typer.playFull(data.answer || '没有找到可用的回答。')
+    const target = messages.value[index]
+    if (target) target.text = typer.text
+    activeTyper = null
   } catch (err: any) {
     const message = messages.value[index]
+    if (!message) return
     message.text = err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
     message.source = 'fallback'
     message.citations = []
@@ -375,6 +697,34 @@ async function scrollToBottom() {
 .aw-head {
   position: relative;
   height: 160px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.aw-root.dragging .aw-head {
+  cursor: grabbing;
+}
+.aw-root.fullscreen .aw-head {
+  cursor: default;
+  touch-action: auto;
+}
+.aw-head button {
+  cursor: pointer;
+}
+/* 悬浮面板：自由定位 + 拖动，尺寸跟随视口 */
+.aw-panel.floating {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.aw-panel.is-measuring {
+  opacity: 0;
+  pointer-events: none;
 }
 .aw-topbar {
   position: relative;
@@ -744,37 +1094,29 @@ async function scrollToBottom() {
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  border: 1px solid rgba(140, 200, 255, 0.3);
-  background: rgba(8, 26, 48, 0.66);
-  box-shadow: 0 12px 30px -10px rgba(3, 12, 24, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  cursor: pointer;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   display: grid;
   place-items: center;
   padding: 0;
   transition: transform 0.18s ease;
 }
-.aw-launcher::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 58%, rgba(111, 208, 255, 0.34), rgba(111, 208, 255, 0) 68%);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-.aw-launcher:hover { transform: translateY(-1px) scale(1.02); }
-.aw-launcher:hover::before,
-.aw-launcher:focus-visible::before { opacity: 1; }
+.aw-launcher:hover { transform: translateY(-1px) scale(1.04); }
+.aw-launcher:active { cursor: grabbing; }
 .aw-launcher:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .aw-launcher-avatar {
-  width: 58px;
-  height: 58px;
+  width: 62px;
+  height: 62px;
   display: block;
   filter: drop-shadow(0 8px 14px rgba(6, 24, 43, 0.28));
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 .aw-tip {
   position: absolute;
@@ -796,6 +1138,16 @@ async function scrollToBottom() {
 .aw-launcher:hover .aw-tip,
 .aw-launcher:focus-visible .aw-tip {
   opacity: 1;
+  transform: translateX(0);
+}
+/* 悬浮球被拖到屏幕左侧时，提示气泡改到右侧，避免超出可视区域 */
+.aw-launcher.tip-right .aw-tip {
+  right: auto;
+  left: 78px;
+  transform: translateX(-4px);
+}
+.aw-launcher.tip-right:hover .aw-tip,
+.aw-launcher.tip-right:focus-visible .aw-tip {
   transform: translateX(0);
 }
 .aw-panel-enter-active,
