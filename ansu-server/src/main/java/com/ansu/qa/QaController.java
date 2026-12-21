@@ -44,11 +44,11 @@ public class QaController {
         return Result.ok(qaService.ask(principal, request.question(), request.history(), QaService.StageSink.NOOP));
     }
 
-    /** 能力目录：前端欢迎页、能力自述模板、域外拒答共用一份配置。 */
+    /** 能力目录：前端欢迎页、能力自述模板、域外拒答共用一份配置；按角色返回学生版或宿管/管理员版。 */
     @GetMapping("/capabilities")
     public Result<Map<String, Object>> capabilities(@AuthenticationPrincipal UserPrincipal principal) {
         requireLogin(principal);
-        return Result.ok(QaCatalog.payload());
+        return Result.ok(QaCatalog.payload(principal.role()));
     }
 
     public record FeedbackRequest(String request_id, String rating, List<String> reasons) {

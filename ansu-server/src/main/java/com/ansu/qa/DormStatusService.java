@@ -26,6 +26,16 @@ public class DormStatusService {
         this.jdbc = jdbc;
     }
 
+    /** 按房间号（如「314」）查宿舍主键；找不到返回 null。供宿管/管理员按宿舍号查询。 */
+    public Long findDormIdByRoom(String roomNo) {
+        if (roomNo == null || roomNo.isBlank()) {
+            return null;
+        }
+        List<Long> ids = jdbc.query("SELECT id FROM dorm WHERE room_no = ? ORDER BY id LIMIT 1",
+                (rs, rowNum) -> rs.getLong(1), roomNo.trim());
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
     /** dormId 为空或查不到时返回 null。 */
     public Map<String, Object> snapshot(Long dormId) {
         if (dormId == null) {

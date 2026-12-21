@@ -99,7 +99,7 @@ public class QaService {
                     trace, false, List.of());
         } else {
             outcome = switch (decision.intent()) {
-                case META_CAPABILITY, OOS -> templateOutcome(decision, question);
+                case META_CAPABILITY, OOS -> templateOutcome(user, decision, question);
                 case ACCOUNT_STATUS -> accountOutcome(user, decision);
                 case REGULATION_QA -> regulationOutcome(user, question, decision, history, started, stages);
                 case GENERAL -> generalOutcome(user, question, history, started, stages);
@@ -130,17 +130,38 @@ public class QaService {
 
     // ---------- 各意图策略 ----------
 
-    private Outcome templateOutcome(QaRouter.Decision decision, String question) {
+    private Outcome templateOutcome(UserPrincipal user, QaRouter.Decision decision, String question) {
         QaReplies.Reply reply = decision.intent() == QaIntent.OOS
-                ? QaReplies.outOfScope(question)
-                : QaReplies.meta(decision.subtopic());
+                ? QaReplies.outOfScope(question, user.role())
+                : QaReplies.meta(decision.subtopic(), user.role());
         return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
                 new LinkedHashMap<>(), false, List.of());
     }
 
     private Outcome accountOutcome(UserPrincipal user, QaRouter.Decision decision) {
+        String subtopic = decision.subtopic();
+        if (subtopic != null && subtopic.startsWith("dorm:")) {
+            // dorm:<房间号>:<子话题> —— 按宿舍号查询：宿管/管理员/辅导员可查看任意宿舍，学生仅可看本宿舍
+            String[] parts = subtopic.split(":", 3);
+            String room = parts.length > 1 ? parts[1] : "";
+            String sub = parts.length > 2 && !parts[2].isBlank() ? parts[2] : null;
+            QaReplies.Reply reply;
+            if ("student".equals(user.role())) {
+                Map<String, Object> own = dormStatusService.snapshot(user.dormId());
+                String ownRoom = own == null ? null : String.valueOf(own.get("room_no"));
+                reply = ownRoom != null && ownRoom.equals(room)
+                        ? QaReplies.account(sub, own, user.role())
+                        : QaReplies.studentOtherDorm(room);
+            } else {
+                Long dormId = dormStatusService.findDormIdByRoom(room);
+                Map<String, Object> snap = dormId == null ? null : dormStatusService.snapshot(dormId);
+                reply = QaReplies.staffDorm(sub, snap, user.role(), room);
+            }
+            return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
+                    new LinkedHashMap<>(), false, List.of());
+        }
         Map<String, Object> snap = dormStatusService.snapshot(user.dormId());
-        QaReplies.Reply reply = QaReplies.account(decision.subtopic(), snap, user.role());
+        QaReplies.Reply reply = QaReplies.account(subtopic, snap, user.role());
         return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
                 new LinkedHashMap<>(), false, List.of());
     }

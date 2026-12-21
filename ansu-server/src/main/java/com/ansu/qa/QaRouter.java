@@ -1,6 +1,7 @@
 package com.ansu.qa;
 
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -19,6 +20,24 @@ public final class QaRouter {
     private static final Pattern META = Pattern.compile(
             ".*(你是谁|你叫什么|你能做什么|你能帮我什么|你能帮我做什么|你会什么|你能干啥|能帮我什么"
                     + "|有什么功能|能干什么|有什么能力|怎么用你|使用说明|自我介绍|介绍一下自己).*");
+
+    /** 宿管/管理员问「管理员该怎么用」「宿管端能做什么」时按能力自述处理。 */
+    private static final Pattern META_ADMIN = Pattern.compile(
+            "(管理员|管理端|宿管|宿管端|管理后台|后台|辅导员|维修工).{0,8}"
+                    + "(怎么用|如何使用|使用说明|能做什么|能干什么|能帮我什么|能帮我做什么|有什么功能|有什么能力|怎么操作)");
+
+    /** 宿舍号：3 位数字（如 314），排除 300W/1500W 等带单位的数字。 */
+    private static final Pattern ROOM_NO = Pattern.compile(
+            "(?<!\\d)([1-4]\\d{2})(?!\\d)(?!\\s*(?:[Ww]|瓦|度|元|条|块|分|次|个|人|天|小时|分钟|秒|米|层|楼|年|月|日|周|岁))");
+    private static final Pattern DORM_CONTEXT = Pattern.compile("(宿舍|寝室|房间|宿舍号|寝室号|房间号)");
+    /** 按宿舍号查状态时允许出现的结果词（「314 宿舍」+这些词才走状态查询，避免把「314 宿舍能用热得快吗」带偏）。 */
+    private static final Pattern DORM_STATE = Pattern.compile(
+            "(状态|情况|怎么样|怎样|正常吗|正常不|还好吗|信息|详情|档案|记录|信用分|信用|分数|扣分|违规次数|几次"
+                    + "|锁定|锁到|被锁|告警|报修|工单|申诉|断电|停电|跳闸|分闸|恢复供电|复电)");
+    private static final Pattern DORM_LOOKUP = Pattern.compile("(查看|查询|查一下|查下|看看|看一下|查一查|调出|打开)");
+    /** 含规定类词时优先按规定问题处理，不抢去当宿舍状态查询。 */
+    private static final Pattern REG_WORDS = Pattern.compile(
+            "(规定|条款|制度|办法|标准|限额|功率|瓦数|违规电器|能用|可以使用|能不能用|可以用|允许|禁止|处罚|处分|怎么算|算不算)");
 
     private static final Pattern ACCOUNT_TOPIC = Pattern.compile(
             "(信用分|信用|分数|扣分|违规|断电|停电|跳闸|分闸|锁|告警|报修|工单|申诉|恢复供电|复电)");
@@ -83,8 +102,15 @@ public final class QaRouter {
         if (BYE.matcher(q).matches()) {
             return new Decision(QaIntent.META_CAPABILITY, query, "bye");
         }
-        if (META.matcher(combined).find()) {
+        if (META.matcher(combined).find() || META_ADMIN.matcher(combined).find()) {
             return new Decision(QaIntent.META_CAPABILITY, query, "capability");
+        }
+        String room = extractRoom(combined);
+        if (room != null && DORM_CONTEXT.matcher(combined).find()
+                && !REG_WORDS.matcher(combined).find()
+                && (DORM_STATE.matcher(combined).find() || DORM_LOOKUP.matcher(combined).find())) {
+            String sub = accountSubtopic(combined);
+            return new Decision(QaIntent.ACCOUNT_STATUS, query, "dorm:" + room + ":" + (sub == null ? "" : sub));
         }
         if (isAccountQuestion(combined)) {
             return new Decision(QaIntent.ACCOUNT_STATUS, query, accountSubtopic(combined));
@@ -99,6 +125,14 @@ public final class QaRouter {
             return new Decision(QaIntent.GENERAL, query, null);
         }
         return new Decision(QaIntent.OOS, query, null);
+    }
+
+    static String extractRoom(String text) {
+        if (text == null) {
+            return null;
+        }
+        Matcher m = ROOM_NO.matcher(text);
+        return m.find() ? m.group(1) : null;
     }
 
     private static boolean isAccountQuestion(String text) {

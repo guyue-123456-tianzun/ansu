@@ -30,26 +30,45 @@ public final class QaReplies {
     // ---------- 能力自述 / 寒暄 ----------
 
     public static Reply meta(String subtopic) {
+        return meta(subtopic, null);
+    }
+
+    public static Reply meta(String subtopic, String role) {
+        boolean staff = QaCatalog.isStaffRole(role);
         return switch (subtopic == null ? "" : subtopic) {
             case "thanks" -> Reply.of("不客气，有需要随时问我。");
             case "bye" -> Reply.of("好的，注意用电安全。");
-            case "greeting" -> Reply.of("你好，我是安宿的宿舍助手小安。下面几件事都可以问我：\n"
-                    + QaCatalog.capabilityLines()
-                    + "\n直接说你的问题就行，比如「热得快算违规吗？」。");
-            default -> Reply.of("我是安宿的宿舍助手小安，可以帮你处理这几件事：\n"
-                    + QaCatalog.capabilityLines()
-                    + "\n也可以直接问本宿舍的状态，例如「我的信用分还剩多少？」。");
+            case "greeting" -> Reply.of((staff
+                    ? "你好，我是安宿的宿舍助手小安（宿管/管理员视图）。下面几件事可以问我：\n"
+                    : "你好，我是安宿的宿舍助手小安。下面几件事都可以问我：\n")
+                    + QaCatalog.capabilityLines(role)
+                    + (staff
+                    ? "\n比如「查看 314 宿舍状态」或「热得快算违规电器吗？」。"
+                    : "\n直接说你的问题就行，比如「热得快算违规吗？」。"));
+            default -> Reply.of((staff
+                    ? "我是安宿的宿舍助手小安（宿管/管理员视图），可以帮你处理这几件事：\n"
+                    : "我是安宿的宿舍助手小安，可以帮你处理这几件事：\n")
+                    + QaCatalog.capabilityLines(role)
+                    + (staff
+                    ? "\n也可以直接查任意宿舍的状态，例如「查看 314 宿舍状态」。"
+                    : "\n也可以直接问本宿舍的状态，例如「我的信用分还剩多少？」。"));
         };
     }
 
     // ---------- 域外拒答 ----------
 
     public static Reply outOfScope(String question) {
+        return outOfScope(question, null);
+    }
+
+    public static Reply outOfScope(String question, String role) {
         String quoted = quote(question, 24);
+        boolean staff = QaCatalog.isStaffRole(role);
         return Reply.of("「" + quoted + "」不在小安的服务范围里，暂时帮不上忙。\n"
                 + "我可以帮你处理这些事：\n"
-                + QaCatalog.capabilityLines()
-                + "\n如果是规定问题，可以换个说法再问，例如带上设备名「热得快算违规吗？」。");
+                + QaCatalog.capabilityLines(role)
+                + "\n如果是规定问题，可以换个说法再问，例如带上设备名「热得快算违规吗？」。"
+                + (staff ? "\n查宿舍状态可以直接说「查看 314 宿舍状态」。" : ""));
     }
 
     // ---------- 规定检索未命中：归因 + 下一步 ----------
@@ -92,7 +111,8 @@ public final class QaReplies {
         String text;
         switch (role == null ? "" : role) {
             case "manager", "admin" -> {
-                text = "当前登录的是宿管/管理员账号，没有关联宿舍，查不到「本宿舍」的信用分和告警。可以打开安全大屏查看各宿舍状态。";
+                text = "当前登录的是宿管/管理员账号，没有关联宿舍，查不到「本宿舍」的信用分和告警。"
+                        + "可以直接告诉我宿舍号，例如「查看 314 宿舍状态」，或打开安全大屏查看各宿舍状态。";
                 links.add(link("打开安全大屏", "/admin/dashboard"));
             }
             case "repair" -> {
@@ -226,6 +246,160 @@ public final class QaReplies {
             links.add(link("查看最近告警", "/m/alerts/" + longVal(alert.get("id"))));
         }
         links.add(link("打开我的报修", "/m/repairs"));
+        return new Reply(sb.toString(), links);
+    }
+
+    // ---------- 按宿舍号查看（宿管/管理员/辅导员只读；学生只能看本宿舍） ----------
+
+    public static Reply studentOtherDorm(String room) {
+        String target = room == null || room.isBlank() ? "其他宿舍" : "「" + room + " 宿舍」";
+        return Reply.of("学生账号只能查看本宿舍的状态，不能查看" + target + "。\n"
+                + "可以问我「我的信用分还剩多少」或「我的宿舍现在什么情况」查看本宿舍状态。");
+    }
+
+    /** 宿管/管理员/辅导员按宿舍号查看某个宿舍的只读状态；学生/维修工账号会被拒绝。 */
+    public static Reply staffDorm(String subtopic, Map<String, Object> snap, String role, String room) {
+        boolean staff = QaCatalog.isStaffRole(role);
+        if (!staff) {
+            if ("repair".equals(role)) {
+                return new Reply("当前登录的是维修工账号，不能查看宿舍状态；可以在维修工作台查看自己的工单。",
+                        List.of(link("打开维修工作台", "/repair/workbench")));
+            }
+            if ("student".equals(role)) {
+                return studentOtherDorm(room);
+            }
+            return Reply.of("当前账号不能查看宿舍状态。");
+        }
+        if (snap == null) {
+            return Reply.of("没有找到宿舍「" + room + "」，请确认宿舍号是否正确（例如 101–405）。");
+        }
+        String label = str(snap.get("room_no")) + " 宿舍";
+        return switch (subtopic == null ? "" : subtopic) {
+            case "score" -> Reply.of(label + "当前信用分 " + intVal(snap.get("credit_score")) + " 分，累计违规 "
+                    + intVal(snap.get("violation_count")) + " 次" + lockNote(snap) + "。");
+            case "lock" -> staffLockReply(snap, label);
+            case "alert" -> staffAlertReply(snap, label, role);
+            case "repair" -> staffRepairReply(snap, label, role);
+            case "appeal" -> staffAppealReply(snap, label, role);
+            default -> staffSummaryReply(snap, label, role);
+        };
+    }
+
+    private static String lockNote(Map<String, Object> snap) {
+        Object lock = snap.get("lock_until");
+        return lock == null ? "" : "，当前锁定至 " + fmt(lock);
+    }
+
+    private static Map<String, String> staffHomeLink(String role) {
+        return "counselor".equals(role)
+                ? link("打开辅导员概览", "/counselor/overview")
+                : link("打开安全大屏", "/admin/dashboard");
+    }
+
+    private static Reply staffLockReply(Map<String, Object> snap, String label) {
+        Object lock = snap.get("lock_until");
+        if (lock != null) {
+            return Reply.of(label + "当前处于锁定状态，锁定至 " + fmt(lock) + "。\n"
+                    + "锁定期间系统不会新建告警、也不会继续扣分，到期后自动解锁；管理员也可以带理由手动解锁。");
+        }
+        return Reply.of(label + "当前没有被锁定，信用分 " + intVal(snap.get("credit_score")) + " 分，累计违规 "
+                + intVal(snap.get("violation_count")) + " 次。");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Reply staffAlertReply(Map<String, Object> snap, String label, String role) {
+        Map<String, Object> alert = (Map<String, Object>) snap.get("latest_alert");
+        List<Map<String, String>> links = new ArrayList<>();
+        if (alert != null) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(label).append("最近一条告警：").append(fmt(alert.get("ts"))).append("，")
+                    .append(alertTypeText(str(alert.get("alert_type")))).append("（")
+                    .append(levelText(str(alert.get("level")))).append("），当前状态「")
+                    .append(alertStatusText(str(alert.get("status")))).append("」。");
+            Object trigger = alert.get("trigger_value");
+            Object threshold = alert.get("threshold");
+            if (trigger != null && threshold != null) {
+                sb.append("触发值 ").append(number(trigger)).append(" W，判定阈值 ")
+                        .append(number(threshold)).append(" W。");
+            }
+            sb.append("\n当前信用分 ").append(intVal(snap.get("credit_score"))).append(" 分，累计违规 ")
+                    .append(intVal(snap.get("violation_count"))).append(" 次；未闭环告警 ")
+                    .append(intVal(snap.get("open_alerts"))).append(" 条。");
+            if (!"counselor".equals(role)) {
+                links.add(link("查看告警详情", "/admin/alerts/" + longVal(alert.get("id"))));
+            }
+            links.add(staffHomeLink(role));
+            return new Reply(sb.toString(), links);
+        }
+        links.add(staffHomeLink(role));
+        return new Reply(label + "最近没有告警记录，当前状态：" + dormStatusText(str(snap.get("status")))
+                + "，信用分 " + intVal(snap.get("credit_score")) + " 分。", links);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Reply staffRepairReply(Map<String, Object> snap, String label, String role) {
+        List<Map<String, Object>> repairs = (List<Map<String, Object>>) snap.get("recent_repairs");
+        List<Map<String, String>> links = new ArrayList<>();
+        links.add("counselor".equals(role) ? staffHomeLink(role) : link("打开报修工单", "/admin/repairs"));
+        if (repairs == null || repairs.isEmpty()) {
+            return new Reply(label + "当前没有报修工单。", links);
+        }
+        StringBuilder sb = new StringBuilder(label + "最近的报修工单：");
+        int shown = 0;
+        for (Map<String, Object> ticket : repairs) {
+            if (shown++ >= 3) {
+                break;
+            }
+            sb.append("\n· 工单 #").append(longVal(ticket.get("id"))).append("（")
+                    .append(repairCatText(str(ticket.get("category")))).append("）")
+                    .append(fmt(ticket.get("created_at"))).append(" 提交，当前「")
+                    .append(repairStatusText(str(ticket.get("status")))).append("」");
+        }
+        int open = intVal(snap.get("open_repairs"));
+        if (open > 0) {
+            sb.append("\n进行中的工单 ").append(open).append(" 条。");
+        }
+        return new Reply(sb.toString(), links);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Reply staffAppealReply(Map<String, Object> snap, String label, String role) {
+        Map<String, Object> appeal = (Map<String, Object>) snap.get("latest_appeal");
+        List<Map<String, String>> links = new ArrayList<>();
+        links.add("counselor".equals(role) ? staffHomeLink(role) : link("打开申诉工作台", "/admin/appeals"));
+        if (appeal != null) {
+            return new Reply(label + "最近一条申诉于 " + fmt(appeal.get("submitted_at")) + " 提交，当前状态「"
+                    + appealStatusText(str(appeal.get("status"))) + "」。", links);
+        }
+        return new Reply(label + "当前没有申诉记录。", links);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Reply staffSummaryReply(Map<String, Object> snap, String label, String role) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(label).append("当前状态：").append(dormStatusText(str(snap.get("status"))));
+        sb.append("\n· 信用分：").append(intVal(snap.get("credit_score"))).append(" 分，累计违规 ")
+                .append(intVal(snap.get("violation_count"))).append(" 次");
+        Object lock = snap.get("lock_until");
+        sb.append("\n· 锁定：").append(lock == null ? "未锁定" : "锁定至 " + fmt(lock));
+        Map<String, Object> alert = (Map<String, Object>) snap.get("latest_alert");
+        if (alert != null) {
+            sb.append("\n· 最近告警：").append(fmt(alert.get("ts"))).append(" ")
+                    .append(alertTypeText(str(alert.get("alert_type")))).append("（")
+                    .append(alertStatusText(str(alert.get("status")))).append("）");
+        } else {
+            sb.append("\n· 最近告警：无");
+        }
+        int openRepairs = intVal(snap.get("open_repairs"));
+        sb.append("\n· 报修工单：").append(openRepairs > 0 ? "进行中 " + openRepairs + " 条" : "无进行中的工单");
+        String room = str(snap.get("room_no"));
+        sb.append("\n可以继续问「").append(room).append(" 宿舍的告警」「").append(room)
+                .append(" 宿舍的报修」或「").append(room).append(" 宿舍的信用分」。");
+        List<Map<String, String>> links = new ArrayList<>();
+        if (alert != null && !"counselor".equals(role)) {
+            links.add(link("查看最近告警", "/admin/alerts/" + longVal(alert.get("id"))));
+        }
+        links.add(staffHomeLink(role));
         return new Reply(sb.toString(), links);
     }
 

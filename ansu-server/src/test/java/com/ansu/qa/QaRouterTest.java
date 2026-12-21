@@ -135,4 +135,70 @@ class QaRouterTest {
         assertThat(noDorm.text()).contains("没有关联宿舍");
         assertThat(noDorm.links()).anyMatch(l -> "/admin/dashboard".equals(l.get("path")));
     }
+
+    @Test
+    void routesDormNumberLookupAndStaffMetaQuestions() {
+        QaRouter.Decision managerLookup = QaRouter.route("我作为管理人员想查看314宿舍状态", List.of());
+        assertThat(managerLookup.intent()).isEqualTo(QaIntent.ACCOUNT_STATUS);
+        assertThat(managerLookup.subtopic()).isEqualTo("dorm:314:");
+
+        assertThat(QaRouter.route("查看314宿舍状态", List.of()).subtopic()).isEqualTo("dorm:314:");
+        assertThat(QaRouter.route("314宿舍最近有什么告警", List.of()).subtopic()).isEqualTo("dorm:314:alert");
+        assertThat(QaRouter.route("314宿舍的报修进度", List.of()).subtopic()).isEqualTo("dorm:314:repair");
+        assertThat(QaRouter.route("314宿舍信用分还剩多少", List.of()).subtopic()).isEqualTo("dorm:314:score");
+
+        // 规定类问法不能被当成宿舍状态查询
+        assertThat(QaRouter.route("314宿舍能用热得快吗", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("300W 的电器算违规吗", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+
+        QaRouter.Decision adminMeta = QaRouter.route("管理员该怎么用", List.of());
+        assertThat(adminMeta.intent()).isEqualTo(QaIntent.META_CAPABILITY);
+        assertThat(adminMeta.subtopic()).isEqualTo("capability");
+    }
+
+    @Test
+    void staffCatalogAndDormRepliesAreRoleAware() {
+        Map<String, Object> payload = QaCatalog.payload("manager");
+        assertThat(payload.get("capabilities").toString()).contains("查宿舍状态").contains("查看 314 宿舍状态");
+        assertThat(payload.get("starters").toString()).contains("查看 314 宿舍状态");
+        assertThat(QaCatalog.payload("student").get("capabilities").toString()).contains("看本宿舍状态");
+
+        String meta = QaReplies.meta("capability", "manager").text();
+        assertThat(meta).contains("查看 314 宿舍状态").doesNotContain("看本宿舍状态");
+
+        QaReplies.Reply noDorm = QaReplies.account("score", null, "manager");
+        assertThat(noDorm.text()).contains("没有关联宿舍").contains("查看 314 宿舍状态");
+
+        Map<String, Object> alert = new LinkedHashMap<>();
+        alert.put("id", 42L);
+        alert.put("level", "urgent");
+        alert.put("alert_type", "resistive");
+        alert.put("status", "open");
+        alert.put("trigger_value", 800);
+        alert.put("threshold", 500);
+        alert.put("ts", java.time.LocalDateTime.of(2026, 12, 18, 22, 47));
+        Map<String, Object> snap = new LinkedHashMap<>();
+        snap.put("building_name", "1号楼");
+        snap.put("room_no", "314");
+        snap.put("status", "cut_off");
+        snap.put("credit_score", 70);
+        snap.put("violation_count", 1);
+        snap.put("lock_until", null);
+        snap.put("latest_alert", alert);
+        snap.put("open_alerts", 1);
+        snap.put("recent_repairs", List.of());
+        snap.put("open_repairs", 0);
+        snap.put("latest_appeal", null);
+
+        QaReplies.Reply staff = QaReplies.staffDorm(null, snap, "manager", "314");
+        assertThat(staff.text()).contains("314 宿舍").contains("70 分").contains("阻性违规电器");
+        assertThat(staff.links()).anyMatch(l -> "/admin/alerts/42".equals(l.get("path")));
+        assertThat(staff.links()).anyMatch(l -> "/admin/dashboard".equals(l.get("path")));
+
+        QaReplies.Reply student = QaReplies.staffDorm(null, snap, "student", "314");
+        assertThat(student.text()).contains("只能查看本宿舍");
+
+        QaReplies.Reply missing = QaReplies.staffDorm(null, null, "manager", "999");
+        assertThat(missing.text()).contains("没有找到宿舍");
+    }
 }
