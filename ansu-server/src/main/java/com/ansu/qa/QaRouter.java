@@ -41,6 +41,12 @@ public final class QaRouter {
     private static final Pattern DORM_LIFE = Pattern.compile(
             "(宿舍|寝室|室友|学校|校园|食堂|澡堂|洗澡|热水|断网|校园网|作息|生活服务)");
 
+    /** 常见安全常识与基础电气概念：走通用对话，侧车离线时由 CommonsenseAnswers 兜底。 */
+    private static final Pattern COMMON_SENSE = Pattern.compile(
+            "(触电|被电|电伤人|电气火灾|电器着火|电器起火|起火|着火|火灾|灭火器|消防|119|120|110"
+                    + "|地震|燃气|煤气|液化气|一氧化碳|湿手|电瓶|电池充电|飞线|功率因数|电压|电流"
+                    + "|漏电保护|漏保|空气开关|断路器|插线板|充电宝|步枪|手枪|枪支|管制刀具|匕首)");
+
     /** 短句以「那…」开头或以「…呢」结尾时，视为承接上一轮问题的追问。 */
     private static final Pattern FOLLOW_UP = Pattern.compile(
             "^(那|还有|如果|要是|另外|然后|再问|再说)|(呢|这个|那个|它)[?？。!！\\s]*$");
@@ -75,6 +81,9 @@ public final class QaRouter {
         }
         if (REGULATION_HINT.matcher(combined).find()) {
             return new Decision(QaIntent.REGULATION_QA, query, null);
+        }
+        if (COMMON_SENSE.matcher(combined).find()) {
+            return new Decision(QaIntent.GENERAL, query, null);
         }
         if (DORM_LIFE.matcher(combined).find()) {
             return new Decision(QaIntent.GENERAL, query, null);

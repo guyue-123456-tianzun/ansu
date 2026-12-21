@@ -70,6 +70,8 @@ class QaRouterTest {
         assertThat(QaRouter.route("今天天气怎么样？", List.of()).intent()).isEqualTo(QaIntent.OOS);
         assertThat(QaRouter.route("帮我写一份周报", List.of()).intent()).isEqualTo(QaIntent.OOS);
         assertThat(QaRouter.route("食堂几点开门", List.of()).intent()).isEqualTo(QaIntent.GENERAL);
+        // 常见安全常识：走通用对话（在线走模型，离线由 CommonsenseAnswers 兜底），不算域外
+        assertThat(QaRouter.route("有人触电了怎么办", List.of()).intent()).isEqualTo(QaIntent.GENERAL);
     }
 
     @Test

@@ -1,5 +1,5 @@
 <template>
-  <div class="aw-root">
+  <div class="aw-root" :class="{ fullscreen }">
     <Transition name="aw-panel">
       <section
         v-if="open"
@@ -60,7 +60,7 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
               </button>
             </div>
-            <p class="aw-tipbox">怎么问更准：带上设备名，或直接问“跳闸了怎么办”。回答只引用规定原文，没有依据会明确说没找到。</p>
+            <p class="aw-tipbox">怎么问更准：带上设备名或数字，例如“热得快算违规吗”“宿舍多少瓦会跳闸”；命中多条时只引用最相关的一份规定。</p>
           </div>
 
           <template v-for="(msg, idx) in messages" :key="idx">
@@ -134,7 +134,7 @@
             v-model="draft"
             rows="1"
             aria-label="输入问题"
-            placeholder="问问用电、申诉、报修、本宿舍状态…（Enter 发送，Shift+Enter 换行）"
+            placeholder="问问违规电器、功率限额、常识或报修…（Enter 发送，Shift+Enter 换行）"
             maxlength="200"
             @input="autoGrow"
             @focus="inputFocused = true"
@@ -239,41 +239,26 @@ function goLink(path: string) {
 
 onMounted(() => {
   // 默认收起，避免面板遮挡页面右侧的告警/详情入口；点击悬浮球再展开。
-  syncFullscreen()
-  document.addEventListener('fullscreenchange', syncFullscreen)
+  // 全屏为面板自身的铺满模式（在预览 iframe 内也能生效），不依赖浏览器 Fullscreen API。
   window.addEventListener('keydown', onGlobalKey)
   void loadCatalog()
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('fullscreenchange', syncFullscreen)
   window.removeEventListener('keydown', onGlobalKey)
   activeStream?.abort()
 })
 
-function syncFullscreen() {
-  fullscreen.value = !!document.fullscreenElement
-}
-
-/** 整个系统进入浏览器全屏；Esc 由浏览器原生退出。 */
-async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen()
-    } else {
-      await document.documentElement.requestFullscreen()
-    }
-  } catch {
-    // 浏览器拒绝或不支持全屏时保持原状
-  }
-  syncFullscreen()
+/** 面板全屏：铺满当前可视区域；Esc 或再次点击“退出”还原。 */
+function toggleFullscreen() {
+  fullscreen.value = !fullscreen.value
 }
 
 function onGlobalKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
-  if (document.fullscreenElement) {
+  if (open.value && fullscreen.value) {
     event.preventDefault()
-    void document.exitFullscreen()
+    fullscreen.value = false
     return
   }
   if (open.value) {
@@ -284,6 +269,7 @@ function onGlobalKey(event: KeyboardEvent) {
 
 async function openPanel() {
   open.value = true
+  fullscreen.value = false
   localStorage.removeItem('ansu_assistant_closed')
   await nextTick()
   inputEl.value?.focus()
@@ -291,6 +277,7 @@ async function openPanel() {
 
 async function closePanel() {
   open.value = false
+  fullscreen.value = false
   localStorage.setItem('ansu_assistant_closed', '1')
   await nextTick()
   launcherEl.value?.focus()
@@ -1072,4 +1059,68 @@ async function scrollToBottom() {
 .aw-form textarea { color: var(--on-dark); }
 .aw-form textarea::placeholder { color: var(--on-dark-muted); }
 .aw-tip { background: var(--navy); border-color: rgba(126, 190, 240, .24); color: var(--on-dark); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7); }
+
+/* 小助手全屏：铺满预览/浏览器可视区域，内部滚动，不依赖 Fullscreen API */
+.aw-root.fullscreen {
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  pointer-events: auto;
+}
+.aw-root.fullscreen .aw-panel {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  padding: 16px clamp(14px, 4vw, 40px) 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.aw-root.fullscreen .aw-panel > * {
+  flex: none;
+}
+.aw-root.fullscreen .aw-head {
+  height: 150px;
+}
+.aw-root.fullscreen .aw-avatar {
+  width: 116px;
+  height: 144px;
+  right: clamp(8px, 4vw, 48px);
+  top: 18px;
+}
+.aw-root.fullscreen .aw-thread {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.aw-root.fullscreen .aw-welcome,
+.aw-root.fullscreen .aw-quick,
+.aw-root.fullscreen .aw-form,
+.aw-root.fullscreen .aw-note {
+  width: 100%;
+  max-width: 920px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.aw-root.fullscreen .aw-quick {
+  margin-top: 10px;
+}
+.aw-root.fullscreen .aw-feature-list {
+  max-width: 720px;
+}
+@media (max-width: 720px) {
+  .aw-root.fullscreen .aw-panel { padding: 12px 12px 10px; }
+  .aw-root.fullscreen .aw-head { height: 132px; }
+  .aw-root.fullscreen .aw-avatar { width: 92px; height: 118px; }
+}
 </style>

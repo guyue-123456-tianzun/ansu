@@ -105,8 +105,9 @@ public class QaController {
                 send(emitter, cancelled, "meta", toJson(meta));
 
                 String answer = String.valueOf(data.get("answer"));
-                // 模板直答没有模型等待，整段一次发出，不制造假流式延迟
-                boolean fastTemplate = "rule".equals(data.get("hit_source"));
+                // 模板直答与常识兜底没有模型等待，整段一次发出，不制造假流式延迟
+                boolean fastTemplate = "rule".equals(data.get("hit_source"))
+                        || "commonsense".equals(data.get("hit_source"));
                 int step = fastTemplate ? Math.max(answer.length(), 1) : 4;
                 for (int i = 0; i < answer.length() && !cancelled.get(); i += step) {
                     String chunk = answer.substring(i, Math.min(answer.length(), i + step));

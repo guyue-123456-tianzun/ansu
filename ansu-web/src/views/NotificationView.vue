@@ -1,10 +1,13 @@
 <template>
   <div class="m-page" :class="{ embedded }">
     <header v-if="!embedded" class="m-appbar">
-      <button class="icon" aria-label="返回" @click="goBack">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <div class="m-title">通知</div>
+      <div class="head-left">
+        <button class="icon" aria-label="返回" @click="goBack">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <div class="m-title">通知</div>
+      </div>
+      <StudentTopNav active="notifications" :unread="unread" />
       <button class="readall" :disabled="unread === 0 || marking" @click="markAll">
         {{ marking ? '处理中…' : '全部已读' }}
       </button>
@@ -96,6 +99,7 @@
       </div>
       <div class="tail" />
     </div>
+    <StudentTabbar v-if="!embedded" active="notifications" :unread="unread" />
   </div>
 </template>
 
@@ -106,6 +110,8 @@ import http from '../api/http'
 import { ElMessage } from '../utils/feedback'
 import { useAuthStore } from '../stores/auth'
 import { notificationTypeText } from '../utils/labels'
+import StudentTabbar from '../components/StudentTabbar.vue'
+import StudentTopNav from '../components/StudentTopNav.vue'
 
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 const route = useRoute()
@@ -346,9 +352,15 @@ onMounted(load)
   display: grid;
   place-items: center;
 }
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .m-scroll {
   flex: 1;
-  padding: 0 16px;
+  padding: 0 16px 20px;
   min-width: 0;
 }
 .group-label {

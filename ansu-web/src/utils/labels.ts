@@ -140,6 +140,7 @@ export const qaSourceText = (source?: string, intent?: string) => {
     rag: '依据条款',
     rule: '规则回答',
     fallback: '兜底回答',
+    commonsense: '常识回答',
     llm: '通用回答',
     chat: '通用回答',
     none: '未找到依据',
@@ -151,7 +152,7 @@ export const qaSourceClass = (source?: string, intent?: string) => {
   if (intent === 'regulation_qa' && (source === 'rule' || source === 'none')) return 'info'
   if (intent === 'oos') return 'info'
   if (source === 'fallback') return 'warn'
-  if (source === 'rag' || source === 'rule') return 'ok'
+  if (source === 'rag' || source === 'rule' || source === 'commonsense') return 'ok'
   return 'info'
 }
 

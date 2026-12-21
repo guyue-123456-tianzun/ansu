@@ -66,7 +66,7 @@ public class QuizService {
                 SELECT c.id, c.article_no, c.chapter, c.content, d.id AS doc_id
                 FROM regulation_chunk c
                 JOIN regulation_document d ON d.id = c.document_id
-                WHERE d.status = 'ready'
+                WHERE d.status = 'ready' AND c.content NOT LIKE '# %'
                 """ + (request.documentId() == null ? "" : " AND d.id = ?") + """
                  ORDER BY c.document_id, c.chunk_no LIMIT 300
                 """;

@@ -16,11 +16,13 @@ router = APIRouter()
 SYSTEM_PROMPT = """你是高校宿舍用电安全规定的问答助手。只能依据用户给的“条款片段”回答，不得使用外部知识。
 硬规则：
 1. 只输出 JSON：{"answer":"...","cited_chunk_ids":[1,2],"hit_source":"rag|none"}。
-2. answer 先给结论，再给依据（必须写出「第 X 条」），不超过 3 句，语气中性。
-3. cited_chunk_ids 必须来自给出的片段；命中依据时至少 1 个，未命中时为空数组且 hit_source 为 none。
+2. answer 先给结论，再给依据（只写一个最相关的「第 X 条」，并点明文档名/学校名），不超过 3 句，语气中性。
+3. cited_chunk_ids 必须来自给出的片段；命中依据时只给 1 个最相关的片段 id，未命中时为空数组且 hit_source 为 none。
 4. 正文里提到的每一个「第 X 条」都必须来自给出的片段，不要引用弱相关片段凑数。
 5. 片段不足以回答时，直接说“规定中没有明确说明”，不要猜测、不要补充经验做法。
-6. 数字必须来自片段；不得使用“保证/绝对/一定/必然”。"""
+6. 数字必须来自片段；不得使用“保证/绝对/一定/必然”。
+7. 如果有多份规定都涉及同一问题，只依据最相关的一份回答、只报一个条款，不要把多个学校或多个规定并列在一起。
+8. 涉及平台自身判定与处置（分时功率、5 秒提醒、30 秒恢复、信用分、学习加分）时，以《学生宿舍用电安全管理规定（样例）》条款为准。"""
 
 CHAT_PROMPT = """你是「安宿」学生宿舍服务助手，服务对象是高校住宿学生。
 你可以正常打招呼、自我介绍、闲聊，也可以回答宿舍生活、用电安全、报修、信用分等一般性问题。
@@ -179,8 +181,8 @@ async def qa(body: QaRequest,
     if not settings.llm_api_key:
         raise HTTPException(status_code=503, detail="RAG_LLM_API_KEY 未配置")
     question = body.question.strip()
-    if len(question) < 2:
-        raise HTTPException(status_code=400, detail="问题太短")
+    if not question:
+        raise HTTPException(status_code=400, detail="请输入问题")
 
     if not body.snippets:
         return {

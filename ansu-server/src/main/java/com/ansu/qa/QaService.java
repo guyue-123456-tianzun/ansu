@@ -73,8 +73,8 @@ public class QaService {
     public Map<String, Object> ask(UserPrincipal user, String rawQuestion, List<HistoryTurn> rawHistory,
                                    StageSink sink) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
-        if (question.length() < 2) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题太短");
+        if (question.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入问题");
         }
         if (question.length() > 200) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题最多 200 字");
@@ -137,6 +137,10 @@ public class QaService {
         emit(sink, "retrieving", "正在查规定库…", false, started);
         Map<String, Object> search = regulationService.search(decision.query(), 6, null, true);
         List<Map<String, Object>> items = filterRelevant(castItems(search.get("items")));
+        // 多份规定都命中时只取匹配度最高的那一份，避免把多校/多条依据混在一起回答
+        if (!items.isEmpty()) {
+            items = singleRegulation(items);
+        }
 
         Map<String, Object> trace = new LinkedHashMap<>();
         trace.put("query", decision.query());
@@ -148,6 +152,13 @@ public class QaService {
         if (items.isEmpty()) {
             emit(sink, "retrieving", "规定库没有找到直接条款", true, started);
             trace.put("hit", false);
+            // 规定库没命中时，先看常见安全常识 / 基础电气概念能否回答（不替代规定依据）
+            var common = CommonsenseAnswers.answer(question);
+            if (common.isPresent()) {
+                trace.put("hit_source", "commonsense");
+                return new Outcome(common.get(), "commonsense", List.of(), null, 0, List.of(),
+                        trace, false, List.of());
+            }
             QaReplies.Reply reply = QaReplies.noHit(question);
             return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
                     trace, false, List.of());
@@ -195,10 +206,24 @@ public class QaService {
             emit(sink, "reading", "已核对规定原文", true, started);
         } else {
             Map<String, Object> top = items.get(0);
-            answer = "根据《" + top.get("document_title") + "》"
-                    + (top.get("article_no") == null ? "" : top.get("article_no"))
-                    + "：" + abbreviate(String.valueOf(top.get("content")), 90)
-                    + "……。完整条款可在规定库查看，或联系宿管确认。";
+            String content = String.valueOf(top.get("content"));
+            String snippetText = String.valueOf(top.getOrDefault("snippet", content));
+            String articleLabel = top.get("article_no") == null ? "" : String.valueOf(top.get("article_no"));
+            // 一个块可能跨条：优先取命中片段里出现的条号，避免答案与所引条文对不上
+            java.util.regex.Matcher inSnippet = java.util.regex.Pattern
+                    .compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(snippetText);
+            if (inSnippet.find()) {
+                articleLabel = inSnippet.group(1);
+            } else {
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(content);
+                if (m.find()) {
+                    articleLabel = m.group(1);
+                }
+            }
+            answer = "根据《" + top.get("document_title") + "》" + articleLabel
+                    + "：" + abbreviate(snippetText, 140)
+                    + "。完整条款可在规定库查看，或联系宿管确认。";
             hitSource = "fallback";
             citations = citationsFor(List.of(((Number) top.get("chunk_id")).longValue()), items, answer);
             latency = System.currentTimeMillis() - started;
@@ -237,8 +262,14 @@ public class QaService {
             llmOk = true;
             emit(sink, "thinking", "已生成回答", true, started);
         } else {
-            answer = QaReplies.chatFallback();
-            hitSource = "rule";
+            var common = CommonsenseAnswers.answer(question);
+            if (common.isPresent()) {
+                answer = common.get();
+                hitSource = "commonsense";
+            } else {
+                answer = QaReplies.chatFallback();
+                hitSource = "rule";
+            }
             llmOk = false;
             emit(sink, "thinking", "模型不可用，改用本地话术", true, started);
         }
@@ -249,6 +280,24 @@ public class QaService {
     }
 
     // ---------- 检索过滤与引用 ----------
+
+    /** 只保留首条命中对应的文档分块（最多 2 块），回答只依据一份规定。 */
+    private List<Map<String, Object>> singleRegulation(List<Map<String, Object>> items) {
+        if (items.size() <= 1) {
+            return items;
+        }
+        long docId = ((Number) items.get(0).get("document_id")).longValue();
+        List<Map<String, Object>> kept = new ArrayList<>();
+        for (Map<String, Object> item : items) {
+            if (item.get("document_id") instanceof Number n && n.longValue() == docId) {
+                kept.add(item);
+            }
+            if (kept.size() >= 2) {
+                break;
+            }
+        }
+        return kept.isEmpty() ? List.of(items.get(0)) : kept;
+    }
 
     /** 关键词至少命中一个，或向量相似度足够高，才算相关；没有一项过线就视为未命中。 */
     private List<Map<String, Object>> filterRelevant(List<Map<String, Object>> items) {
@@ -393,6 +442,7 @@ public class QaService {
             case "rag" -> "rag";
             case "fallback" -> "fallback";
             case "rule" -> "rule";
+            case "commonsense" -> "rule";
             case "llm", "chat" -> "llm";
             default -> "rag";
         };
