@@ -83,7 +83,7 @@
 
 - **只认 `resistive_like`**（PF ≥ 0.985）转阻性告警；`pc_like`（0.90–0.985）与 `motor_like`（< 0.90）只记事件签名，不误伤电脑和吹风机。
 - **总功率兜底优先**：夜间（23:00–06:00）≥ 2500 W、洗漱（19:00–23:00）≥ 3000 W、其余 ≥ 2800 W 时先走 `overload` 过载通知，不按违规分闸（按 2.5mm² + C16 普通插座回路连续容量估算，空调专线不计入）。
-- 所有阈值集中在 [`thresholds.yaml`](ansu-server/src/main/resources/thresholds.yaml)（当前 `version: 2026.12.1`），改规则不用改代码。
+- 所有阈值集中在 [`thresholds.yaml`](ansu-server/src/main/resources/thresholds.yaml)（当前 `version: 2026.12.2`），改规则不用改代码。
 
 ### 2. 分层处置与信用分
 
@@ -296,7 +296,7 @@ ansu/
 │  │  └─ counselor/ provenance/ storage/  辅导员、数据凭证、文件存储
 │  └─ src/main/resources/
 │     ├─ db/migration/          Flyway V1–V14（27 张表）
-│     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.1）
+│     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.2）
 │     └─ regulations/           内置样例规定（演示用，可自行上传替换）
 ├─ ansu-web/                    Vue 3 前端（Vite）
 │  ├─ src/views/                admin/(宿管·管理) student/(学生) repair/ counselor/
