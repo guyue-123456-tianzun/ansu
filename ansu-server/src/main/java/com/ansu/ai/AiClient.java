@@ -62,7 +62,7 @@ public class AiClient {
     }
 
     public record AiAnswer(String answer, List<Long> citedChunkIds, String hitSource,
-                           String model, long latencyMs) {
+                           String model, long latencyMs, boolean retried) {
     }
 
     public record AiChat(String answer, String model, long latencyMs) {
@@ -224,7 +224,8 @@ public class AiClient {
             return Optional.of(new AiAnswer(answer, cited,
                     data.path("hit_source").asText("rag"),
                     root.path("model").asText("glm-4-flash"),
-                    root.path("latency_ms").asLong()));
+                    root.path("latency_ms").asLong(),
+                    data.path("retried").asBoolean(false)));
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("ansu-ai 问答超时");
             return Optional.empty();

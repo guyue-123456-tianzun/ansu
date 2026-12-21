@@ -124,6 +124,48 @@
       </section>
     </div>
 
+    <section class="card gap-card">
+      <div class="card-head">
+        <h3>知识缺口与反馈</h3>
+        <span>近 30 天 · 有帮助 {{ gaps.feedback?.up ?? 0 }} · 没帮助 {{ gaps.feedback?.down ?? 0 }}</span>
+      </div>
+      <div class="gap-grid">
+        <div class="gap-col">
+          <b>未命中的规定问题</b>
+          <p class="gap-tip">可补充查询同义词，或上传对应规定</p>
+          <div v-if="!(gaps.unmatched || []).length" class="empty sm">暂无</div>
+          <ul v-else>
+            <li v-for="(g, gi) in gaps.unmatched" :key="'u' + gi">
+              <span>{{ g.question }}</span><em class="num">{{ g.count }}</em>
+            </li>
+          </ul>
+        </div>
+        <div class="gap-col">
+          <b>域外问题</b>
+          <p class="gap-tip">超出小安服务范围的提问，用于校准能力边界</p>
+          <div v-if="!(gaps.oos || []).length" class="empty sm">暂无</div>
+          <ul v-else>
+            <li v-for="(g, gi) in gaps.oos" :key="'o' + gi">
+              <span>{{ g.question }}</span><em class="num">{{ g.count }}</em>
+            </li>
+          </ul>
+        </div>
+        <div class="gap-col">
+          <b>没帮助的回答</b>
+          <p class="gap-tip">
+            <template v-if="(gaps.reasons || []).length">{{ reasonSummary }}</template>
+            <template v-else>点踩原因分布会显示在这里</template>
+          </p>
+          <div v-if="!(gaps.downvoted || []).length" class="empty sm">暂无点踩</div>
+          <ul v-else>
+            <li v-for="(g, gi) in gaps.downvoted" :key="'d' + gi">
+              <span>{{ g.question }}<i v-if="g.reasons"> · {{ g.reasons }}</i></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="card recent">
       <div class="card-head">
         <h3>提问总库</h3>
@@ -141,7 +183,8 @@
           <option value="">全部来源</option>
           <option value="rag">依据条款</option>
           <option value="fallback">兜底回答</option>
-          <option value="rule">未找到依据</option>
+          <option value="rule">规则/模板回答</option>
+          <option value="llm">通用回答</option>
         </select>
         <button class="btn sm" :disabled="libLoading" @click="loadLibrary(1)">搜索</button>
         <button class="btn sm" @click="resetLibrary">重置</button>
@@ -166,6 +209,7 @@
           </div>
           <div v-if="expanded === row.id" class="lib-detail">
             <div class="detail-q"><b>问题</b>{{ row.question }}</div>
+            <div v-if="row.intent" class="detail-q"><b>意图</b>{{ intentText(row.intent) }}</div>
             <div class="detail-a"><b>回答</b>{{ row.answer }}</div>
             <div v-if="(row.citations || []).length" class="detail-cites">
               <b>引用依据</b>
@@ -194,6 +238,7 @@ import { init, type EChartsType } from '../../utils/echarts'
 const qa = ref<any>({})
 const ops = ref<any>({})
 const conf = ref<any>({})
+const gaps = ref<any>({ unmatched: [], oos: [], downvoted: [], reasons: [], feedback: {} })
 const lib = ref<any>({ items: [], total: 0, page: 1, size: 20 })
 const keyword = ref('')
 const source = ref('')
@@ -212,8 +257,12 @@ let confChart: EChartsType | null = null
 const sources = computed(() => [
   { key: 'rag', label: '依据条款', value: qa.value.rag || 0 },
   { key: 'fallback', label: '兜底回答', value: qa.value.fallback || 0 },
-  { key: 'rule', label: '未找到依据', value: qa.value.rule || 0 },
+  { key: 'rule', label: '规则/模板回答', value: qa.value.rule || 0 },
+  { key: 'llm', label: '通用回答', value: qa.value.chat || 0 },
 ])
+const reasonSummary = computed(() =>
+  (gaps.value.reasons || []).map((r: any) => `${r.reasons} ${r.count}`).join(' · '),
+)
 
 function pct(value: number, total: number) {
   if (!total) return 0
@@ -235,7 +284,33 @@ function fmtTime(value?: string) {
   })
 }
 function sourceText(s: string) {
-  return ({ rag: '依据条款', fallback: '兜底', rule: '未找到' } as Record<string, string>)[s] || s
+  return ({
+    rag: '依据条款',
+    fallback: '兜底',
+    rule: '规则/模板',
+    llm: '通用回答',
+  } as Record<string, string>)[s] || s
+}
+
+function intentText(intent: string) {
+  const map: Record<string, string> = {
+    regulation: '规定问答',
+    regulation_qa: '规定问答',
+    account_status: '本宿舍状态',
+    meta_capability: '能力说明',
+    oos: '超出范围',
+    general: '通用对话',
+  }
+  return map[intent] || intent
+}
+
+async function loadGaps() {
+  try {
+    const res: any = await http.get('/admin/analytics/knowledge-gaps?days=30')
+    gaps.value = res.data || { unmatched: [], oos: [], downvoted: [], reasons: [], feedback: {} }
+  } catch {
+    // 知识缺口加载失败不影响主页面
+  }
 }
 
 async function loadConfusion() {
@@ -422,11 +497,13 @@ let refreshTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   load()
   loadConfusion()
+  loadGaps()
   loadLibrary(1)
   // 实时更新：统计与提问总库每 10 秒自动刷新
   refreshTimer = setInterval(() => {
     if (document.visibilityState === 'visible') {
       void loadConfusion()
+      void loadGaps()
       void loadLibrary(lib.value.page || 1)
     }
   }, 10000)
@@ -496,6 +573,7 @@ onBeforeUnmount(() => {
 .dot.rag { background: #0f766e; }
 .dot.fallback { background: #d97706; }
 .dot.rule { background: #64748b; }
+.dot.llm { background: #3b82f6; }
 .bar-label { color: var(--ink-2); }
 .bar-num { margin-left: auto; font-weight: 600; }
 .track { margin-top: 5px; height: 6px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
@@ -534,6 +612,27 @@ onBeforeUnmount(() => {
 .chip.rag { color: var(--success); background: var(--success-soft); }
 .chip.fallback { color: var(--warning); background: var(--warning-soft); }
 .chip.rule { color: var(--info); background: var(--info-soft); }
+.chip.llm { color: var(--muted); background: rgba(100, 116, 139, 0.12); }
+.gap-card { margin-top: 14px; }
+.gap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.gap-col {
+  min-width: 0; padding: 10px 12px; border-radius: 10px;
+  background: rgba(29, 78, 216, 0.035); border: 1px solid rgba(29, 78, 216, 0.08);
+}
+.gap-col b { font-size: 12px; color: var(--ink); }
+.gap-tip { margin: 4px 0 8px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.gap-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gap-col li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 11.5px; line-height: 1.5; color: var(--ink-2);
+}
+.gap-col li span { min-width: 0; overflow-wrap: anywhere; }
+.gap-col li i { font-style: normal; color: var(--muted); }
+.gap-col em { flex: none; font-style: normal; font-size: 11px; color: var(--accent); font-weight: 600; }
+.empty.sm { padding: 6px 0; font-size: 11.5px; text-align: left; }
+@media (max-width: 900px) {
+  .gap-grid { grid-template-columns: 1fr; }
+}
 .slow { color: var(--warning); }
 .empty { padding: 26px 4px; text-align: center; font-size: 12px; color: var(--faint); }
 

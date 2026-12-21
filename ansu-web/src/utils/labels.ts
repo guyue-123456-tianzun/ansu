@@ -130,20 +130,41 @@ export const repairCategoryText = (category?: string) => {
 }
 
 /** 问答来源：`rag` 有条款依据，`rule` 走规则，`fallback` 兜底，`none` 未命中。 */
-export const qaSourceText = (source?: string) => {
+/** 回答来源标签：同一来源在不同意图下含义不同（例如 rule 在能力自述里是「能力说明」）。 */
+export const qaSourceText = (source?: string, intent?: string) => {
+  if (intent === 'meta_capability') return '能力说明'
+  if (intent === 'account_status') return '本宿舍状态'
+  if (intent === 'oos') return '超出范围'
+  if (intent === 'regulation_qa' && (source === 'rule' || source === 'none')) return '未找到依据'
   const map: Record<string, string> = {
     rag: '依据条款',
-    rule: '依据条款',
+    rule: '规则回答',
     fallback: '兜底回答',
+    llm: '通用回答',
+    chat: '通用回答',
     none: '未找到依据',
   }
-  return map[source || ''] || '未找到依据'
+  return map[source || ''] || '通用回答'
 }
 
-export const qaSourceClass = (source?: string) => {
-  if (source === 'rag' || source === 'rule') return 'ok'
+export const qaSourceClass = (source?: string, intent?: string) => {
+  if (intent === 'regulation_qa' && (source === 'rule' || source === 'none')) return 'info'
+  if (intent === 'oos') return 'info'
   if (source === 'fallback') return 'warn'
+  if (source === 'rag' || source === 'rule') return 'ok'
   return 'info'
+}
+
+export const qaIntentText = (intent?: string) => {
+  const map: Record<string, string> = {
+    regulation: '规定问答',
+    regulation_qa: '规定问答',
+    account_status: '本宿舍状态',
+    meta_capability: '能力说明',
+    oos: '超出范围',
+    general: '通用对话',
+  }
+  return map[intent || ''] || ''
 }
 
 /** 倒计时统一 mm:ss，left 为剩余秒数。 */

@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.ansu.auth.JwtAuthFilter;
 import com.ansu.auth.JwtService;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
@@ -38,6 +39,9 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // SSE（SseEmitter）结束时会触发一次 ASYNC 内部转发，认证已在首次 REQUEST 完成；
+                        // 不放行会导致异步派发再次鉴权失败、连接被异常切断
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         // /error 必须放行：否则控制器抛出的 4xx 会被错误转发再次鉴权，
                         // 统一被兜成 401，前端永远看不到真正的业务错误码。
                         .requestMatchers("/api/auth/login", "/api/auth/role", "/api/auth/dorms", "/api/health", "/actuator/health", "/error").permitAll()

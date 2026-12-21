@@ -1,5 +1,6 @@
 package com.ansu.qa;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,29 +21,57 @@ import com.ansu.regulation.RegulationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * 规定问答：检索条款 → 模型只依据条款回答 → 校验引用 → 记录 qa_log。
- * 没有检索结果时明说「没有依据」，不调用模型，避免编造。
+ * 小安问答主链路：意图路由 → 对应策略（规定检索 / 本宿舍状态 / 能力自述 / 域外拒答 / 通用对话）
+ * → 护栏校验 → 记录 qa_log。阶段通过 StageSink 实时上报，供 SSE 输出过程轨迹。
  */
 @Service
 public class QaService {
+
+    static final int MAX_HISTORY_TURNS = 6;
+    private static final int MAX_HISTORY_CHARS = 500;
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final RegulationService regulationService;
     private final AiClient aiClient;
+    private final DormStatusService dormStatusService;
 
     public QaService(JdbcTemplate jdbc, ObjectMapper json,
-                     RegulationService regulationService, AiClient aiClient) {
+                     RegulationService regulationService, AiClient aiClient,
+                     DormStatusService dormStatusService) {
         this.jdbc = jdbc;
         this.json = json;
         this.regulationService = regulationService;
         this.aiClient = aiClient;
+        this.dormStatusService = dormStatusService;
     }
 
-    public record AskRequest(String question) {
+    public record HistoryTurn(String role, String content) {
+    }
+
+    public record AskRequest(String question, List<HistoryTurn> history) {
+    }
+
+    /** 阶段事件出口；非流式调用传 NOOP。 */
+    @FunctionalInterface
+    public interface StageSink {
+        void emit(String phase, String label, boolean done, long elapsedMs);
+
+        StageSink NOOP = (phase, label, done, elapsedMs) -> {
+        };
+    }
+
+    private record Outcome(String answer, String hitSource, List<Map<String, Object>> citations,
+                           String model, long latencyMs, List<Map<String, String>> links,
+                           Map<String, Object> trace, boolean llmOk, List<Long> chunkIds) {
     }
 
     public Map<String, Object> ask(UserPrincipal user, String rawQuestion) {
+        return ask(user, rawQuestion, null, StageSink.NOOP);
+    }
+
+    public Map<String, Object> ask(UserPrincipal user, String rawQuestion, List<HistoryTurn> rawHistory,
+                                   StageSink sink) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
         if (question.length() < 2) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题太短");
@@ -50,28 +79,78 @@ public class QaService {
         if (question.length() > 200) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "问题最多 200 字");
         }
+        StageSink stages = sink == null ? StageSink.NOOP : sink;
 
         long started = System.currentTimeMillis();
+        List<HistoryTurn> history = sanitizeHistory(rawHistory);
+        QaRouter.Decision decision = QaRouter.route(question, history);
+        String requestId = "qa-" + UUID.randomUUID().toString().substring(0, 12);
 
-        // 打招呼、自我介绍这类句子直接对话，不要拿「你好」去检索规定，
-        // 否则会被向量相似度蹭到无关文档（例如产品需求文档）。
-        if (isSmallTalk(question)) {
-            return chatOnly(user, question);
-        }
+        Outcome outcome = switch (decision.intent()) {
+            case META_CAPABILITY, OOS -> templateOutcome(decision, question);
+            case ACCOUNT_STATUS -> accountOutcome(user, decision);
+            case REGULATION_QA -> regulationOutcome(user, question, decision, history, started, stages);
+            case GENERAL -> generalOutcome(user, question, history, started, stages);
+        };
 
-        // 完全不像规定问题时（例如「今天天气怎么样」）直接对话，
-        // 避免被向量相似度蹭到规定库里的无关文档。
-        if (!looksLikeRegulationQuestion(question)) {
-            return chatOnly(user, question);
-        }
+        long elapsed = System.currentTimeMillis() - started;
+        long latency = outcome.latencyMs() > 0 ? outcome.latencyMs() : elapsed;
+        Map<String, Object> trace = new LinkedHashMap<>(outcome.trace());
+        trace.putIfAbsent("query", decision.query());
+        trace.put("intent", decision.intent().code());
 
-        Map<String, Object> search = regulationService.search(question, 6, null, true);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("question", question);
+        data.put("answer", outcome.answer());
+        data.put("hit_source", outcome.hitSource());
+        data.put("intent", decision.intent().code());
+        data.put("citations", outcome.citations());
+        data.put("links", outcome.links());
+        data.put("model", outcome.model());
+        data.put("latency_ms", latency);
+        data.put("elapsed_ms", elapsed);
+        data.put("request_id", requestId);
+        data.put("trace", trace);
+        log(user, decision, question, outcome, latency, requestId);
+        return data;
+    }
+
+    // ---------- 各意图策略 ----------
+
+    private Outcome templateOutcome(QaRouter.Decision decision, String question) {
+        QaReplies.Reply reply = decision.intent() == QaIntent.OOS
+                ? QaReplies.outOfScope(question)
+                : QaReplies.meta(decision.subtopic());
+        return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
+                new LinkedHashMap<>(), false, List.of());
+    }
+
+    private Outcome accountOutcome(UserPrincipal user, QaRouter.Decision decision) {
+        Map<String, Object> snap = dormStatusService.snapshot(user.dormId());
+        QaReplies.Reply reply = QaReplies.account(decision.subtopic(), snap, user.role());
+        return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
+                new LinkedHashMap<>(), false, List.of());
+    }
+
+    private Outcome regulationOutcome(UserPrincipal user, String question, QaRouter.Decision decision,
+                                      List<HistoryTurn> history, long started, StageSink sink) {
+        emit(sink, "retrieving", "正在查规定库…", false, started);
+        Map<String, Object> search = regulationService.search(decision.query(), 6, null, true);
         List<Map<String, Object>> items = filterRelevant(castItems(search.get("items")));
 
+        Map<String, Object> trace = new LinkedHashMap<>();
+        trace.put("query", decision.query());
+        if (search.get("expanded_query") != null) {
+            trace.put("expanded_query", search.get("expanded_query"));
+        }
+        trace.put("chunks", items.size());
+
         if (items.isEmpty()) {
-            // 规定库没有检索结果时，不再直接甩固定兜底话术：
-            // 闲聊和通用问题交给侧车自由回答；侧车也不可用时才用固定话术。
-            return chatOnly(user, question);
+            emit(sink, "retrieving", "规定库没有找到直接条款", true, started);
+            trace.put("hit", false);
+            QaReplies.Reply reply = QaReplies.noHit(question);
+            return new Outcome(reply.text(), "rule", List.of(), null, 0, reply.links(),
+                    trace, false, List.of());
         }
 
         List<Map<String, Object>> snippets = new ArrayList<>();
@@ -89,21 +168,31 @@ public class QaService {
         payload.put("question", question);
         payload.put("role", user.role());
         payload.put("snippets", snippets);
-        payload.put("allowed_data", dormContext(user));
+        payload.put("allowed_data", dormStatusService.allowedData(user.dormId()));
+        String lastUser = QaRouter.lastUserQuestion(history);
+        if (lastUser != null) {
+            // 只传上一轮用户问题，帮模型理解「那第二次呢」这类指代；事实依据仍只来自本轮条款片段
+            payload.put("context_hint", lastUser);
+        }
 
+        emit(sink, "reading", "正在对照规定原文…", false, started);
+        var ai = aiClient.qa(payload);
         String answer;
         String hitSource;
         List<Map<String, Object>> citations;
         String model = null;
-        long latency = 0;
+        long latency = System.currentTimeMillis() - started;
+        boolean llmOk;
 
-        var ai = aiClient.qa(payload);
         if (ai.isPresent()) {
             answer = ai.get().answer();
             hitSource = "none".equals(ai.get().hitSource()) ? "rule" : "rag";
             citations = citationsFor(ai.get().citedChunkIds(), items, answer);
             model = ai.get().model();
             latency = ai.get().latencyMs();
+            llmOk = true;
+            trace.put("retried", ai.get().retried());
+            emit(sink, "reading", "已核对规定原文", true, started);
         } else {
             Map<String, Object> top = items.get(0);
             answer = "根据《" + top.get("document_title") + "》"
@@ -113,98 +202,63 @@ public class QaService {
             hitSource = "fallback";
             citations = citationsFor(List.of(((Number) top.get("chunk_id")).longValue()), items, answer);
             latency = System.currentTimeMillis() - started;
+            llmOk = false;
+            emit(sink, "reading", "模型不可用，改用条款摘录", true, started);
         }
+        trace.put("model", model);
+        trace.put("hit_source", hitSource);
 
-        Map<String, Object> data = buildData(question, answer, hitSource, citations, model, latency);
         List<Long> chunkIds = new ArrayList<>();
-        for (Map<String, Object> snippet : snippets) {
-            chunkIds.add(((Number) snippet.get("chunk_id")).longValue());
+        for (Map<String, Object> item : items) {
+            chunkIds.add(((Number) item.get("chunk_id")).longValue());
         }
-        log(user, question, hitSource, answer, citations, latency, "rag".equals(hitSource), chunkIds, data);
-        return data;
+        return new Outcome(answer, hitSource, citations, model, latency, List.of(), trace, llmOk, chunkIds);
     }
 
-    /** 整句就是问候/感谢/告别，或自我介绍类问题，才按闲聊处理。 */
-    private static final java.util.regex.Pattern SMALL_TALK = java.util.regex.Pattern.compile(
-            "^(你好|您好|hi|hello|嗨|在吗|早上好|下午好|晚上好|谢谢|感谢|再见|拜拜|晚安)"
-                    + "[!！。,.，?？~～\\s]*$",
-            java.util.regex.Pattern.CASE_INSENSITIVE);
-
-    private boolean isSmallTalk(String question) {
-        String q = question.trim();
-        if (SMALL_TALK.matcher(q).matches()) {
-            return true;
+    private Outcome generalOutcome(UserPrincipal user, String question, List<HistoryTurn> history,
+                                   long started, StageSink sink) {
+        emit(sink, "thinking", "正在思考…", false, started);
+        List<Map<String, String>> chatHistory = new ArrayList<>();
+        for (HistoryTurn turn : history) {
+            chatHistory.add(Map.of("role", turn.role(), "content", turn.content()));
         }
-        return q.matches(".*(你是谁|你叫什么|你能做什么|你会什么|自我介绍|介绍一下自己).*");
-    }
+        var chat = aiClient.chat(question, user.role(), chatHistory);
 
-    /** 出现这些词才认为是在问宿舍/用电/规定，否则按通用问题处理。 */
-    private static final java.util.regex.Pattern REGULATION_HINT = java.util.regex.Pattern.compile(
-            "违规|违章|电器|功率|瓦数|断电|停电|跳闸|恢复|复电|供电|信用分|扣分|加分|申诉|报修|维修"
-                    + "|宿舍|寝室|用电|热得快|吹风机|电饭|电炉|电磁炉|电热|限电|限流|安全|检查|查处"
-                    + "|处分|罚款|规定|条例|条款|第[一二三四五六七八九十百千两0-9]+条|充电|插座|插排"
-                    + "|线路|负载|电阻|电费|空调|热水器|洗衣机|熄灯|门禁");
-
-    private boolean looksLikeRegulationQuestion(String question) {
-        return REGULATION_HINT.matcher(question).find();
-    }
-
-    /** 只走通用对话，不检索规定；侧车不可用时回退本地话术。 */
-    private Map<String, Object> chatOnly(UserPrincipal user, String question) {
-        var chat = aiClient.chat(question, user.role(), List.of());
         String answer;
         String hitSource;
         String model = null;
-        long latency = 0;
+        long latency = System.currentTimeMillis() - started;
+        boolean llmOk;
         if (chat.isPresent()) {
             answer = chat.get().answer();
-            hitSource = "chat";
+            hitSource = "llm";
             model = chat.get().model();
             latency = chat.get().latencyMs();
+            llmOk = true;
+            emit(sink, "thinking", "已生成回答", true, started);
         } else {
-            answer = localChatFallback(question);
+            answer = QaReplies.chatFallback();
             hitSource = "rule";
+            llmOk = false;
+            emit(sink, "thinking", "模型不可用，改用本地话术", true, started);
         }
-        Map<String, Object> data = buildData(question, answer, hitSource, List.of(), model, latency);
-        log(user, question, hitSource, answer, List.of(), latency, chat.isPresent(), List.of(), data);
-        return data;
+        Map<String, Object> trace = new LinkedHashMap<>();
+        trace.put("model", model);
+        trace.put("hit_source", hitSource);
+        return new Outcome(answer, hitSource, List.of(), model, latency, List.of(), trace, llmOk, List.of());
     }
 
-    /**
-     * 侧车没配 Key 时的本地兜底：至少让问候、自我介绍、感谢这类对话有正常回应，
-     * 规定类问题仍然明确说没找到依据，不编造。
-     */
-    private String localChatFallback(String question) {
-        String q = question.toLowerCase();
-        if (q.matches(".*(你好|您好|hi|hello|嗨|在吗|早上好|下午好|晚上好).*")) {
-            return "你好，我是安宿宿舍助手。用电规定、报修、信用分、恢复供电这些问题都可以问我。";
-        }
-        if (q.matches(".*(你是谁|你叫什么|你能做什么|你会什么|自我介绍|介绍一下自己).*")) {
-            return "我是安宿的宿舍服务助手，可以查用电安全规定、解释告警原因、说明报修和信用分规则，也能陪你聊两句。";
-        }
-        if (q.matches(".*(谢谢|感谢|辛苦).*")) {
-            return "不客气，有需要随时问我。";
-        }
-        if (q.matches(".*(再见|拜拜|晚安).*")) {
-            return "晚安，注意用电安全。";
-        }
-        return "规定库里没有检索到与「" + question + "」直接相关的条款。可以换个说法，或直接联系宿管确认。";
-    }
+    // ---------- 检索过滤与引用 ----------
 
-    /** 取分数最高的 5 块：向量检索下同一问题常有多条相关条款，4 条容易漏掉处置细节。 */
+    /** 关键词至少命中一个，或向量相似度足够高，才算相关；没有一项过线就视为未命中。 */
     private List<Map<String, Object>> filterRelevant(List<Map<String, Object>> items) {
-        if (items.size() <= 1) {
-            return items;
-        }
         List<Map<String, Object>> kept = new ArrayList<>();
         for (Map<String, Object> item : items) {
-            double score = ((Number) item.get("score")).doubleValue();
+            double score = item.get("score") == null ? 0 : ((Number) item.get("score")).doubleValue();
             double vector = item.get("vector_score") == null ? 0
                     : ((Number) item.get("vector_score")).doubleValue();
             int coverage = item.get("coverage") == null ? 0
                     : ((Number) item.get("coverage")).intValue();
-            // 关键词至少命中一个，或向量相似度足够高，才算相关；
-            // 避免短句被低相似度的无关文档（如需求文档）蹭上。
             if (score >= 8.0 && (coverage >= 1 || vector >= 0.4)) {
                 kept.add(item);
             }
@@ -212,32 +266,16 @@ public class QaService {
                 break;
             }
         }
-        if (kept.isEmpty()) {
-            kept.add(items.get(0));
-        }
         return kept;
     }
 
-    private Map<String, Object> buildData(String question, String answer, String hitSource,
-                                          List<Map<String, Object>> citations,
-                                          String model, long latency) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("question", question);
-        data.put("answer", answer);
-        data.put("hit_source", hitSource);
-        data.put("citations", citations);
-        data.put("model", model);
-        data.put("latency_ms", latency);
-        return data;
-    }
-
-    /** 把 cited_chunk_ids 映射成前端可直接渲染的依据列表。 */
+    /** 把 cited_chunk_ids 映射成前端可直接渲染的依据列表（带版本、生效期与行内锚点）。 */
     private List<Map<String, Object>> citationsFor(List<Long> citedIds, List<Map<String, Object>> items,
                                                     String answer) {
         // 一个块可能横跨多条；如果回答点到了块内的条号，就显示那个条号，而不是块首条
-        java.util.List<String> mentioned = new ArrayList<>();
+        List<String> mentioned = new ArrayList<>();
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("第[一二三四五六七八九十百千两0-9]+条").matcher(answer);
+                .compile("第[一二三四五六七八九十百千两0-9]+条").matcher(answer == null ? "" : answer);
         while (m.find()) {
             mentioned.add(m.group());
         }
@@ -261,7 +299,19 @@ public class QaService {
                 citation.put("article_no", label);
                 citation.put("chapter", item.get("chapter"));
                 citation.put("chunk_no", item.get("chunk_no"));
-                citation.put("snippet", abbreviate(String.valueOf(item.get("content")), 100));
+                citation.put("snippet", abbreviate(content, 100));
+                citation.put("version", item.get("version"));
+                citation.put("effective_from", dateText(item.get("effective_from")));
+                citation.put("effective_to", dateText(item.get("effective_to")));
+                citation.put("expired", isExpired(item.get("effective_to")));
+                Integer anchor = null;
+                if (label != null && !label.isBlank() && answer != null) {
+                    int at = answer.indexOf(label);
+                    if (at >= 0) {
+                        anchor = at + label.length();
+                    }
+                }
+                citation.put("anchor_index", anchor);
                 result.add(citation);
                 break;
             }
@@ -269,51 +319,115 @@ public class QaService {
         return result;
     }
 
-    private Map<String, Object> dormContext(UserPrincipal user) {
-        if (user.dormId() == null) {
-            return Map.of();
+    private static String dateText(Object value) {
+        if (value == null) {
+            return null;
         }
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT credit_score, violation_count FROM dorm WHERE id = ?
-                """, user.dormId());
-        if (rows.isEmpty()) {
-            return Map.of();
+        LocalDate date = null;
+        if (value instanceof LocalDate localDate) {
+            date = localDate;
+        } else if (value instanceof LocalDateTime localDateTime) {
+            date = localDateTime.toLocalDate();
+        } else if (value instanceof java.sql.Date sqlDate) {
+            date = sqlDate.toLocalDate();
+        } else if (value instanceof java.sql.Timestamp timestamp) {
+            date = timestamp.toLocalDateTime().toLocalDate();
+        } else {
+            String raw = String.valueOf(value).trim();
+            if (raw.isEmpty()) {
+                return null;
+            }
+            try {
+                return LocalDate.parse(raw.length() > 10 ? raw.substring(0, 10) : raw).toString();
+            } catch (Exception ignored) {
+                return raw;
+            }
         }
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("credit_score", rows.get(0).get("credit_score"));
-        data.put("violation_count", rows.get(0).get("violation_count"));
-        return data;
+        return date.toString();
     }
 
-    private void log(UserPrincipal user, String question, String hitSource, String answer,
-                     List<Map<String, Object>> citations, long latency, boolean llmOk,
-                     List<Long> chunkIds, Map<String, Object> data) {
+    private static boolean isExpired(Object effectiveTo) {
+        String text = dateText(effectiveTo);
+        if (text == null || text.length() < 10) {
+            return false;
+        }
         try {
-            String requestId = "qa-" + UUID.randomUUID().toString().substring(0, 12);
-            String slots = json.writeValueAsString(Map.of("chunk_ids", chunkIds));
-            String cites = json.writeValueAsString(citations);
+            return LocalDate.parse(text.substring(0, 10)).isBefore(LocalDate.now(TimeUtil.ZONE));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    // ---------- 日志 ----------
+
+    private void log(UserPrincipal user, QaRouter.Decision decision, String question, Outcome outcome,
+                     long latencyMs, String requestId) {
+        try {
+            Map<String, Object> slots = new LinkedHashMap<>();
+            slots.put("chunk_ids", outcome.chunkIds());
+            if (outcome.trace().get("expanded_query") != null) {
+                slots.put("expanded_query", outcome.trace().get("expanded_query"));
+            }
+            if (decision.query() != null && !decision.query().equals(question)) {
+                slots.put("rewritten_query", decision.query());
+            }
+            String slotsJson = json.writeValueAsString(slots);
+            String cites = json.writeValueAsString(outcome.citations());
             jdbc.update("""
                     INSERT INTO qa_log
                     (user_id, dorm_id, question, intent, slots_json, hit_source, answer,
                      citations_json, latency_ms, llm_ok, request_id, created_at)
-                    VALUES (?, ?, ?, 'regulation', ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, user.id(), user.dormId(), question, slots, normalizeHit(hitSource), answer,
-                    cites, (int) Math.min(latency, Integer.MAX_VALUE), llmOk ? 1 : 0, requestId,
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, user.id(), user.dormId(), question, decision.intent().code(), slotsJson,
+                    normalizeHit(outcome.hitSource()), outcome.answer(), cites,
+                    (int) Math.min(latencyMs, Integer.MAX_VALUE), outcome.llmOk() ? 1 : 0, requestId,
                     LocalDateTime.now(TimeUtil.ZONE));
-            data.put("request_id", requestId);
         } catch (Exception ignored) {
             // 日志失败不影响回答
         }
     }
 
-    /** qa_log 的 hit_source 枚举只有 rule/llm/fallback/rag；通用对话记为 llm。 */
+    /** qa_log 的 hit_source 枚举只有 rule/llm/fallback/rag。 */
     private String normalizeHit(String hitSource) {
-        return switch (hitSource) {
+        return switch (hitSource == null ? "" : hitSource) {
+            case "rag" -> "rag";
             case "fallback" -> "fallback";
             case "rule" -> "rule";
-            case "chat" -> "llm";
+            case "llm", "chat" -> "llm";
             default -> "rag";
         };
+    }
+
+    // ---------- 工具 ----------
+
+    private List<HistoryTurn> sanitizeHistory(List<HistoryTurn> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        List<HistoryTurn> cleaned = new ArrayList<>();
+        for (HistoryTurn turn : raw) {
+            if (turn == null || turn.content() == null || turn.content().isBlank()) {
+                continue;
+            }
+            if (!"user".equals(turn.role()) && !"assistant".equals(turn.role())) {
+                continue;
+            }
+            String content = turn.content().trim();
+            if (content.length() > MAX_HISTORY_CHARS) {
+                content = content.substring(0, MAX_HISTORY_CHARS);
+            }
+            cleaned.add(new HistoryTurn(turn.role(), content));
+        }
+        if (cleaned.size() <= MAX_HISTORY_TURNS) {
+            return cleaned;
+        }
+        return new ArrayList<>(cleaned.subList(cleaned.size() - MAX_HISTORY_TURNS, cleaned.size()));
+    }
+
+    private static void emit(StageSink sink, String phase, String label, boolean done, long started) {
+        if (sink != null) {
+            sink.emit(phase, label, done, System.currentTimeMillis() - started);
+        }
     }
 
     @SuppressWarnings("unchecked")

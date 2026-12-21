@@ -319,7 +319,7 @@ public class RegulationService {
         }
         String sql = """
                 SELECT c.id, c.document_id, c.chunk_no, c.article_no, c.chapter, c.page_no, c.content,
-                       c.embedding_json, d.title, d.version
+                       c.embedding_json, d.title, d.version, d.effective_from, d.effective_to
                 FROM regulation_chunk c
                 JOIN regulation_document d ON d.id = c.document_id
                 WHERE d.status = 'ready'
@@ -419,6 +419,8 @@ public class RegulationService {
             hit.put("document_id", ((Number) row.get("document_id")).longValue());
             hit.put("document_title", String.valueOf(row.get("title")));
             hit.put("version", String.valueOf(row.get("version")));
+            hit.put("effective_from", row.get("effective_from"));
+            hit.put("effective_to", row.get("effective_to"));
             hit.put("chunk_no", ((Number) row.get("chunk_no")).intValue());
             String articleAtHit = articleAt(content, firstIndex);
             hit.put("article_no", articleAtHit != null ? articleAtHit

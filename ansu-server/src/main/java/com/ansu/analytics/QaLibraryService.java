@@ -42,7 +42,7 @@ public class QaLibraryService {
             args.add(like);
             args.add(like);
         }
-        if (source != null && !source.isBlank() && List.of("rag", "fallback", "rule").contains(source)) {
+        if (source != null && !source.isBlank() && List.of("rag", "fallback", "rule", "llm").contains(source)) {
             where.append(" AND q.hit_source = ?");
             args.add(source);
         }
@@ -59,7 +59,7 @@ public class QaLibraryService {
         pageArgs.add(s);
         pageArgs.add((long) (p - 1) * s);
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT q.id, q.question, q.answer, q.hit_source, q.citations_json,
+                SELECT q.id, q.question, q.answer, q.hit_source, q.intent, q.citations_json,
                        q.latency_ms, q.llm_ok, u.display_name AS asker, q.created_at
                 """ + from + """
                  ORDER BY q.id DESC LIMIT ? OFFSET ?
@@ -72,6 +72,7 @@ public class QaLibraryService {
             item.put("question", row.get("question"));
             item.put("answer", row.get("answer"));
             item.put("hit_source", row.get("hit_source"));
+            item.put("intent", row.get("intent") == null ? "regulation" : row.get("intent"));
             item.put("latency_ms", row.get("latency_ms") == null ? 0 : ((Number) row.get("latency_ms")).intValue());
             item.put("llm_ok", ((Number) row.get("llm_ok")).intValue() == 1);
             item.put("asker", row.get("asker") == null ? "学生" : row.get("asker"));
@@ -93,7 +94,7 @@ public class QaLibraryService {
         LocalDate from = LocalDate.now(TimeUtil.ZONE).minusDays(window - 1L);
         LocalDateTime start = from.atStartOfDay();
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT question, hit_source, citations_json FROM qa_log WHERE created_at >= ?
+                SELECT question, hit_source, intent, citations_json FROM qa_log WHERE created_at >= ?
                 """, start);
 
         Map<String, Map<String, Object>> articles = new LinkedHashMap<>();
@@ -103,7 +104,9 @@ public class QaLibraryService {
             String question = String.valueOf(row.get("question"));
             repeats.merge(question, 1, Integer::sum);
             String source = String.valueOf(row.get("hit_source"));
-            if ("rule".equals(source)) {
+            String intent = row.get("intent") == null ? "" : String.valueOf(row.get("intent"));
+            // 只有「规定类问题 + 规则兜底」才算未命中；能力自述、域外拒答等模板回答不计入
+            if ("rule".equals(source) && ("regulation_qa".equals(intent) || "regulation".equals(intent))) {
                 unanswered++;
             }
             for (Map<String, Object> cite : parseCitations(row.get("citations_json"))) {

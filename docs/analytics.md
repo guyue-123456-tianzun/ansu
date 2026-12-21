@@ -70,3 +70,11 @@ GET /api/admin/analytics/overview?days=7|30   # 宿管 / 管理员，默认 7
 - 早期联调（护栏反复、模型漏引用）的低质量问答也计入统计，所以 60% 偏低；正式使用会回升。
 - `explain`、`briefing`、`quiz` 没有类似 qa_log 的调用日志表，页面只统计了问答。
 - 运营指标里的试卷/简报/报修是全量，告警/申诉是 7 天窗口，卡片上已注明。
+
+## 6. 2026-12-21 增补：知识缺口与反馈
+
+- 「命中来源」四档：依据条款 `rag` / 兜底回答 `fallback` / 规则·模板回答 `rule` / 通用回答 `llm`（旧标签「未找到依据」不再代表全部 `rule`，规定类未命中改由 `intent=regulation_qa AND hit_source=rule` 单独统计）。
+- `GET /api/admin/analytics/overview` 的 `qa` 新增 `chat`、`feedback {up, down}`、`intents[]`（各意图提问量）。
+- 新增 `GET /api/admin/analytics/knowledge-gaps?days=30`：`unmatched[]`（规定问题未命中，可补同义词/补规定）、`oos[]`（域外问题，校准能力边界）、`downvoted[]` 与 `reasons[]`（点踩样本与原因分布）、`feedback`。
+- 数据分析页新增「知识缺口与反馈」卡片（三列清单 + 原因汇总），每 10 秒与提问总库一起刷新；提问总库新增 `llm` 来源筛选，展开行显示意图。
+- 提问总库 `unanswered` 口径收紧为「规定类 + rule」，能力自述 / 域外拒答 / 本宿舍状态等模板回答不再被算作「未命中」。

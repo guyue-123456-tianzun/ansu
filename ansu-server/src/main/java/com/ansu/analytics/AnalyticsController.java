@@ -57,6 +57,14 @@ public class AnalyticsController {
         return Result.ok(qaLibraryService.confusion(days));
     }
 
+    /** 知识缺口：未命中的规定问题、域外问题与点踩反馈，作为补同义词/补规定/补模板的线索。 */
+    @GetMapping("/knowledge-gaps")
+    public Result<Map<String, Object>> knowledgeGaps(@RequestParam(defaultValue = "30") int days,
+                                                      @AuthenticationPrincipal UserPrincipal principal) {
+        requireManager(principal);
+        return Result.ok(analyticsService.knowledgeGaps(days));
+    }
+
     private void requireManager(UserPrincipal principal) {
         if (principal == null || !List.of("manager", "admin").contains(principal.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要宿管或管理员角色");

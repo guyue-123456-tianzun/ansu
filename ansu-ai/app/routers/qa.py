@@ -48,6 +48,8 @@ class QaRequest(BaseModel):
     role: str = "student"
     snippets: list[Snippet] = Field(default_factory=list)
     allowed_data: dict[str, Any] = Field(default_factory=dict)
+    # 上一轮用户问题，仅用于理解指代（例如「那第二次呢」），不作为回答依据
+    context_hint: str | None = None
 
 
 class ChatTurn(BaseModel):
@@ -192,23 +194,30 @@ async def qa(body: QaRequest,
         f"[chunk_id={s.chunk_id} | 文档={s.document_title} | 条款={s.article_no or '-'} | 章节={s.chapter or '-'}]\n{s.content[:700]}"
         for s in body.snippets[:6]
     )
+    hint = (body.context_hint or "").strip()
+    hint_line = (
+        f"上一轮用户问的是：{hint[:200]}（仅用于理解本轮指代，不作为回答依据）\n" if hint else ""
+    )
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": (
             f"用户问题：{question}\n"
             f"用户角色：{body.role}\n"
+            + hint_line
             + (f"上下文数据：{json.dumps(body.allowed_data, ensure_ascii=False)}\n" if body.allowed_data else "")
             + f"\n条款片段：\n{context}\n\n请输出 JSON。"
         )},
     ]
 
     started = time.time()
+    retried = False
     try:
         raw = await call_llm(messages)
         answer, hit_source, cited = extract(raw, body.snippets)
 
         # 回答没给任何引用：带上「上次没引用」的提醒重试一次
         if hit_source == "rag" and not cited:
+            retried = True
             messages = messages + [
                 {"role": "assistant", "content": raw},
                 {"role": "user", "content": "你的回答没有给出 cited_chunk_ids。请重新输出 JSON：正文点明「第 X 条」，并在 cited_chunk_ids 里给出对应片段 id。"},
@@ -268,4 +277,5 @@ async def qa(body: QaRequest,
         "gen_by": "llm",
         "model": settings.llm_model,
         "latency_ms": int((time.time() - started) * 1000),
+        "retried": retried,
     }

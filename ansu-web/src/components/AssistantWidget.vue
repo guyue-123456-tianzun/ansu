@@ -43,19 +43,18 @@
 
         <div ref="threadEl" class="aw-thread" :class="{ empty: messages.length === 0 }" role="log" aria-live="polite" aria-label="对话记录">
           <div v-if="messages.length === 0" class="aw-welcome">
-            <p class="aw-lead">{{ greeting }}</p>
+            <p class="aw-lead">{{ greetingText }}</p>
             <div class="aw-caps">
-              <span>违规判定</span>
-              <span>跳闸恢复</span>
-              <span>报修 / 申诉</span>
+              <span v-for="cap in catalog.capabilities" :key="cap.key">{{ cap.title }}</span>
             </div>
             <div class="aw-feature-list">
-              <div><b>查规定</b><span>违规电器、处罚依据、信用恢复</span></div>
-              <div><b>看处置</b><span>为什么跳闸、多久恢复、怎么申诉</span></div>
-              <div><b>去报修</b><span>插座、线路故障与工单进度</span></div>
+              <div v-for="cap in catalog.capabilities" :key="cap.key">
+                <b>{{ cap.title }}</b>
+                <span>{{ cap.desc }}</span>
+              </div>
             </div>
             <div class="aw-starters">
-              <button v-for="s in starters" :key="s.title" @click="ask(s.q)">
+              <button v-for="s in catalog.starters" :key="s.title" @click="ask(s.q)">
                 <span class="aw-starter-title">{{ s.title }}</span>
                 <span class="aw-starter-q">{{ s.q }}</span>
                 <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
@@ -67,53 +66,91 @@
           <template v-for="(msg, idx) in messages" :key="idx">
             <div v-if="msg.role === 'user'" class="aw-msg user">{{ msg.text }}</div>
             <div v-else class="aw-msg bot">
-              <div v-if="msg.loading && !msg.text" class="aw-typing" aria-label="正在查规定">
-                <i /><i /><i />
+              <ProcessTrace
+                :stages="msg.stages || []"
+                :loading="!!msg.loading"
+                :finished="!msg.loading"
+                :stopped="!!msg.stopped"
+                :total-ms="msg.totalMs ?? null"
+                :trace="msg.trace || null"
+              />
+              <span v-if="msg.source" class="aw-source" :class="qaSourceClass(msg.source, msg.intent)">{{ sourceText(msg.source, msg.intent) }}</span>
+              <AnswerBody
+                v-if="msg.text"
+                :text="msg.text"
+                :citations="msg.citations || []"
+                :loading="!!msg.loading"
+                :active-cite="msg.activeCite ?? null"
+                @cite-click="(ci) => openCitation(idx, ci)"
+              />
+              <div v-if="msg.links && msg.links.length" class="aw-links">
+                <button v-for="(link, li) in msg.links" :key="li" type="button" class="aw-link" @click="goLink(link.path)">
+                  {{ link.label }} →
+                </button>
               </div>
-              <template v-else>
-                <span v-if="msg.source" class="aw-source" :class="qaSourceClass(msg.source)">{{ sourceText(msg.source) }}</span>
-                <p class="aw-text">{{ msg.text }}<span v-if="msg.loading" class="aw-cursor" aria-hidden="true" /></p>
+              <template v-if="msg.citations && msg.citations.length">
                 <button
-                  v-if="msg.citations && msg.citations.length"
+                  type="button"
                   class="aw-cite"
-                  :aria-expanded="openCite === idx"
-                  @click="openCite = openCite === idx ? null : idx"
+                  :aria-expanded="!!msg.openCites"
+                  @click="toggleCites(idx)"
                 >
                   <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5V4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M15 4v4h4" stroke="currentColor" stroke-width="1.6" /></svg>
-                  <span>{{ msg.citations[0].article_no || '查看依据' }}</span>
-                  <svg class="aw-chev" :class="{ up: openCite === idx }" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                  <span>依据条款 · {{ msg.citations.length }} 条</span>
+                  <svg class="aw-chev" :class="{ up: !!msg.openCites }" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
                 </button>
-                <p v-if="msg.citations?.length && openCite !== idx" class="aw-cite-preview">{{ truncate(msg.citations[0].snippet) }}</p>
-                <div v-if="openCite === idx" class="aw-cite-body">
-                  <b>{{ msg.citations?.[0]?.document_title }}</b>
-                  <p>{{ msg.citations?.[0]?.snippet }}</p>
+                <div v-if="msg.openCites" class="aw-cite-list">
+                  <div
+                    v-for="(c, ci) in msg.citations"
+                    :key="ci"
+                    class="aw-cite-card"
+                    :class="{ on: msg.activeCite === ci, expired: c.expired }"
+                    :data-cite="`${idx}-${ci}`"
+                  >
+                    <div class="aw-cite-top">
+                      <b>{{ ci + 1 }}. {{ c.article_no || '条款片段' }}</b>
+                      <span class="aw-cite-doc">{{ c.document_title }}</span>
+                    </div>
+                    <p v-if="c.version || c.effective_from" class="aw-cite-meta">
+                      版本 {{ c.version || '—' }}<template v-if="c.effective_from"> · 生效 {{ c.effective_from }}</template><template v-if="c.expired"> · <em>已过期</em></template>
+                    </p>
+                    <p class="aw-cite-text">{{ c.snippet }}</p>
+                  </div>
                 </div>
               </template>
+              <MessageActions v-if="!msg.loading && msg.text" :text="msg.text" :request-id="msg.requestId" />
             </div>
           </template>
         </div>
 
         <div v-if="messages.length" class="aw-quick">
           <span class="aw-quick-label">继续问</span>
-          <button v-for="q in props.suggestions" :key="q" @click="ask(q)">{{ q }}</button>
+          <button v-for="q in quickSuggestions" :key="q" @click="ask(q)">{{ q }}</button>
         </div>
 
-        <form class="aw-form" @submit.prevent="ask()">
-          <input
+        <form class="aw-form" :class="{ focused: inputFocused, generating: loading }" @submit.prevent="ask()">
+          <textarea
             ref="inputEl"
             v-model="draft"
+            rows="1"
             aria-label="输入问题"
-            placeholder="问问用电、申诉或报修…"
+            placeholder="问问用电、申诉、报修、本宿舍状态…（Enter 发送，Shift+Enter 换行）"
             maxlength="200"
-            :disabled="loading"
-            @keydown.enter.exact.prevent="ask()"
+            @input="autoGrow"
+            @focus="inputFocused = true"
+            @blur="inputFocused = false"
+            @keydown="onKeydown"
+            @compositionstart="composing = true"
+            @compositionend="composing = false"
           />
-          <button class="aw-send" type="submit" :disabled="loading || !draft.trim()" aria-label="发送">
-            <span v-if="loading" class="aw-spin" />
-            <svg v-else viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <button v-if="loading" class="aw-send stop" type="button" aria-label="停止生成" title="停止生成" @click="stop">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /></svg>
+          </button>
+          <button v-else class="aw-send" type="submit" :disabled="!draft.trim()" aria-label="发送">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
         </form>
-        <p class="aw-note">内容由 AI 生成，请以规定原文为准</p>
+        <p class="aw-note">内容由 AI 生成，仅供参考；判定与处置以系统记录和规定原文为准</p>
       </section>
     </Transition>
 
@@ -133,56 +170,71 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import http from '../api/http'
 import { qaSourceClass, qaSourceText } from '../utils/labels'
+import { useQaCatalog } from '../composables/useQaCatalog'
+import { useQaStream, type ChatTurn, type Citation, type QaLink, type QaMeta, type QaStatus, type QaTrace } from '../composables/useQaStream'
 import Mascot from './Mascot.vue'
+import ProcessTrace from './assistant/ProcessTrace.vue'
+import AnswerBody from './assistant/AnswerBody.vue'
+import MessageActions from './assistant/MessageActions.vue'
 
-type Citation = { article_no?: string; document_title?: string; snippet?: string; chunk_id?: string }
 type Message = {
   role: 'user' | 'assistant'
   text: string
   loading?: boolean
+  stopped?: boolean
   source?: string
+  intent?: string
   citations?: Citation[]
+  links?: QaLink[]
   latency?: number
+  requestId?: string
+  trace?: QaTrace
+  stages?: QaStatus[]
+  totalMs?: number | null
+  startedAt?: number
+  openCites?: boolean
+  activeCite?: number | null
 }
 
-const props = withDefaults(
-  defineProps<{
-    greeting?: string
-    suggestions?: string[]
-  }>(),
-  {
-    greeting: '我是小安。用电、申诉、报修都可以问我，回答会附上规定依据。',
-    suggestions: () => ['热得快算违规吗？', '跳闸了怎么办？', '怎么报修？'],
-  },
+const props = defineProps<{
+  greeting?: string
+  suggestions?: string[]
+}>()
+
+const router = useRouter()
+const { catalog, load: loadCatalog } = useQaCatalog()
+const greetingText = computed(() => props.greeting || catalog.value.greeting)
+const quickSuggestions = computed(() =>
+  props.suggestions && props.suggestions.length ? props.suggestions : catalog.value.suggestions,
 )
 
 const open = ref(false)
 const fullscreen = ref(false)
-const starters = [
-  { title: '违规判定', q: '热得快算违规吗？' },
-  { title: '断电恢复', q: '跳闸了怎么办？' },
-  { title: '报修流程', q: '插座坏了怎么报修？' },
-]
 const draft = ref('')
 const loading = ref(false)
 const messages = ref<Message[]>([])
-const openCite = ref<number | null>(null)
 const threadEl = ref<HTMLElement | null>(null)
-const inputEl = ref<HTMLInputElement | null>(null)
+const inputEl = ref<HTMLTextAreaElement | null>(null)
 const launcherEl = ref<HTMLButtonElement | null>(null)
 const panelEl = ref<HTMLElement | null>(null)
+const inputFocused = ref(false)
+const composing = ref(false)
 
+let activeStream: ReturnType<typeof useQaStream> | null = null
 
-function sourceText(source?: string) {
-  return qaSourceText(source)
+const LINK_WHITELIST = /^\/m\/(alerts\/\d+|repairs|home|qa|notifications)$|^\/(admin\/dashboard|repair\/workbench|counselor\/overview)$/
+
+function sourceText(source?: string, intent?: string) {
+  return qaSourceText(source, intent)
 }
 
-function truncate(value?: string) {
-  if (!value) return ''
-  return value.length > 72 ? `${value.slice(0, 72)}…` : value
+function goLink(path: string) {
+  if (!LINK_WHITELIST.test(path)) return
+  void router.push(path)
 }
 
 onMounted(() => {
@@ -190,11 +242,13 @@ onMounted(() => {
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
   window.addEventListener('keydown', onGlobalKey)
+  void loadCatalog()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
   window.removeEventListener('keydown', onGlobalKey)
+  activeStream?.abort()
 })
 
 function syncFullscreen() {
@@ -243,113 +297,160 @@ async function closePanel() {
 }
 
 async function reset() {
+  activeStream?.abort()
   messages.value = []
-  openCite.value = null
   draft.value = ''
   await nextTick()
+  autoGrow()
   inputEl.value?.focus()
+}
+
+function autoGrow() {
+  const el = inputEl.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, 84)}px`
+}
+
+/** Enter 发送、Shift+Enter 换行；输入法组合期（拼音选词）按 Enter 不发送。 */
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || event.shiftKey) return
+  if (composing.value || event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  void ask()
+}
+
+function stop() {
+  if (!loading.value) return
+  activeStream?.abort()
+}
+
+function openCitation(index: number, citeIndex: number) {
+  const msg = messages.value[index]
+  if (!msg) return
+  msg.openCites = true
+  msg.activeCite = citeIndex
+  void nextTick(() => {
+    const el = threadEl.value?.querySelector(`[data-cite="${index}-${citeIndex}"]`)
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+}
+
+function toggleCites(index: number) {
+  const msg = messages.value[index]
+  if (!msg) return
+  msg.openCites = !msg.openCites
+  if (!msg.openCites) msg.activeCite = null
 }
 
 async function ask(preset?: string) {
   const text = (preset ?? draft.value).trim()
   if (!text || loading.value) return
+  const history: ChatTurn[] = messages.value
+    .filter((m) => m.text && !m.loading)
+    .slice(-6)
+    .map((m) => ({ role: m.role, content: m.text }))
+
   draft.value = ''
+  await nextTick()
+  autoGrow()
+
   messages.value.push({ role: 'user', text })
   const answerIndex = messages.value.length
-  messages.value.push({ role: 'assistant', text: '', loading: true })
+  messages.value.push({
+    role: 'assistant',
+    text: '',
+    loading: true,
+    citations: [],
+    links: [],
+    stages: [],
+    startedAt: Date.now(),
+    totalMs: null,
+    openCites: false,
+    activeCite: null,
+  })
   loading.value = true
-  openCite.value = null
   await scrollToBottom()
 
+  const stream = useQaStream()
+  activeStream = stream
+  let chunks = 0
   try {
-    await streamAnswer(text, answerIndex)
+    const outcome = await stream.start(text, history, {
+      onStatus: (status) => {
+        const msg = messages.value[answerIndex]
+        if (!msg) return
+        msg.stages = [...(msg.stages || []), status]
+        void scrollToBottom()
+      },
+      onMeta: (meta: QaMeta) => {
+        const msg = messages.value[answerIndex]
+        if (!msg) return
+        msg.source = meta.hit_source
+        msg.intent = meta.intent
+        msg.citations = meta.citations || []
+        msg.links = meta.links || []
+        msg.latency = meta.latency_ms
+        msg.requestId = meta.request_id
+        msg.trace = meta.trace
+      },
+      onDelta: (chunk) => {
+        const msg = messages.value[answerIndex]
+        if (!msg) return
+        msg.text += chunk
+        chunks += 1
+        if (chunks % 6 === 0) void scrollToBottom()
+      },
+      onDone: (done) => {
+        const msg = messages.value[answerIndex]
+        if (!msg) return
+        msg.totalMs = done.elapsed_ms ?? Date.now() - (msg.startedAt || Date.now())
+        if (done.request_id) msg.requestId = done.request_id
+      },
+    })
+    if (outcome === 'aborted') {
+      const msg = messages.value[answerIndex]
+      if (msg) msg.stopped = true
+    } else if (!messages.value[answerIndex].text) {
+      throw new Error('empty stream')
+    }
   } catch {
-    await fallbackAnswer(text, answerIndex)
+    const msg = messages.value[answerIndex]
+    if (!msg?.stopped) {
+      await fallbackAnswer(text, history, answerIndex)
+    }
   } finally {
-    messages.value[answerIndex].loading = false
+    const msg = messages.value[answerIndex]
+    if (msg) {
+      msg.loading = false
+      if (!msg.totalMs) msg.totalMs = Date.now() - (msg.startedAt || Date.now())
+    }
     loading.value = false
+    activeStream = null
     await scrollToBottom()
   }
 }
 
-async function streamAnswer(question: string, index: number) {
-  const token = localStorage.getItem('ansu_token')
-  const response = await fetch('/api/qa/stream', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ question }),
-  })
-  if (!response.ok || !response.body) {
-    throw new Error('stream unavailable')
-  }
-
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let chunks = 0
-  let finished = false
-
-  while (!finished) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const blocks = buffer.split(/\r?\n\r?\n/)
-    buffer = blocks.pop() || ''
-
-    for (const block of blocks) {
-      const event = parseSse(block)
-      if (!event) continue
-      if (event.name === 'meta') {
-        const meta = JSON.parse(event.data)
-        const message = messages.value[index]
-        message.source = meta.hit_source
-        message.citations = meta.citations || []
-        message.latency = meta.latency_ms
-      } else if (event.name === 'delta') {
-        messages.value[index].text += event.data
-        chunks += 1
-        if (chunks % 6 === 0) {
-          await nextTick()
-          await scrollToBottom()
-        }
-      } else if (event.name === 'error') {
-        throw new Error(event.data)
-      } else if (event.name === 'done') {
-        finished = true
-      }
-    }
-  }
-
-  if (!messages.value[index].text) throw new Error('empty stream')
-}
-
-function parseSse(block: string) {
-  let name = 'message'
-  let data = ''
-  for (const line of block.split(/\r?\n/)) {
-    if (line.startsWith('event:')) name = line.slice(6).trim()
-    else if (line.startsWith('data:')) data += (data ? '\n' : '') + line.slice(5).replace(/^ /, '')
-  }
-  return data ? { name, data } : null
-}
-
-async function fallbackAnswer(question: string, index: number) {
+async function fallbackAnswer(question: string, history: ChatTurn[], index: number) {
+  const msg = messages.value[index]
+  if (!msg) return
   try {
-    const res: any = await http.post('/qa', { question })
+    const res: any = await http.post('/qa', { question, history })
     const data = res.data ?? res
-    const message = messages.value[index]
-    message.text = data.answer || '没有找到可用的回答。'
-    message.source = data.hit_source
-    message.citations = data.citations || []
-    message.latency = data.latency_ms
+    msg.text = data.answer || '没有找到可用的回答。'
+    msg.source = data.hit_source
+    msg.intent = data.intent
+    msg.citations = data.citations || []
+    msg.links = data.links || []
+    msg.latency = data.latency_ms
+    msg.requestId = data.request_id
+    msg.trace = data.trace
+    msg.totalMs = data.elapsed_ms ?? data.latency_ms
   } catch (err: any) {
-    const message = messages.value[index]
-    message.text = err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
-    message.source = 'fallback'
-    message.citations = []
+    msg.text = err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
+    msg.source = 'rule'
+    msg.citations = []
+    msg.links = []
   }
 }
 
@@ -591,37 +692,24 @@ async function scrollToBottom() {
   margin: 0;
   white-space: pre-wrap;
 }
-.aw-typing {
+.aw-links {
   display: flex;
-  gap: 3px;
-  align-items: center;
-  height: 16px;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
 }
-.aw-typing i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: aw-dot 1s infinite ease-in-out;
+.aw-link {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(29, 78, 216, 0.2);
+  border-radius: 7px;
+  background: rgba(29, 78, 216, 0.06);
+  color: var(--accent);
+  font-size: 10px;
+  cursor: pointer;
 }
-.aw-cursor {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 2px;
-  vertical-align: -2px;
-  background: var(--accent);
-  animation: aw-blink 0.9s steps(2, start) infinite;
-}
-@keyframes aw-blink {
-  0%, 45% { opacity: 1; }
-  46%, 100% { opacity: 0; }
-}
-.aw-typing i:nth-child(2) { animation-delay: 0.15s; }
-.aw-typing i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes aw-dot {
-  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-2px); }
+.aw-link:hover {
+  border-color: var(--accent);
 }
 .aw-cite {
   margin-top: 6px;
@@ -651,6 +739,53 @@ async function scrollToBottom() {
 .aw-cite .aw-chev.up {
   transform: rotate(90deg);
 }
+.aw-cite-list {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.aw-cite-card {
+  padding: 6px 7px;
+  border-radius: 6px;
+  border-left: 2px solid rgba(29, 78, 216, 0.35);
+  background: rgba(29, 78, 216, 0.05);
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.aw-cite-card.on {
+  border-left-color: var(--accent);
+  background: rgba(29, 78, 216, 0.1);
+}
+.aw-cite-card.expired {
+  border-left-color: var(--warning);
+}
+.aw-cite-top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.aw-cite-top b {
+  color: var(--ink);
+  font-size: 10px;
+}
+.aw-cite-doc {
+  color: var(--muted);
+}
+.aw-cite-meta {
+  margin: 2px 0 0;
+  font-size: 9px;
+  opacity: 0.85;
+}
+.aw-cite-meta em {
+  font-style: normal;
+  color: var(--warning);
+}
+.aw-cite-text {
+  margin: 3px 0 0;
+}
 .aw-cite-body {
   margin-top: 5px;
   padding: 6px 7px;
@@ -662,17 +797,6 @@ async function scrollToBottom() {
 }
 .aw-cite-body b { display: block; margin-bottom: 2px; color: var(--ink); }
 .aw-cite-body p { margin: 0; }
-.aw-cite-preview {
-  margin: 4px 0 0;
-  padding: 0 2px;
-  font-size: 9.5px;
-  line-height: 1.5;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .aw-quick {
   display: flex;
   align-items: center;
@@ -701,26 +825,36 @@ async function scrollToBottom() {
 }
 .aw-form {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
-  height: 40px;
+  min-height: 40px;
   margin-top: 8px;
-  padding: 0 5px 0 10px;
+  padding: 5px 5px 5px 10px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid rgba(29, 78, 216, 0.18);
 }
-.aw-form input {
+.aw-form.focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+.aw-form textarea {
   flex: 1;
   min-width: 0;
+  max-height: 84px;
+  padding: 7px 0;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 10.5px;
+  resize: none;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
   color: var(--ink);
 }
-.aw-form input::placeholder { color: var(--muted); }
+.aw-form textarea::placeholder { color: var(--muted); }
 .aw-send {
+  flex: none;
   width: 30px;
   height: 30px;
   border: 0;
@@ -731,17 +865,11 @@ async function scrollToBottom() {
   place-items: center;
   cursor: pointer;
 }
-.aw-send:disabled { opacity: 0.4; cursor: not-allowed; }
-.aw-send svg { width: 13px; height: 13px; }
-.aw-spin {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: var(--surface);
-  animation: aw-spin 0.8s linear infinite;
+.aw-send:disabled { opacity: 0.35; cursor: not-allowed; }
+.aw-send svg { width: 14px; height: 14px; }
+.aw-send.stop {
+  border-radius: 8px;
 }
-@keyframes aw-spin { to { transform: rotate(360deg); } }
 .aw-note {
   margin: 5px 0 0;
   text-align: center;
@@ -821,13 +949,13 @@ async function scrollToBottom() {
   transform: translateY(8px) scale(0.98);
 }
 .aw-feature-list {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
 }
 .aw-feature-list div {
-  flex: 1;
-  padding: 10px 11px;
+  padding: 8px 9px;
   border-radius: 9px;
   background: rgba(29, 78, 216, 0.05);
   border: 1px solid rgba(29, 78, 216, 0.1);
@@ -855,7 +983,7 @@ async function scrollToBottom() {
   color: var(--muted);
 }
 .aw-panel :deep(button:focus-visible),
-.aw-panel :deep(input:focus-visible) {
+.aw-panel :deep(textarea:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -866,7 +994,7 @@ async function scrollToBottom() {
     width: min(360px, calc(100vw - 24px));
   }
   .aw-thread { max-height: 300px; }
-          }
+}
 @media (max-width: 380px) {
   .aw-avatar {
     width: 88px;
@@ -878,7 +1006,6 @@ async function scrollToBottom() {
 @media (prefers-reduced-motion: reduce) {
   .aw-panel-enter-active,
   .aw-panel-leave-active { transition: none; }
-  .aw-typing i, .aw-spin, .aw-cursor { animation: none; }
 }
 /* ---- 深色玻璃主题（与安宿深蓝界面统一） ---- */
 .aw-panel {
@@ -926,15 +1053,23 @@ async function scrollToBottom() {
   color: var(--on-dark);
 }
 .aw-cite { background: rgba(77, 157, 255, .10); }
-.aw-cite-body { background: rgba(255, 255, 255, .05); }
-.aw-cite-body b { color: var(--on-dark); }
+.aw-cite-card { background: rgba(255, 255, 255, .05); color: var(--on-dark-muted); }
+.aw-cite-card.on { background: rgba(77, 157, 255, .16); }
+.aw-cite-top b { color: var(--on-dark); }
+.aw-cite-doc { color: var(--on-dark-muted); }
+.aw-link {
+  background: rgba(77, 157, 255, .14);
+  border-color: rgba(126, 190, 240, .3);
+  color: var(--accent-on-dark);
+}
 .aw-quick button {
   background: rgba(255, 255, 255, .05);
   border-color: rgba(126, 190, 240, .18);
   color: var(--on-dark-muted);
 }
 .aw-form { background: rgba(255, 255, 255, .06); border-color: rgba(126, 190, 240, .20); }
-.aw-form input { color: var(--on-dark); }
-.aw-form input::placeholder { color: var(--on-dark-muted); }
+.aw-form.focused { border-color: rgba(140, 200, 255, .55); box-shadow: 0 0 0 2px rgba(77, 157, 255, .18); }
+.aw-form textarea { color: var(--on-dark); }
+.aw-form textarea::placeholder { color: var(--on-dark-muted); }
 .aw-tip { background: var(--navy); border-color: rgba(126, 190, 240, .24); color: var(--on-dark); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7); }
 </style>

@@ -8,7 +8,7 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F)
 ![Vue](https://img.shields.io/badge/Vue-3.5-42b883)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1)
-![Flyway](https://img.shields.io/badge/Flyway-V1--V13-CC0200)
+![Flyway](https://img.shields.io/badge/Flyway-V1--V14-CC0200)
 ![Python](https://img.shields.io/badge/Python-3.12%20(optional)-3776AB)
 ![Stage](https://img.shields.io/badge/stage-demo%20%C2%B7%20simulated-blue)
 
@@ -115,9 +115,10 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 | 告警解释 | 只依据告警事实与规则生成三段式解释，数字来源校验 | 模板 |
 | 值班简报 | 按日/周聚合告警、锁定、申诉、学习，输出四章节 Markdown | 模板 |
 | 智能出题 | 依据规定条文生成 A/B 两卷候选题，逐题人工审核后才能发布 | 规则出题 |
-| 全站助手 | 登录后所有角色页可用（"小安"），SSE 流式输出，带条款引用 | 普通问答接口 |
+| 全站助手（小安） | 登录后所有角色页可用：意图路由（规定问答 / 本宿舍状态 / 能力自述 / 域外拒答 / 通用对话）、SSE 分阶段过程轨迹与停止生成、条款引用（版本/生效期/行内角标）、赞踩反馈 | 规则模板 + 关键词检索 |
 
 - 本地向量模型 `bge-small-zh-v1.5`（fastembed/ONNX）；cross-encoder 重排代码就绪、默认关闭。
+- 小安回答支持复制 / 有帮 / 没帮助与点踩原因（`qa_feedback`，V14），`qa_log.intent` 记录真实意图；运营分析新增「知识缺口与反馈」面板，汇总未命中的规定问题、域外问题与点踩样本。
 - 所有 AI 产物落库记录 `model / latency_ms / guard_json`，出题工作台支持逐题通过/驳回/编辑、批量审核。
 
 ### 5. 工单、简报与运营
@@ -125,7 +126,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 - **报修工单**：`open → accepted → processing → done → closed` 严格状态机；创建即按技能与在手单量**自动派单**，10 秒兜底扫描；支持拍照上传（≤5 MB）。
 - **值班简报**：每天 07:30 自动生成前一日日报、周一 07:35 生成周报，支持预览、确认、下载；已确认不覆盖。
 - **通知中心**：outbox 派发 + 失败退避重试（最多 3 次）、游标分页、未读计数。
-- **运营分析**：问答总量、命中率、平均/P95 耗时、来源分布、近 7/30 天趋势。
+- **运营分析**：问答总量、命中率、平均/P95 耗时、来源分布、近 7/30 天趋势、知识缺口与反馈。
 - **多角色工作台**：学生端、宿管/管理员端、维修工（只看自己的单）、辅导员（只读概览）。
 
 ### 6. 工程与体验
@@ -153,8 +154,8 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 └──────────┬───────────────────────────────┬───────────────────────┘
            │ JDBC                          │ HTTP + X-Internal-Token
 ┌──────────▼──────────┐        ┌───────────▼──────────────────────┐
-│  MySQL 8（26 张表）  │        │  AI 侧车  ansu-ai（FastAPI，可选）│
-│  Flyway V1–V13      │        │  GLM 出题/解释/简报/问答 · bge-small│
+│  MySQL 8（27 张表）  │        │  AI 侧车  ansu-ai（FastAPI，可选）│
+│  Flyway V1–V14      │        │  GLM 出题/解释/简报/问答 · bge-small│
 │  20 间宿舍种子数据   │        │  失败自动降级到模板/关键词检索     │
 └─────────────────────┘        └──────────────────────────────────┘
 ```
@@ -163,7 +164,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 
 | 层 | 技术 | 版本 |
 |---|---|---|
-| 后端 | Java · Spring Boot · Spring Security · JdbcTemplate · MyBatis-Plus · JJWT · Flyway | Java 17 / Boot 3.3.5 / Flyway V1–V13 |
+| 后端 | Java · Spring Boot · Spring Security · JdbcTemplate · MyBatis-Plus · JJWT · Flyway | Java 17 / Boot 3.3.5 / Flyway V1–V14 |
 | 数据库 | MySQL（utf8mb4，`docker-compose.yml` 提供 8.0 镜像） | 8.0.16+ |
 | 前端 | Vue · Vite · TypeScript · Pinia · Vue Router · Element Plus · ECharts | Vue 3.5 / Vite 5.4 |
 | AI 侧车（可选） | Python · FastAPI · Uvicorn · 智谱 GLM · fastembed（bge-small-zh-v1.5） | Python 3.12（3.13 未验证） |
@@ -214,7 +215,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 docker compose up -d mysql
 #    并在 .env 中把 DB_URL 端口改为 3307
 
-# 1) 后端 8080（首次启动由 Flyway 建 26 张表并写入 20 间宿舍种子）
+# 1) 后端 8080（首次启动由 Flyway 建 27 张表并写入 20 间宿舍种子）
 cd ansu-server
 mvn -q package -DskipTests
 java -jar target/ansu-server-0.1.0.jar --server.port=8080
@@ -294,7 +295,7 @@ ansu/
 │  │  ├─ auth/ dashboard/ student/ manager 角色接口
 │  │  └─ counselor/ provenance/ storage/  辅导员、数据凭证、文件存储
 │  └─ src/main/resources/
-│     ├─ db/migration/          Flyway V1–V13（26 张表）
+│     ├─ db/migration/          Flyway V1–V14（27 张表）
 │     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.1）
 │     └─ regulations/           内置样例规定（演示用，可自行上传替换）
 ├─ ansu-web/                    Vue 3 前端（Vite）
@@ -334,7 +335,7 @@ ansu/
 | 单元测试 | 5 个测试类 | `SafetyEngineTest`、`EventSignatureServiceTest`、`NotificationRetryTest`、`QuestionGeneratorTest`、`RegulationChunkerTest` |
 | 全站回归 | 通过 | 6 角色 × 22 路由、22 接口、9 步主链路（[报告](docs/regression-report.md)） |
 | 无障碍 | 通过 | axe-core WCAG A/AA，19 页 0 违规（[报告](docs/a11y-report.md)） |
-| 数据库 | 通过 | MySQL 8.0 实测执行 Flyway V1–V13，26 表 + 20 寝种子 |
+| 数据库 | 通过 | MySQL 8.0 实测执行 Flyway V1–V14，27 表 + 20 寝种子 |
 | 后端运行 | 通过 | JDK 17 `mvn package` + `java -jar`，`/api/health` 返回 `db: ok` |
 | 前端构建 | 通过 | `npm run build` 成功 |
 
