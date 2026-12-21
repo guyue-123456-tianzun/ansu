@@ -8,7 +8,7 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F)
 ![Vue](https://img.shields.io/badge/Vue-3.5-42b883)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1)
-![Flyway](https://img.shields.io/badge/Flyway-V1--V14-CC0200)
+![Flyway](https://img.shields.io/badge/Flyway-V1--V16-CC0200)
 ![Python](https://img.shields.io/badge/Python-3.12%20(optional)-3776AB)
 ![Stage](https://img.shields.io/badge/stage-demo%20%C2%B7%20simulated-blue)
 
@@ -82,8 +82,9 @@
 | 同签名累计 | 10 秒内同签名 ΔP 之和 + 本次 ≥ 800 W | 小功率违规电器多次/多台叠加也能识别 |
 
 - **只认 `resistive_like`**（PF ≥ 0.985）转阻性告警；`pc_like`（0.90–0.985）与 `motor_like`（< 0.90）只记事件签名，不误伤电脑和吹风机。
+- **电机类疑似（待复核，2026.12.3 起）**：`PF < 0.90` 的电机/感性类负荷按「稳态功率 + 持续时长」判疑似——稳态 ≥ 600 W 且 ≥ 15 s 且功率平稳（波动 ≤ 10%）→ 疑似大功率电机类（如吹风机）；稳态 ≥ 300 W 且 ≥ 60 s → 疑似长时电机类（如洗衣机）。只生成 `motor` 告警（`tier=notice`、**待复核**），**不自动分闸、不扣分**；它不是「吹风机/洗衣机识别」，破壁机、吸尘器等也可能命中，需宿管人工复核。
 - **总功率兜底优先**：夜间（23:00–06:00）≥ 2500 W、洗漱（19:00–23:00）≥ 3000 W、其余 ≥ 2800 W 时先走 `overload` 过载通知，不按违规分闸（按 2.5mm² + C16 普通插座回路连续容量估算，空调专线不计入）。
-- 所有阈值集中在 [`thresholds.yaml`](ansu-server/src/main/resources/thresholds.yaml)（当前 `version: 2026.12.2`），改规则不用改代码。
+- 所有阈值集中在 [`thresholds.yaml`](ansu-server/src/main/resources/thresholds.yaml)（当前 `version: 2026.12.3`），改规则不用改代码。
 
 ### 2. 分层处置与信用分
 
@@ -92,6 +93,7 @@
 | 警告 `warning` | 阻性特征成立，功率在处置线（白天 500 W / 夜间 400 W）到 800 W 之间 | 扣 5 分、告警、**不断电** | 通过安全学习后消除 |
 | 严重 `severe` | 阻性特征成立，ΔP ≥ 800 W | **立即模拟分闸**、扣 30 分、通知学生与管理员 | 学习通过或申诉通过才恢复 |
 | 低信用整改 `minor` | 警告扣分后信用分 < 60 | 立即分闸、进入整改 | 学习或申诉恢复 |
+| 电机类疑似 `motor`（待复核） | PF < 0.90 且稳态 ≥ 600 W 持续 ≥ 15 s（功率平稳），或稳态 ≥ 300 W 持续 ≥ 60 s | 只告警**待复核**，**不分闸、不扣分** | 宿管/管理员人工复核后标记已处置或按校规处理 |
 
 - 信用分 0–100：基础 100，违规扣分、安全学习通过可加分（每门课每自然月 +3、每月上限 6），申诉通过回滚扣分。
 - 24 小时内第 3 次违规 → `locked` 锁定 3 小时，期间不建新告警、不扣分，到期自动解锁；管理员可带理由手动解锁（写 `action_log`）。
@@ -118,7 +120,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 | 全站助手（小安） | 登录后所有角色页可用：意图路由（规定问答 / 本宿舍状态 / 能力自述 / 域外拒答 / 通用对话）、SSE 分阶段过程轨迹与停止生成、条款引用（版本/生效期/行内角标）、赞踩反馈 | 规则模板 + 关键词检索 |
 
 - 本地向量模型 `bge-small-zh-v1.5`（fastembed/ONNX）；cross-encoder 重排代码就绪、默认关闭。
-- 小安回答支持复制 / 有帮 / 没帮助与点踩原因（`qa_feedback`，V14），`qa_log.intent` 记录真实意图；运营分析新增「知识缺口与反馈」面板，汇总未命中的规定问题、域外问题与点踩样本。
+- 小安回答支持复制 / 有帮助 / 没帮助与点踩原因（`qa_feedback`，V14），`qa_log.intent` 记录真实意图；运营分析新增「知识缺口与反馈」面板，汇总未命中的规定问题、域外问题与点踩样本。
 - 所有 AI 产物落库记录 `model / latency_ms / guard_json`，出题工作台支持逐题通过/驳回/编辑、批量审核。
 
 ### 5. 工单、简报与运营
@@ -154,8 +156,8 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 └──────────┬───────────────────────────────┬───────────────────────┘
            │ JDBC                          │ HTTP + X-Internal-Token
 ┌──────────▼──────────┐        ┌───────────▼──────────────────────┐
-│  MySQL 8（27 张表）  │        │  AI 侧车  ansu-ai（FastAPI，可选）│
-│  Flyway V1–V14      │        │  GLM 出题/解释/简报/问答 · bge-small│
+│  MySQL 8（28 张表）  │        │  AI 侧车  ansu-ai（FastAPI，可选）│
+│  Flyway V1–V16      │        │  GLM 出题/解释/简报/问答 · bge-small│
 │  20 间宿舍种子数据   │        │  失败自动降级到模板/关键词检索     │
 └─────────────────────┘        └──────────────────────────────────┘
 ```
@@ -164,7 +166,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 
 | 层 | 技术 | 版本 |
 |---|---|---|
-| 后端 | Java · Spring Boot · Spring Security · JdbcTemplate · MyBatis-Plus · JJWT · Flyway | Java 17 / Boot 3.3.5 / Flyway V1–V14 |
+| 后端 | Java · Spring Boot · Spring Security · JdbcTemplate · MyBatis-Plus · JJWT · Flyway | Java 17 / Boot 3.3.5 / Flyway V1–V16 |
 | 数据库 | MySQL（utf8mb4，`docker-compose.yml` 提供 8.0 镜像） | 8.0.16+ |
 | 前端 | Vue · Vite · TypeScript · Pinia · Vue Router · Element Plus · ECharts | Vue 3.5 / Vite 5.4 |
 | AI 侧车（可选） | Python · FastAPI · Uvicorn · 智谱 GLM · fastembed（bge-small-zh-v1.5） | Python 3.12（3.13 未验证） |
@@ -215,7 +217,7 @@ AI 侧车（`ansu-ai`）是**可选组件**，不启动/无密钥时自动降级
 docker compose up -d mysql
 #    并在 .env 中把 DB_URL 端口改为 3307
 
-# 1) 后端 8080（首次启动由 Flyway 建 27 张表并写入 20 间宿舍种子）
+# 1) 后端 8080（首次启动由 Flyway 建 28 张表并写入 20 间宿舍种子）
 cd ansu-server
 mvn -q package -DskipTests
 java -jar target/ansu-server-0.1.0.jar --server.port=8080
@@ -248,7 +250,9 @@ python -m venv .venv
 ### 演示数据
 
 - 宿管登录后，安全大屏右上角 **「+ 注入测试数据」** 或 `POST /api/admin/test/inject`（需宿管/管理员 token）：
-  `{"dormId":314,"scenario":"heater"}`，`scenario` 可选 `normal / heater / two_heaters / mixed / motor`。
+  `{"dormId":314,"scenario":"heater"}`，`scenario` 可选 `normal / heater / two_heaters / mixed / motor / washer`。
+  其中 `motor`（1800W / PF 0.82 / 约 20 s）与 `washer`（400W / PF 0.80 / 约 70 s）会触发「疑似电机类（待复核）」告警。
+- 注入时会同时写入一份**合成波形演示数据**（`waveform_snippet.source=synthetic`，10 kHz 模拟，**不参与判定**）：生成告警后自动挂到该告警上，告警详情页显示「波形 / V-I（合成演示）」面板；旧告警或未注入场景保持「未采集」。
 - 导入 7 天负荷曲线与告警/申诉/报修/通知/简报等演示数据：`.\scripts\demo-data.ps1`（可重复执行）。
 - 冒烟：
 
@@ -295,8 +299,8 @@ ansu/
 │  │  ├─ auth/ dashboard/ student/ manager 角色接口
 │  │  └─ counselor/ provenance/ storage/  辅导员、数据凭证、文件存储
 │  └─ src/main/resources/
-│     ├─ db/migration/          Flyway V1–V14（27 张表）
-│     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.2）
+│     ├─ db/migration/          Flyway V1–V16（28 张表）
+│     ├─ thresholds.yaml        阈值与规则唯一来源（2026.12.3）
 │     └─ regulations/           内置样例规定（演示用，可自行上传替换）
 ├─ ansu-web/                    Vue 3 前端（Vite）
 │  ├─ src/views/                admin/(宿管·管理) student/(学生) repair/ counselor/
@@ -335,7 +339,7 @@ ansu/
 | 单元测试 | 5 个测试类 | `SafetyEngineTest`、`EventSignatureServiceTest`、`NotificationRetryTest`、`QuestionGeneratorTest`、`RegulationChunkerTest` |
 | 全站回归 | 通过 | 6 角色 × 22 路由、22 接口、9 步主链路（[报告](docs/regression-report.md)） |
 | 无障碍 | 通过 | axe-core WCAG A/AA，19 页 0 违规（[报告](docs/a11y-report.md)） |
-| 数据库 | 通过 | MySQL 8.0 实测执行 Flyway V1–V14，27 表 + 20 寝种子 |
+| 数据库 | 通过 | MySQL 8.0 实测执行 Flyway V1–V16，28 表 + 20 寝种子 |
 | 后端运行 | 通过 | JDK 17 `mvn package` + `java -jar`，`/api/health` 返回 `db: ok` |
 | 前端构建 | 通过 | `npm run build` 成功 |
 
@@ -382,7 +386,7 @@ node scripts/regression/smoke.mjs
 ## ⚠️ 边界声明
 
 - **本仓库是软件演示版**：遥测由 `TelemetryService` 模拟生成，"分闸"仅更新软件状态（`cut_off`），**不会**驱动任何真实继电器或断路器。
-- **外置边缘网关、采集终端、10 kHz 波形签名、真实分闸**等均为方案或原型，**不是当前已实现能力**；成本数字为粗估，取决于原表协议、现场施工与认证，以实际报价为准。
+- **外置边缘网关、采集终端、10 kHz 波形签名、真实分闸**等均为方案或原型，**不是当前已实现能力**；告警详情里的「波形 / V-I」面板当前是**合成演示数据**（`waveform_snippet.source=synthetic`），仅用于展示，不参与判定。成本数字为粗估，取决于原表协议、现场施工与认证，以实际报价为准。
 - **识别限制度**：单宿舍总表只能按"最近约 5 秒的新增阶跃 + 合成功率因数"判断；多台设备在同一窗口同时接入时会合并为一个 ΔP 与合成 PF，可能命中、漏判或误判。彻底区分需要更细粒度计量或波形特征。
 - **AI 不参与判定**：大模型只用于解释、问答、出题与简报，全部带护栏与降级路径；不填 API Key 也能完整运行。
 - **数据与隐私**：只采集判定所需电气量，不做摄像头、人脸或行为画像；演示账号密码仅用于本地演示。
