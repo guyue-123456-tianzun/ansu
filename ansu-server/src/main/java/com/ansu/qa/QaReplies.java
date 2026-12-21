@@ -56,7 +56,7 @@ public final class QaReplies {
 
     public static Reply noHit(String question) {
         String quoted = quote(question, 24);
-        return Reply.of("规定库里没有检索到与「" + quoted + "」直接相关的条款。\n"
+        return Reply.of("暂时没有查到与「" + quoted + "」直接相关的规定依据。\n"
                 + "可能是这几种情况：\n"
                 + "1. 说法和规定原文不一样，例如「跳闸」在原文里写作「分闸」\n"
                 + "2. 上传的规定还没有覆盖这类情况\n"
@@ -66,7 +66,7 @@ public final class QaReplies {
 
     /** 通用对话在模型不可用时的本机兜底。 */
     public static String chatFallback() {
-        return "对话服务暂时不可用。可以问我规定问题，例如「热得快算违规吗？」，或者问本宿舍的状态。";
+        return "这个问题我暂时没有找到确切的答案。你可以换个说法再问一次，或者直接联系宿管确认。";
     }
 
     // ---------- 本宿舍状态 ----------

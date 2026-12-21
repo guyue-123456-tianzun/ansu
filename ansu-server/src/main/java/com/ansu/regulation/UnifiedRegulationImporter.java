@@ -24,38 +24,24 @@ import org.springframework.stereotype.Component;
 import com.ansu.common.TimeUtil;
 
 /**
- * 导入高校公开的宿舍用电管理规定节选（参考资料）。
- * 与内置样例规定互不影响：仅在库中缺少同标题文档时导入，失败只告警。
+ * 初始化江西水利电力大学学生宿舍用电统一制度（4 份）。
+ * 启动时清理历史多校参考资料与旧样例题库，按标题补齐统一制度文档，失败只告警不阻断启动。
  */
 @Component
-public class ReferenceRegulationImporter implements ApplicationRunner {
+public class UnifiedRegulationImporter implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(ReferenceRegulationImporter.class);
+    private static final Logger log = LoggerFactory.getLogger(UnifiedRegulationImporter.class);
 
-    /** 文件均摘自高校官网公开页面，标题、来源与链接写在文件开头。 */
+    /** 全校统一的 4 份宿舍用电制度，已整合多所高校共性条款与平台智能控电规则。 */
     private static final List<SeedDoc> DOCS = List.of(
-            new SeedDoc("湖北工业大学学生宿舍管理规定及违规处理办法（修订·节选）",
-                    "regulations/reference/hbut-dorm-rules-2026.md", "ref-hbut", "v1.0", LocalDate.of(2026, 4, 1)),
-            new SeedDoc("厦门大学学生住宿管理规定（节选）",
-                    "regulations/reference/xmu-housing-rules.md", "ref-xmu", "v1.0", null),
-            new SeedDoc("江西中医药大学学生公寓安全用电管理规定（节选）",
-                    "regulations/reference/jxutcm-dorm-electricity-2017.md", "ref-jxutcm", "v1.0", LocalDate.of(2017, 9, 1)),
-            new SeedDoc("北京大学学生宿舍用电管理办法（节选）",
-                    "regulations/reference/pku-dorm-electricity-2006.md", "ref-pku", "v1.0", LocalDate.of(2006, 9, 1)),
-            new SeedDoc("北京邮电大学学生公寓用电须知（后勤部·摘录）",
-                    "regulations/reference/bupt-dorm-electricity.md", "ref-bupt", "v1.0", null),
-            new SeedDoc("鄂尔多斯应用技术学院学生宿舍用电负载管理与安全规定（通知·摘录）",
-                    "regulations/reference/oit-load-management-2025.md", "ref-oit", "v1.0", LocalDate.of(2025, 11, 3)),
-            new SeedDoc("北京信息科技大学学生宿舍管理规定（节选）",
-                    "regulations/reference/bistu-dorm-rules.md", "ref-bistu", "v1.0", null),
-            new SeedDoc("延安大学西安创新学院学生公寓智能控电管理办法（修订·节选）",
-                    "regulations/reference/xacxxy-smart-power-2026.md", "ref-xacxxy", "v1.0", null),
-            new SeedDoc("邵阳学院学生宿舍消防安全用电规定（通知·摘录）",
-                    "regulations/reference/hnsyu-dorm-fire-safety.md", "ref-hnsyu", "v1.0", null),
-            new SeedDoc("湖州学院学生公寓违章电器管理规定（通知·摘录）",
-                    "regulations/reference/huzhou-college-dorm-appliances.md", "ref-huzhou", "v1.0", null),
-            new SeedDoc("湖南工学院商学院学生宿舍管理规定（节选）",
-                    "regulations/reference/hnit-dorm-rules.md", "ref-hnit", "v1.0", null));
+            new SeedDoc("江西水利电力大学学生宿舍用电安全管理规定（2026 年修订）",
+                    "regulations/unified/jxshui-dorm-electricity.md", "用电安全", "v2026.1", LocalDate.of(2026, 9, 1)),
+            new SeedDoc("江西水利电力大学学生宿舍违规电器认定与处理办法（2026 年修订）",
+                    "regulations/unified/jxshui-dorm-appliance-rules.md", "违规认定", "v2026.1", LocalDate.of(2026, 9, 1)),
+            new SeedDoc("江西水利电力大学学生宿舍电动车及消防安全管理规定（2026 年修订）",
+                    "regulations/unified/jxshui-dorm-battery-fire.md", "消防与电池", "v2026.1", LocalDate.of(2026, 9, 1)),
+            new SeedDoc("江西水利电力大学学生宿舍用电报修与节能管理规定（2026 年修订）",
+                    "regulations/unified/jxshui-dorm-repair-energy.md", "报修与节能", "v2026.1", LocalDate.of(2026, 9, 1)));
 
     public record SeedDoc(String title, String resource, String category, String version, LocalDate effectiveFrom) {
     }
@@ -65,7 +51,7 @@ public class ReferenceRegulationImporter implements ApplicationRunner {
     private final Path storageRoot;
     private final boolean enabled;
 
-    public ReferenceRegulationImporter(JdbcTemplate jdbc,
+    public UnifiedRegulationImporter(JdbcTemplate jdbc,
                                        RegulationService regulationService,
                                        @Value("${ansu.regulation.storage-dir:./data/regulations}") String storageDir,
                                        @Value("${ansu.regulation.seed:true}") boolean enabled) {
@@ -84,6 +70,7 @@ public class ReferenceRegulationImporter implements ApplicationRunner {
         if (adminId == null) {
             return;
         }
+        cleanupLegacyDocs();
         int imported = 0;
         for (SeedDoc doc : DOCS) {
             Integer exists = jdbc.queryForObject(
@@ -103,6 +90,23 @@ public class ReferenceRegulationImporter implements ApplicationRunner {
             log.info("已导入高校参考规定 {} 份", imported);
             // 侧车可用时补齐向量；不可用时保持关键词检索，不阻断启动
             regulationService.backfillEmbeddings(128);
+        }
+    }
+
+    /**
+     * 清理历史遗留的多校参考文档与旧样例：学生端/宿管端规定库只保留全校统一制度。
+     */
+    private void cleanupLegacyDocs() {
+        try {
+            String cond = "category LIKE 'ref-%' OR title LIKE '%（样例）%' OR title LIKE '%样例%'";
+            jdbc.update("DELETE FROM regulation_chunk WHERE document_id IN (SELECT id FROM regulation_document WHERE " + cond + ")");
+            jdbc.update("DELETE FROM ingestion_job WHERE document_id IN (SELECT id FROM regulation_document WHERE " + cond + ")");
+            int removed = jdbc.update("DELETE FROM regulation_document WHERE " + cond);
+            if (removed > 0) {
+                log.info("已清理历史多校参考资料/样例文档 {} 份，统一制度库已切换为江西水利电力大学规定", removed);
+            }
+        } catch (Exception e) {
+            log.warn("清理历史规定文档失败：{}", e.getMessage());
         }
     }
 

@@ -25,7 +25,7 @@
     <div ref="scrollEl" class="m-scroll">
       <section class="intro">
         <h3>宿舍用电规定问答</h3>
-        <p>规定问题会给条款依据；也可以问本宿舍的信用分、告警、报修状态；打招呼、闲聊和其他问题也可以直接问。</p>
+        <p>用电规定会给条款依据，用电常识、应急处置和日常问题也可以直接问。</p>
       </section>
 
       <section v-if="messages.length === 0" class="starters">
@@ -41,8 +41,9 @@
         <ul>
           <li>带上设备名或数字，例如「热得快」「电热毯」「多少瓦」</li>
           <li>问处置，例如「跳闸了怎么办」「宿舍总功率限制多少」</li>
-          <li>问自己，例如「我的信用分还剩多少」「我的报修进度」</li>
-          <li>查高校参考可带学校名，例如「厦门大学大功率电器多少瓦」</li>
+          <li>问后果，例如「会扣信用分吗」「怎么恢复用电」</li>
+          <li>想问某类设备可直接打设备名，例如「空气炸锅」「热得快」「饮水机」</li>
+          <li>也可以问用电常识，例如「电器着火先做什么」「湿手能拔插头吗」</li>
         </ul>
       </section>
 
@@ -79,22 +80,28 @@
               </button>
             </div>
             <div v-if="msg.citations && msg.citations.length" class="cites">
-              <div
+              <button
                 v-for="(c, ci) in msg.citations"
                 :key="ci"
                 :id="`cite-${idx}-${ci}`"
+                type="button"
                 class="cite"
-                :class="{ on: msg.activeCite === ci, expired: c.expired }"
+                :class="{ on: msg.activeCite === ci, open: isCiteOpen(idx, c), expired: c.expired }"
+                :aria-expanded="isCiteOpen(idx, c)"
+                @click="toggleCite(idx, c)"
               >
-                <div class="cite-top">
+                <span class="cite-top">
                   <span class="cite-art">{{ ci + 1 }}. {{ c.article_no || `第 ${c.chunk_no} 块` }}</span>
                   <span class="cite-doc">{{ c.document_title }}</span>
-                </div>
-                <p v-if="c.version || c.effective_from" class="cite-meta">
+                  <svg class="cite-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+                <span v-if="c.version || c.effective_from" class="cite-meta">
                   版本 {{ c.version || '—' }}<template v-if="c.effective_from"> · 生效 {{ c.effective_from }}</template><template v-if="c.expired"> · <em>已过期</em></template>
-                </p>
-                <p class="cite-text">{{ c.snippet }}</p>
-              </div>
+                </span>
+                <span v-if="!isCiteOpen(idx, c)" class="cite-text">{{ c.snippet }}</span>
+                <span v-else class="cite-full">{{ c.content || c.snippet }}</span>
+                <span class="cite-toggle">{{ isCiteOpen(idx, c) ? '收起条款' : '点击查看完整条款' }}</span>
+              </button>
             </div>
             <MessageActions v-if="!msg.loading && msg.text" :text="msg.text" :request-id="msg.requestId" />
           </div>
@@ -129,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
 import { qaSourceClass, qaSourceText } from '../../utils/labels'
@@ -148,6 +155,7 @@ import {
 import ProcessTrace from '../../components/assistant/ProcessTrace.vue'
 import AnswerBody from '../../components/assistant/AnswerBody.vue'
 import MessageActions from '../../components/assistant/MessageActions.vue'
+import { createTyper, type Typer } from '../../utils/typer'
 
 type Message = {
   role: 'user' | 'assistant'
@@ -179,9 +187,15 @@ const inputEl = ref<HTMLTextAreaElement | null>(null)
 const inputFocused = ref(false)
 const composing = ref(false)
 let activeStream: ReturnType<typeof useQaStream> | null = null
+let activeTyper: Typer | null = null
 
 onMounted(() => {
   void loadCatalog()
+})
+
+onBeforeUnmount(() => {
+  activeStream?.abort()
+  activeTyper?.cancel()
 })
 
 function goLink(path: string) {
@@ -207,12 +221,28 @@ function onKeydown(event: KeyboardEvent) {
 function stop() {
   if (!loading.value) return
   activeStream?.abort()
+  activeTyper?.cancel()
+}
+
+const openCiteKey = ref<string | null>(null)
+
+function citeKey(index: number, c: Citation) {
+  return `${index}:${c.chunk_id ?? c.chunk_no ?? c.article_no}`
+}
+function isCiteOpen(index: number, c: Citation) {
+  return openCiteKey.value === citeKey(index, c)
+}
+function toggleCite(index: number, c: Citation) {
+  const key = citeKey(index, c)
+  openCiteKey.value = openCiteKey.value === key ? null : key
 }
 
 function openCitation(index: number, citeIndex: number) {
   const msg = messages.value[index]
   if (!msg) return
   msg.activeCite = citeIndex
+  const citation = msg.citations?.[citeIndex]
+  if (citation) openCiteKey.value = citeKey(index, citation)
   void nextTick(() => {
     document.getElementById(`cite-${index}-${citeIndex}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   })
@@ -311,7 +341,6 @@ async function fallbackAnswer(question: string, history: ChatTurn[], index: numb
   try {
     const res: any = await http.post('/qa', { question, history })
     const data = res.data ?? res
-    msg.text = data.answer || '没有找到可用的回答。'
     msg.source = data.hit_source
     msg.intent = data.intent
     msg.citations = data.citations || []
@@ -320,11 +349,22 @@ async function fallbackAnswer(question: string, history: ChatTurn[], index: numb
     msg.requestId = data.request_id
     msg.trace = data.trace
     msg.totalMs = data.elapsed_ms ?? data.latency_ms
+    const full = String(data.answer || '没有找到可用的回答。')
+    // 普通接口兜底也走前端打字机，保持与流式回答一致的节奏
+    const typer = createTyper((shown) => {
+      const target = messages.value[index]
+      if (target) target.text = shown
+    })
+    activeTyper = typer
+    await typer.playFull(full)
+    msg.text = full
   } catch (e: any) {
     msg.text = e?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
     msg.source = 'rule'
     msg.citations = []
     msg.links = []
+  } finally {
+    activeTyper = null
   }
 }
 
@@ -436,20 +476,58 @@ async function scrollToBottom() {
 
 .cites { margin-top: 9px; border-top: 1px dashed var(--line-soft); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }
 .cite {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
   background: #f8fafc;
+  border: 0;
   border-left: 2px solid var(--accent);
-  border-radius: 0 6px 6px 0;
-  padding: 7px 9px;
-  transition: background 0.15s ease;
+  border-radius: 0 8px 8px 0;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease;
 }
-.cite.on { background: #eaf2ff; }
+.cite:hover { background: #f1f6ff; }
+.cite:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cite.on, .cite.open { background: #f1f6ff; box-shadow: inset 0 0 0 1px rgba(29, 78, 216, 0.16); }
 .cite.expired { border-left-color: var(--warning); }
 .cite-top { display: flex; align-items: center; gap: 6px; }
-.cite-art { font-size: 11.5px; font-weight: 600; color: var(--accent); }
+.cite-art { font-size: 11.5px; font-weight: 600; color: var(--accent); flex: none; }
 .cite-doc { font-size: 11.5px; color: #46536b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cite-meta { margin: 3px 0 0; font-size: 10.5px; color: #55657a; }
+.cite-chev { width: 14px; height: 14px; margin-left: auto; flex: none; color: #64748b; transition: transform .18s ease; }
+.cite.open .cite-chev { transform: rotate(90deg); }
+.cite-meta { display: block; margin: 3px 0 0; font-size: 10.5px; color: #55657a; }
 .cite-meta em { font-style: normal; color: var(--warning); font-weight: 600; }
-.cite-text { margin: 4px 0 0; font-size: 11.5px; line-height: 1.65; color: #46536b; }
+.cite-text {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #46536b;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.cite-full {
+  display: block;
+  margin-top: 5px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #1f2e47;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cite-toggle {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--accent);
+}
 
 .ask-bar {
   flex: none;

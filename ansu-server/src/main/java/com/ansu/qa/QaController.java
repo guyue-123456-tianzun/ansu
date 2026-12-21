@@ -65,12 +65,13 @@ public class QaController {
     /**
      * SSE 版本：status（阶段与计时）→ meta（引用/来源/request_id）→ delta（正文）→ done（总耗时）。
      * delta 的 data 是 JSON 字符串，保证换行不会破坏 SSE 分行。
+     * 服务端不再 sleep 模拟打字：逐字节奏交给前端打字机控制，连接尽快推完并释放。
      */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream(@RequestBody QaService.AskRequest request,
                                              @AuthenticationPrincipal UserPrincipal principal) {
         requireLogin(principal);
-        SseEmitter emitter = new SseEmitter(90_000L);
+        SseEmitter emitter = new SseEmitter(60_000L);
         AtomicBoolean cancelled = new AtomicBoolean(false);
         emitter.onCompletion(() -> cancelled.set(true));
         emitter.onTimeout(() -> cancelled.set(true));
@@ -105,16 +106,9 @@ public class QaController {
                 send(emitter, cancelled, "meta", toJson(meta));
 
                 String answer = String.valueOf(data.get("answer"));
-                // 模板直答与常识兜底没有模型等待，整段一次发出，不制造假流式延迟
-                boolean fastTemplate = "rule".equals(data.get("hit_source"))
-                        || "commonsense".equals(data.get("hit_source"));
-                int step = fastTemplate ? Math.max(answer.length(), 1) : 4;
-                for (int i = 0; i < answer.length() && !cancelled.get(); i += step) {
-                    String chunk = answer.substring(i, Math.min(answer.length(), i + step));
+                for (int i = 0; i < answer.length() && !cancelled.get(); i += 8) {
+                    String chunk = answer.substring(i, Math.min(answer.length(), i + 8));
                     send(emitter, cancelled, "delta", toJson(chunk));
-                    if (!fastTemplate) {
-                        Thread.sleep(18L);
-                    }
                 }
                 if (!cancelled.get()) {
                     Map<String, Object> done = new LinkedHashMap<>();
@@ -124,10 +118,16 @@ public class QaController {
                 }
                 emitter.complete();
             } catch (Exception e) {
+                // 客户端主动断开（停止生成）属于正常情况：能发就补一个 error 事件，然后正常 complete，
+                // 避免 completeWithError 触发无意义的错误分派。
                 if (!cancelled.get()) {
                     send(emitter, cancelled, "error", "问答流中断，请重试");
                 }
-                emitter.completeWithError(e);
+                try {
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // already completed
+                }
             }
         });
         return ResponseEntity.ok()

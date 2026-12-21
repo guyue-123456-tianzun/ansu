@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { createTyper, type Typer } from '../utils/typer'
 
 export type Citation = {
   chunk_id?: number | string
@@ -7,6 +8,7 @@ export type Citation = {
   chapter?: string | null
   chunk_no?: number
   snippet?: string
+  content?: string
   version?: string | null
   effective_from?: string | null
   effective_to?: string | null
@@ -69,11 +71,14 @@ function parseJson<T>(raw: string, fallback: T): T {
 
 /**
  * 小安问答 SSE（status / meta / delta / done）解析，浮窗与「问规定」页共用。
+ * 服务端一次推完 delta 后即可释放连接；逐字显示节奏由前端打字机按“黄金比例”控制，
+ * 打字机输出的增量再交给组件的 onDelta，组件侧无需关心节奏细节。
  * 支持停止生成：abort() 后 start() 返回 'aborted'，调用方保留已输出内容且不触发兜底。
  */
 export function useQaStream() {
   const active = ref(false)
   let controller: AbortController | null = null
+  let typer: Typer | null = null
   let aborted = false
 
   async function start(question: string, history: ChatTurn[], handlers: QaHandlers): Promise<StreamOutcome> {
@@ -82,6 +87,18 @@ export function useQaStream() {
     const ctrl = new AbortController()
     controller = ctrl
     const token = localStorage.getItem('ansu_token')
+
+    let emitted = 0
+    const current = createTyper((shown) => {
+      if (shown.length > emitted) {
+        const delta = shown.slice(emitted)
+        emitted = shown.length
+        handlers.onDelta?.(delta)
+      }
+    })
+    typer = current
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
+
     try {
       const response = await fetch('/api/qa/stream', {
         method: 'POST',
@@ -95,7 +112,7 @@ export function useQaStream() {
       if (!response.ok || !response.body) {
         throw new Error(`stream ${response.status}`)
       }
-      const reader = response.body.getReader()
+      reader = response.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
       let finished = false
@@ -115,27 +132,48 @@ export function useQaStream() {
           } else if (event.name === 'delta') {
             // 服务端对 delta 做 JSON 编码，避免换行破坏 SSE 分行；兼容旧的纯文本片段
             const parsed = parseJson<string | null>(event.data, null)
-            handlers.onDelta?.(typeof parsed === 'string' ? parsed : event.data)
+            current.push(typeof parsed === 'string' ? parsed : event.data)
           } else if (event.name === 'done') {
             finished = true
             handlers.onDone?.(parseJson<QaDone>(event.data, {}))
+            break
           } else if (event.name === 'error') {
             throw new Error(event.data || 'stream error')
           }
         }
       }
+      if (aborted) return 'aborted'
+      // 收到 done 后立即取消读取器，释放浏览器连接名额（代理可能不会主动断开 SSE）
+      try {
+        await reader.cancel()
+      } catch {
+        // ignore
+      }
+      reader = null
+      // 等打字机把已收到的缓冲按节奏显示完，再让调用方结束 loading
+      await current.finishStream()
       return aborted ? 'aborted' : 'done'
     } catch (err) {
+      current.cancel()
       if (aborted) return 'aborted'
       throw err
     } finally {
       active.value = false
       if (controller === ctrl) controller = null
+      if (typer === current) typer = null
+      if (reader) {
+        try {
+          await reader.cancel()
+        } catch {
+          // ignore
+        }
+      }
     }
   }
 
   function abort() {
     aborted = true
+    typer?.cancel()
     controller?.abort()
   }
 

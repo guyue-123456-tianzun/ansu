@@ -15,21 +15,24 @@ public final class QaCatalog {
     }
 
     public static final List<Capability> CAPABILITIES = List.of(
-            new Capability("regulation", "查规定", "违规电器、处罚依据、信用恢复", "热得快算违规吗？"),
-            new Capability("status", "看本宿舍状态", "信用分、告警、锁定与报修进度", "我的信用分还剩多少？"),
+            new Capability("regulation", "查规定", "违规电器、功率限额、安全常识", "热得快算违规吗？"),
             new Capability("disposal", "看处置", "为什么跳闸、多久恢复、怎么申诉", "跳闸了怎么办？"),
+            new Capability("common", "问常识", "电器着火、触电急救、湿手用电", "电器着火先做什么？"),
+            new Capability("status", "看本宿舍状态", "信用分、告警、锁定与报修进度", "我的信用分还剩多少？"),
             new Capability("repair", "去报修", "插座、线路故障与工单进度", "插座坏了怎么报修？"));
 
     public static final List<Map<String, String>> STARTERS = List.of(
-            starter("违规判定", "热得快算违规吗？"),
+            starter("违规判定", "热得快算违规电器吗？"),
             starter("断电恢复", "跳闸了怎么办？"),
-            starter("本宿舍状态", "我的信用分还剩多少？"),
-            starter("报修流程", "插座坏了怎么报修？"));
+            starter("火情处置", "宿舍电器着火先做什么？"),
+            starter("触电急救", "有人触电了怎么急救？"),
+            starter("报修流程", "宿舍插座坏了怎么报修？"),
+            starter("信用申诉", "被扣分了怎么恢复信用分？"));
 
     public static final List<String> SUGGESTIONS = List.of(
-            "热得快算违规吗？", "跳闸了怎么办？", "我的信用分还剩多少？");
+            "热得快算违规电器吗？", "跳闸了怎么办？", "电器着火先做什么？", "被扣分了怎么恢复信用分？");
 
-    public static final String GREETING = "我是小安。用电、申诉、报修、本宿舍状态都可以问我，回答会附上规定依据。";
+    public static final String GREETING = "我是小安。已收录学校宿舍用电统一规定和常见电器安全常识，违规电器、功率限额、断电恢复、学习与报修都可以问我，回答会附条款依据或常识说明。";
 
     private QaCatalog() {
     }

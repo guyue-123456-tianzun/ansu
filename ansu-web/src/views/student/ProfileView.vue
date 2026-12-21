@@ -62,7 +62,7 @@
           <span class="ic">
             <svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v12H9l-4 3V5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M9 9.5h6M9 12.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </span>
-          <span class="tx"><b>问规定</b><small>违规判定、跳闸恢复、信用分与多校参考</small></span>
+          <span class="tx"><b>问规定</b><small>违规判定、跳闸恢复、信用分与报修申诉</small></span>
           <span class="arr">→</span>
         </button>
       </section>

@@ -68,7 +68,7 @@
                 <svg viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
               </button>
             </div>
-            <p class="aw-tipbox">怎么问更准：带上设备名或数字，例如“热得快算违规吗”“宿舍多少瓦会跳闸”；命中多条时只引用最相关的一份规定。</p>
+            <p class="aw-tipbox">怎么问更准：带上设备名或数字，例如“热得快算违规吗”“宿舍多少瓦会跳闸”；也可以直接问用电常识，例如“电器着火先做什么”。命中多条时只引用最相关的一份规定。</p>
           </div>
 
           <template v-for="(msg, idx) in messages" :key="idx">
@@ -123,6 +123,12 @@
                       版本 {{ c.version || '—' }}<template v-if="c.effective_from"> · 生效 {{ c.effective_from }}</template><template v-if="c.expired"> · <em>已过期</em></template>
                     </p>
                     <p class="aw-cite-text">{{ c.snippet }}</p>
+                    <template v-if="c.content">
+                      <p v-if="msg.activeCite === ci" class="aw-cite-full">{{ c.content }}</p>
+                      <button type="button" class="aw-cite-toggle" @click="toggleCiteCard(idx, ci)">
+                        {{ msg.activeCite === ci ? '收起条款' : '点击查看完整条款' }}
+                      </button>
+                    </template>
                   </div>
                 </div>
               </template>
@@ -194,6 +200,7 @@ import Mascot from './Mascot.vue'
 import ProcessTrace from './assistant/ProcessTrace.vue'
 import AnswerBody from './assistant/AnswerBody.vue'
 import MessageActions from './assistant/MessageActions.vue'
+import { createTyper, type Typer } from '../utils/typer'
 
 type Message = {
   role: 'user' | 'assistant'
@@ -239,6 +246,7 @@ const inputFocused = ref(false)
 const composing = ref(false)
 
 let activeStream: ReturnType<typeof useQaStream> | null = null
+let activeTyper: Typer | null = null
 
 const LINK_WHITELIST = /^\/m\/(alerts\/\d+|repairs|home|qa|notifications)$|^\/(admin\/dashboard|repair\/workbench|counselor\/overview)$/
 
@@ -264,6 +272,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKey)
   window.removeEventListener('resize', onViewportResize)
   activeStream?.abort()
+  activeTyper?.cancel()
 })
 
 /* ---------- 悬浮球拖动（位置持久化，透明无边框） ---------- */
@@ -532,6 +541,9 @@ async function closePanel() {
 
 async function reset() {
   activeStream?.abort()
+  activeTyper?.cancel()
+  activeTyper = null
+  loading.value = false
   messages.value = []
   draft.value = ''
   await nextTick()
@@ -557,6 +569,13 @@ function onKeydown(event: KeyboardEvent) {
 function stop() {
   if (!loading.value) return
   activeStream?.abort()
+  activeTyper?.cancel()
+}
+
+function toggleCiteCard(index: number, citeIndex: number) {
+  const msg = messages.value[index]
+  if (!msg) return
+  msg.activeCite = msg.activeCite === citeIndex ? null : citeIndex
 }
 
 function openCitation(index: number, citeIndex: number) {
@@ -661,6 +680,7 @@ async function ask(preset?: string) {
     }
     loading.value = false
     activeStream = null
+    activeTyper = null
     await scrollToBottom()
   }
 }
@@ -671,7 +691,6 @@ async function fallbackAnswer(question: string, history: ChatTurn[], index: numb
   try {
     const res: any = await http.post('/qa', { question, history })
     const data = res.data ?? res
-    msg.text = data.answer || '没有找到可用的回答。'
     msg.source = data.hit_source
     msg.intent = data.intent
     msg.citations = data.citations || []
@@ -680,11 +699,24 @@ async function fallbackAnswer(question: string, history: ChatTurn[], index: numb
     msg.requestId = data.request_id
     msg.trace = data.trace
     msg.totalMs = data.elapsed_ms ?? data.latency_ms
+    const full = String(data.answer || '没有找到可用的回答。')
+    // 普通接口兜底也走前端打字机，保持与流式回答一致的节奏
+    const typer = createTyper((shown) => {
+      const target = messages.value[index]
+      if (!target) return
+      target.text = shown
+      void scrollToBottom()
+    })
+    activeTyper = typer
+    await typer.playFull(full)
+    msg.text = full
   } catch (err: any) {
     msg.text = err?.response?.data?.message || '问答服务暂时不可用，请稍后再试。'
     msg.source = 'rule'
     msg.citations = []
     msg.links = []
+  } finally {
+    activeTyper = null
   }
 }
 
@@ -1048,6 +1080,28 @@ async function scrollToBottom() {
 .aw-cite-text {
   margin: 3px 0 0;
 }
+.aw-cite-full {
+  margin: 5px 0 0;
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 10px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+}
+.aw-cite-toggle {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 9px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.aw-cite-toggle:hover { text-decoration: underline; }
 .aw-cite-body {
   margin-top: 5px;
   padding: 6px 7px;
@@ -1318,6 +1372,8 @@ async function scrollToBottom() {
 }
 .aw-cite { background: rgba(77, 157, 255, .10); }
 .aw-cite-card { background: rgba(255, 255, 255, .05); color: var(--on-dark-muted); }
+.aw-cite-full { color: var(--on-dark); }
+.aw-cite-toggle { color: var(--accent-on-dark); }
 .aw-cite-card.on { background: rgba(77, 157, 255, .16); }
 .aw-cite-top b { color: var(--on-dark); }
 .aw-cite-doc { color: var(--on-dark-muted); }
