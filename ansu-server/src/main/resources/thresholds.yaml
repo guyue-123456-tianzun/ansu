@@ -2,7 +2,7 @@
 # Java 启动时加载、校验、写入 threshold_version；Python 不读本文件。
 # 时间带按 Asia/Shanghai；区间左闭右开。
 
-version: "2026.12.2"
+version: "2026.12.3"
 updated: "2026-12-21"
 
 leakage:
@@ -48,6 +48,19 @@ power_policy:
   night_limit_w: 2500
   wash_window: ["19:00", "23:00"]
   breaker_rating_w: 3520
+
+# 电机类疑似（待复核）：PF < pf_max 的电机/感性类负荷按「稳态功率 + 持续时长」判疑似，
+# 只生成待复核告警（NOTIFY，tier=notice），不自动分闸、不扣分，由宿管/管理员人工复核。
+# 注意：这不是「吹风机/洗衣机识别」，只能说明「疑似大功率或长时运行的电机类电器」。
+motor_suspect:
+  pf_max: 0.90
+  # 大功率短时电机类（如吹风机）：稳态功率高、持续一小段时间、功率平稳
+  high_power_w: 600
+  high_power_min_s: 15
+  steady_ripple_max: 0.10
+  # 长时运行电机类（如洗衣机/脱水机）：功率中等、持续较久
+  long_run_min_w: 300
+  long_run_min_s: 60
 
 whitelist:
   water_dispenser:

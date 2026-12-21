@@ -88,4 +88,35 @@ public class SafetyEngine {
 
         return Decision.none(thresholds.version());
     }
+
+    /**
+     * 电机类疑似（待复核）：PF 偏低（弱感性）+ 稳态功率/持续时间达标。
+     * 只生成待复核告警（level=warn, channel=motor, action=NOTIFY），不自动分闸、不扣分；
+     * 与阻性违规链路相互独立。steadyRipple = 最近一段稳态功率的 (max - min) / mean，越小越平稳。
+     * 不满足条件返回 null。
+     */
+    public Decision evaluateMotorSuspect(int powerW, double pf, double durationS, double steadyRipple) {
+        double pfMax = thresholds.doubleValue("motor_suspect.pf_max", 0.90);
+        if (pf >= pfMax) {
+            return null;
+        }
+        int highW = thresholds.intValue("motor_suspect.high_power_w", 600);
+        double highDur = thresholds.doubleValue("motor_suspect.high_power_min_s", 15);
+        double steadyMax = thresholds.doubleValue("motor_suspect.steady_ripple_max", 0.10);
+        int longW = thresholds.intValue("motor_suspect.long_run_min_w", 300);
+        double longDur = thresholds.doubleValue("motor_suspect.long_run_min_s", 60);
+        if (powerW >= highW && durationS >= highDur && steadyRipple <= steadyMax) {
+            return new Decision(false, "warn", "motor", "NOTIFY", "motor_suspect_high_power",
+                    List.of("PF " + pf + " < " + pfMax, "稳态功率 ≥ " + highW + "W",
+                            "持续 ≥ " + highDur + "s", "功率平稳（波动 ≤ " + Math.round(steadyMax * 100) + "%）"),
+                    0, highW, powerW, 0, pf, durationS, thresholds.version());
+        }
+        if (powerW >= longW && durationS >= longDur) {
+            return new Decision(false, "warn", "motor", "NOTIFY", "motor_suspect_long_run",
+                    List.of("PF " + pf + " < " + pfMax, "稳态功率 ≥ " + longW + "W",
+                            "持续 ≥ " + longDur + "s"),
+                    0, longW, powerW, 0, pf, durationS, thresholds.version());
+        }
+        return null;
+    }
 }

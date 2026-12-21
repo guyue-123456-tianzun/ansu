@@ -419,6 +419,7 @@ public final class QaReplies {
         return switch (type == null ? "" : type) {
             case "resistive" -> "阻性违规电器";
             case "overload" -> "总功率超限";
+            case "motor" -> "疑似电机类负荷（待复核）";
             case "leakage" -> "漏电";
             case "temp" -> "温度异常";
             case "night_anomaly" -> "夜间异常";

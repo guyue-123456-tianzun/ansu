@@ -95,8 +95,10 @@ public class AlertService {
         } else if (!users.isEmpty()) {
             long userId = users.get(0);
             outbox.enqueue(userId, "alert",
-                    "疑似" + alertType + "负载 " + decision.steadyW() + "W",
-                    dormId + " 宿舍检测到异常，请查看告警详情。",
+                    "疑似" + alertTypeCn(alertType) + "负载 " + decision.steadyW() + "W",
+                    "motor".equals(alertType)
+                            ? dormId + " 宿舍检测到疑似电机类负载（待复核），请查看告警详情。"
+                            : dormId + " 宿舍检测到异常，请查看告警详情。",
                     "alert", alertId, "notify:" + userId + ":alert:" + alertId + ":alert");
         }
 
@@ -114,6 +116,17 @@ public class AlertService {
             case "WARN_LEARN" -> "warning";
             case "CUT_NOW" -> "severe";
             default -> "notice";
+        };
+    }
+
+    private static String alertTypeCn(String alertType) {
+        return switch (alertType == null ? "" : alertType) {
+            case "resistive" -> "阻性";
+            case "overload" -> "过载";
+            case "motor" -> "电机类";
+            case "leakage" -> "漏电";
+            case "temp" -> "温度";
+            default -> alertType;
         };
     }
 }
