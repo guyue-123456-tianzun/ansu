@@ -2,8 +2,8 @@
 # Java 启动时加载、校验、写入 threshold_version；Python 不读本文件。
 # 时间带按 Asia/Shanghai；区间左闭右开。
 
-version: "2026.12.1"
-updated: "2026-12-01"
+version: "2026.12.2"
+updated: "2026-12-21"
 
 leakage:
   baseline_ma: [10, 50]
@@ -38,11 +38,16 @@ resistive:
     pf_at_half_load_max: 0.92
 
 power_policy:
-  non_wash_limit_w: 1500
-  wash_limit_w: 2000
-  night_limit_w: 400
+  # 按高校宿舍常见普通插座回路估算：2.5mm² 铜线 + C16 断路器（16A × 220V = 3520W），
+  # 连续负载按 80% ≈ 2800W；夜间略低；洗漱时段允许短时 3000W（吹风机等短时使用）。
+  # 学校统一安装的空调走独立空调专线（独立断路器），不计入本限额；
+  # 若现场只有一块总表把空调也计进同一个功率读数，需另加空调回路功率（制热约 1500–2500W）
+  # 或按季节切换“含空调”策略包，否则冬季制热/夏季制冷会被误判为过载。
+  non_wash_limit_w: 2800
+  wash_limit_w: 3000
+  night_limit_w: 2500
   wash_window: ["19:00", "23:00"]
-  breaker_rating_w: 2200
+  breaker_rating_w: 3520
 
 whitelist:
   water_dispenser:

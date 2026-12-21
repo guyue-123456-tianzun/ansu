@@ -36,10 +36,19 @@ class SafetyEngineTest {
 
     @Test
     void accumulatedLoadBeyondCircuitLimitOnlyNotifies() {
-        // 超过回路总功率策略线，提示过载，但不按违规电器直接分闸
-        Decision d = engine.evaluate(1600, 0.98, 100, 5, 5, 28.0, LocalTime.NOON);
+        // 超过回路总功率策略线（白天 2800W），提示过载，但不按违规电器直接分闸
+        Decision d = engine.evaluate(2900, 0.98, 100, 5, 5, 28.0, LocalTime.NOON);
         assertEquals("overload", d.channel());
         assertEquals("NOTIFY", d.action());
+    }
+
+    @Test
+    void fourPersonDormBaselineDoesNotOverload() {
+        // 四人宿舍常见基线（4 台台式机 + 灯 + 路由约 2000W）：白天/夜间均不应触发过载
+        Decision day = engine.evaluate(2000, 0.98, 120, 5, 5, 28.0, LocalTime.NOON);
+        assertEquals("NONE", day.action());
+        Decision night = engine.evaluate(2000, 0.98, 120, 5, 5, 28.0, LocalTime.of(23, 30));
+        assertEquals("NONE", night.action());
     }
 
     @Test

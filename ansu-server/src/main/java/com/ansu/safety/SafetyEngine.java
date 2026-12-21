@@ -17,17 +17,18 @@ public class SafetyEngine {
 
     /**
      * 当前时刻生效的回路总功率限额（W），分时规则与 evaluate() 内的判定完全同源：
-     * 夜间 23:00-06:00 用 night_limit_w，洗漱时段 19:00-23:00 用 wash_limit_w，其余用 non_wash_limit_w。
+     * 夜间 23:00-06:00 用 night_limit_w（默认 2500W），洗漱时段 19:00-23:00 用 wash_limit_w（默认 3000W），
+     * 其余用 non_wash_limit_w（默认 2800W）——按 2.5mm² + C16 普通插座回路连续容量估算（空调专线不计入）。
      * 供学生端展示“回路阈值”线，避免前端写死数值。
      */
     public int policyLimitW(LocalTime now) {
         boolean night = !now.isBefore(LocalTime.of(23, 0)) || now.isBefore(LocalTime.of(6, 0));
         boolean wash = !now.isBefore(LocalTime.of(19, 0)) && now.isBefore(LocalTime.of(23, 0));
         return night
-                ? thresholds.intValue("power_policy.night_limit_w", 400)
+                ? thresholds.intValue("power_policy.night_limit_w", 2500)
                 : wash
-                    ? thresholds.intValue("power_policy.wash_limit_w", 2000)
-                    : thresholds.intValue("power_policy.non_wash_limit_w", 1500);
+                    ? thresholds.intValue("power_policy.wash_limit_w", 3000)
+                    : thresholds.intValue("power_policy.non_wash_limit_w", 2800);
     }
 
     public Decision evaluate(int powerW, double pf, int stepW, double durationS,
