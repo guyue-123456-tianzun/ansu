@@ -73,11 +73,31 @@ public class UnifiedRegulationImporter implements ApplicationRunner {
         cleanupLegacyDocs();
         int imported = 0;
         for (SeedDoc doc : DOCS) {
-            Integer exists = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM regulation_document WHERE title = ? AND status <> 'archived'",
-                    Integer.class, doc.title());
-            if (exists != null && exists > 0) {
+            String resourceChecksum;
+            try {
+                resourceChecksum = resourceChecksum(doc.resource());
+            } catch (Exception e) {
+                log.warn("读取内置规定《{}》失败：{}", doc.title(), e.getMessage());
                 continue;
+            }
+            if (resourceChecksum == null) {
+                continue;
+            }
+            List<Long> existing = jdbc.query(
+                    "SELECT id FROM regulation_document WHERE title = ? AND status <> 'archived' ORDER BY id",
+                    (rs, rowNum) -> rs.getLong(1), doc.title());
+            if (!existing.isEmpty()) {
+                long docId = existing.get(0);
+                String storedChecksum = jdbc.queryForObject(
+                        "SELECT checksum FROM regulation_document WHERE id = ?", String.class, docId);
+                if (resourceChecksum.equals(storedChecksum)) {
+                    continue;
+                }
+                // 内置规定内容已更新：移除旧文档与分块（含向量），下面按新文本重建索引
+                jdbc.update("DELETE FROM regulation_chunk WHERE document_id = ?", docId);
+                jdbc.update("DELETE FROM ingestion_job WHERE document_id = ?", docId);
+                jdbc.update("DELETE FROM regulation_document WHERE id = ?", docId);
+                log.info("内置规定《{}》内容已更新，按新文本重建索引", doc.title());
             }
             try {
                 importDoc(adminId, doc);
@@ -167,6 +187,15 @@ public class UnifiedRegulationImporter implements ApplicationRunner {
                 WHERE school_id = 1 AND category = ? AND id <> ? AND status = 'ready'
                 """, doc.category(), docId);
         jdbc.update("UPDATE regulation_document SET active = 1 WHERE id = ?", docId);
+    }
+
+    private static String resourceChecksum(String resource) throws Exception {
+        ClassPathResource res = new ClassPathResource(resource);
+        if (!res.exists()) {
+            return null;
+        }
+        String text = new String(res.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        return sha256(text.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String sha256(byte[] bytes) {
