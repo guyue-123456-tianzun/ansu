@@ -162,6 +162,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AdminShell from '../../components/AdminShell.vue'
 import { ElMessage, ElMessageBox } from '../../utils/feedback'
 import http from '../../api/http'
@@ -178,6 +179,7 @@ const query = ref('')
 const hits = ref<any[]>([])
 const searchTotal = ref(0)
 const searching = ref(false)
+const route = useRoute()
 
 const readyCount = computed(() => docs.value.filter((d) => d.status === 'ready').length)
 const totalChunks = computed(() => docs.value.reduce((sum, d) => sum + (d.chunk_count || 0), 0))
@@ -374,7 +376,16 @@ async function locate(hit: any) {
   }
 }
 
-onMounted(load)
+// 数据分析页「去规定库处理」会带 ?q= 跳转过来：预填搜索框并自动检索一次
+onMounted(async () => {
+  await load()
+  const preset = typeof route.query.q === 'string' ? route.query.q.trim() : ''
+  if (preset) {
+    query.value = preset.slice(0, 40)
+    void search()
+    document.querySelector('.search-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+})
 </script>
 
 <style scoped>
