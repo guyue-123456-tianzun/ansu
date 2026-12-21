@@ -134,11 +134,27 @@ body.student-theme .m-page .photo-add {
   --ink-2: #33415c;
   --muted: #4a5a72;
   --faint: #5a6a7f;
+  color: var(--ink);
+}
+/* 浅色底但未做磨砂渐变的卡片/栏：只恢复深色字变量与继承色（含合并分支新增的
+   我的页、通知列表、报修工单、告警摘要与问答输入栏）。 */
+body.student-theme .m-page .summary,
+body.student-theme .m-page .profile-card,
+body.student-theme .m-page .menu-card,
+body.student-theme .m-page .ticket,
+body.student-theme .m-page .list,
+body.student-theme .m-page .ask-bar {
+  --ink: #142033;
+  --ink-2: #33415c;
+  --muted: #3f4f66;
+  --faint: #4d5d74;
+  color: var(--ink);
 }
 /* 底部标签栏：深色玻璃上浅色字。
-   注意：只作用于 .m-tabbar。部分页面（告警详情、安全学习）的 .bottom
+   注意：只作用于标签栏。部分页面（告警详情、安全学习）的 .bottom
    是白底操作栏，若一并套用浅色字会出现白底白字，故排除在外。 */
-body.student-theme .m-page .m-tabbar {
+body.student-theme .m-page .m-tabbar,
+body.student-theme .m-page .student-tabbar {
   --ink: var(--on-dark);
   --ink-2: var(--on-dark);
   --muted: var(--on-dark-muted);
@@ -163,9 +179,9 @@ body.student-theme .m-page .sheet {
   --muted: #55657a;
   --faint: #5a6a7f;
   background: #fff;
+  color: var(--ink);
 }
-body.student-theme .m-page .m-appbar,
-body.student-theme .m-page .ask-bar {
+body.student-theme .m-page .m-appbar {
   --ink: var(--on-dark);
   --ink-2: var(--on-dark);
   --muted: var(--on-dark-muted);
@@ -175,12 +191,7 @@ body.student-theme .m-page .ask-bar {
   color: var(--on-dark);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-}
-body.student-theme .m-page .m-appbar {
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-}
-body.student-theme .m-page .ask-bar {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 /* .ghost 是用于让标题居中的空占位，不能套用可见的背景与边框 */
 body.student-theme .m-page .m-appbar .icon:not(.ghost),

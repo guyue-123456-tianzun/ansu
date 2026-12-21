@@ -327,9 +327,10 @@ onMounted(load)
   padding: 0 12px;
   border-radius: 99px;
   background: #fff;
-  border: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--muted);
+  border: 1px solid #cfdae6;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #33415c;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -368,8 +369,8 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   padding: 10px 2px 7px;
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 11.5px;
+  color: #b6c8e0;
 }
 .list {
   background: #fff;
@@ -422,8 +423,9 @@ onMounted(load)
   gap: 6px;
 }
 .ttl {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
+  color: #142033;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -448,15 +450,15 @@ onMounted(load)
 }
 .tm {
   margin-left: auto;
-  font-size: 10px;
-  color: var(--faint);
+  font-size: 11px;
+  color: #4d5d74;
   flex: none;
 }
 .desc {
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--muted);
-  line-height: 1.5;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #2f3e56;
+  line-height: 1.55;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -465,11 +467,11 @@ onMounted(load)
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
+  height: 19px;
+  padding: 0 7px;
   border-radius: 5px;
-  font-size: 9.5px;
-  font-weight: 500;
+  font-size: 10.5px;
+  font-weight: 600;
   margin-top: 6px;
 }
 .tag.d { background: var(--danger-soft); color: var(--danger); }

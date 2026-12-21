@@ -454,8 +454,10 @@ async function scrollToBottom() {
 .ask-bar {
   flex: none;
   padding: 8px 16px 10px;
+  /* 深色壁纸下也保持浅色输入区：显式背景 + 深色字变量，避免被主题浅色字覆盖 */
   background: #fff;
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid #dfe6ef;
+  color: #142033;
 }
 .ask-box {
   display: flex;
@@ -479,9 +481,11 @@ async function scrollToBottom() {
   font: inherit;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--ink);
+  /* 白底输入框固定深色字，不随学生端深色壁纸主题的浅色变量变化 */
+  color: #142033;
+  caret-color: #1d4ed8;
 }
-.ask-box textarea::placeholder { color: var(--muted); }
+.ask-box textarea::placeholder { color: #4d5d74; opacity: 1; }
 .send {
   flex: none;
   height: 38px;
@@ -496,7 +500,7 @@ async function scrollToBottom() {
 }
 .send.stop { background: var(--accent); }
 .send:disabled { opacity: 0.55; cursor: not-allowed; }
-.hint { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: var(--muted); }
+.hint { margin: 6px 0 0; text-align: center; font-size: 11.5px; color: #3f4f66; }
 .tail { height: 8px; }
 
 .tips { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-soft); }

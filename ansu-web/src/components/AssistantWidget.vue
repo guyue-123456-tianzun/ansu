@@ -1,15 +1,23 @@
 <template>
-  <div class="aw-root" :class="{ fullscreen }">
+  <div class="aw-root" :class="{ fullscreen, dragging: panelDragging }">
     <Transition name="aw-panel">
       <section
         v-if="open"
         id="ansu-assistant-panel"
         ref="panelEl"
         class="aw-panel"
+        :class="{ floating: !fullscreen, 'is-measuring': measuring }"
+        :style="panelStyle"
         role="complementary"
         aria-label="安宿智能助手"
       >
-        <header class="aw-head">
+        <header
+          class="aw-head"
+          @pointerdown="onPanelDragStart"
+          @pointermove="onPanelDragMove"
+          @pointerup="onPanelDragEnd"
+          @pointercancel="onPanelDragEnd"
+        >
           <div class="aw-topbar">
             <div class="aw-id">
               <b>小安</b>
@@ -158,10 +166,16 @@
       v-if="!open"
       ref="launcherEl"
       class="aw-launcher"
+      :class="{ 'tip-right': launcherPos ? launcherPos.left < 150 : false }"
+      :style="launcherStyle"
       aria-label="打开安宿助手"
       aria-controls="ansu-assistant-panel"
       aria-expanded="false"
-      @click="openPanel"
+      @click="onLauncherClick"
+      @pointerdown="onDragStart"
+      @pointermove="onDragMove"
+      @pointerup="onDragEnd"
+      @pointercancel="onDragEnd"
     >
       <span class="aw-launcher-avatar"><Mascot /></span>
       <span class="aw-tip">有问题？问小安</span>
@@ -241,17 +255,236 @@ onMounted(() => {
   // 默认收起，避免面板遮挡页面右侧的告警/详情入口；点击悬浮球再展开。
   // 全屏为面板自身的铺满模式（在预览 iframe 内也能生效），不依赖浏览器 Fullscreen API。
   window.addEventListener('keydown', onGlobalKey)
+  window.addEventListener('resize', onViewportResize)
+  restoreLauncherPos()
   void loadCatalog()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKey)
+  window.removeEventListener('resize', onViewportResize)
   activeStream?.abort()
 })
+
+/* ---------- 悬浮球拖动（位置持久化，透明无边框） ---------- */
+const launcherPos = ref<{ left: number; top: number } | null>(null)
+const launcherStyle = computed(() =>
+  launcherPos.value
+    ? {
+        position: 'fixed' as const,
+        left: `${launcherPos.value.left}px`,
+        top: `${launcherPos.value.top}px`,
+        right: 'auto',
+        bottom: 'auto',
+      }
+    : {},
+)
+
+let dragState: {
+  pointerId: number
+  startX: number
+  startY: number
+  originLeft: number
+  originTop: number
+  moved: boolean
+} | null = null
+let suppressClick = false
+
+function clampLauncherPos(left: number, top: number) {
+  const el = launcherEl.value
+  const w = el?.offsetWidth || 66
+  const h = el?.offsetHeight || 66
+  const pad = 6
+  return {
+    left: Math.min(Math.max(pad, left), Math.max(pad, window.innerWidth - w - pad)),
+    top: Math.min(Math.max(pad, top), Math.max(pad, window.innerHeight - h - pad)),
+  }
+}
+
+function restoreLauncherPos() {
+  try {
+    const raw = localStorage.getItem('ansu_assistant_pos')
+    if (!raw) return
+    const saved = JSON.parse(raw)
+    if (typeof saved?.left === 'number' && typeof saved?.top === 'number') {
+      launcherPos.value = clampLauncherPos(saved.left, saved.top)
+    }
+  } catch {
+    // 无效存档直接忽略，回到默认角落
+  }
+}
+
+function onViewportResize() {
+  if (launcherPos.value) {
+    launcherPos.value = clampLauncherPos(launcherPos.value.left, launcherPos.value.top)
+  }
+  if (panelPos.value && !fullscreen.value && panelEl.value) {
+    const pad = 6
+    const w = panelEl.value.offsetWidth
+    const h = panelEl.value.offsetHeight
+    panelPos.value = {
+      left: Math.min(Math.max(pad, panelPos.value.left), Math.max(pad, window.innerWidth - w - pad)),
+      top: Math.min(Math.max(pad, panelPos.value.top), Math.max(pad, window.innerHeight - h - pad)),
+    }
+  }
+}
+
+function onDragStart(e: PointerEvent) {
+  if (e.button !== 0) return
+  const el = launcherEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  dragState = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    originLeft: rect.left,
+    originTop: rect.top,
+    moved: false,
+  }
+  try {
+    el.setPointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+}
+
+function onDragMove(e: PointerEvent) {
+  if (!dragState || e.pointerId !== dragState.pointerId) return
+  const dx = e.clientX - dragState.startX
+  const dy = e.clientY - dragState.startY
+  if (!dragState.moved && Math.hypot(dx, dy) > 4) {
+    dragState.moved = true
+  }
+  if (!dragState.moved) return
+  launcherPos.value = clampLauncherPos(dragState.originLeft + dx, dragState.originTop + dy)
+}
+
+function onDragEnd(e: PointerEvent) {
+  if (!dragState || e.pointerId !== dragState.pointerId) return
+  const moved = dragState.moved
+  dragState = null
+  try {
+    launcherEl.value?.releasePointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+  if (moved) {
+    // 拖动结束后浏览器仍会派发一次 click，这里拦掉避免误打开面板
+    suppressClick = true
+    window.setTimeout(() => {
+      suppressClick = false
+    }, 80)
+    if (launcherPos.value) {
+      try {
+        localStorage.setItem('ansu_assistant_pos', JSON.stringify(launcherPos.value))
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function onLauncherClick() {
+  if (suppressClick) {
+    suppressClick = false
+    return
+  }
+  void openPanel()
+}
 
 /** 面板全屏：铺满当前可视区域；Esc 或再次点击“退出”还原。 */
 function toggleFullscreen() {
   fullscreen.value = !fullscreen.value
+}
+
+/* ---------- 对话面板拖动 & 跟随小安位置打开 ---------- */
+const panelPos = ref<{ left: number; top: number } | null>(null)
+const panelDragging = ref(false)
+const measuring = ref(false)
+const panelStyle = computed(() =>
+  fullscreen.value || !panelPos.value
+    ? {}
+    : { left: `${panelPos.value.left}px`, top: `${panelPos.value.top}px` },
+)
+
+let panelDrag: {
+  pointerId: number
+  startX: number
+  startY: number
+  originLeft: number
+  originTop: number
+} | null = null
+
+/** 计算面板应出现的位置：贴近小安所在处，优先在图标上方弹出，空间不够则放到下方，并保证不出屏。 */
+function computeAnchoredPos(
+  anchor: { left: number; top: number; width: number; height: number },
+  pw: number,
+  ph: number,
+) {
+  const pad = 10
+  const gap = 10
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const centerX = anchor.left + anchor.width / 2
+  let left = centerX > vw / 2 ? anchor.left + anchor.width - pw : anchor.left
+  const spaceAbove = anchor.top - pad - gap
+  const spaceBelow = vh - (anchor.top + anchor.height) - pad - gap
+  let top = spaceAbove >= ph || spaceAbove >= spaceBelow ? anchor.top - gap - ph : anchor.top + anchor.height + gap
+  left = Math.min(Math.max(pad, left), Math.max(pad, vw - pw - pad))
+  top = Math.min(Math.max(pad, top), Math.max(pad, vh - ph - pad))
+  return { left, top }
+}
+
+function onPanelDragStart(e: PointerEvent) {
+  if (e.button !== 0 || fullscreen.value) return
+  const target = e.target as HTMLElement | null
+  // 顶栏按钮/输入框不触发面板拖动
+  if (target?.closest('button, input, textarea, select, a, label')) return
+  const panel = panelEl.value
+  if (!panel) return
+  const rect = panel.getBoundingClientRect()
+  panelPos.value = { left: rect.left, top: rect.top }
+  panelDrag = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    originLeft: rect.left,
+    originTop: rect.top,
+  }
+  panelDragging.value = true
+  e.preventDefault()
+  try {
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
+}
+
+function onPanelDragMove(e: PointerEvent) {
+  if (!panelDrag || e.pointerId !== panelDrag.pointerId) return
+  const panel = panelEl.value
+  if (!panel) return
+  const pad = 6
+  const dx = e.clientX - panelDrag.startX
+  const dy = e.clientY - panelDrag.startY
+  const maxLeft = Math.max(pad, window.innerWidth - panel.offsetWidth - pad)
+  const maxTop = Math.max(pad, window.innerHeight - panel.offsetHeight - pad)
+  panelPos.value = {
+    left: Math.min(Math.max(pad, panelDrag.originLeft + dx), maxLeft),
+    top: Math.min(Math.max(pad, panelDrag.originTop + dy), maxTop),
+  }
+}
+
+function onPanelDragEnd(e: PointerEvent) {
+  if (!panelDrag || e.pointerId !== panelDrag.pointerId) return
+  panelDrag = null
+  panelDragging.value = false
+  try {
+    ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+  } catch {
+    // ignore
+  }
 }
 
 function onGlobalKey(event: KeyboardEvent) {
@@ -268,9 +501,22 @@ function onGlobalKey(event: KeyboardEvent) {
 }
 
 async function openPanel() {
-  open.value = true
+  // 先记录小安当前所在位置，再打开面板并把面板摆到它旁边
+  const rect = launcherEl.value?.getBoundingClientRect()
+  const anchor = rect
+    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    : { left: window.innerWidth - 90, top: window.innerHeight - 90, width: 66, height: 66 }
+  measuring.value = true
+  panelPos.value = null
   fullscreen.value = false
+  open.value = true
   localStorage.removeItem('ansu_assistant_closed')
+  await nextTick()
+  const panel = panelEl.value
+  if (panel) {
+    panelPos.value = computeAnchoredPos(anchor, panel.offsetWidth, panel.offsetHeight)
+  }
+  measuring.value = false
   await nextTick()
   inputEl.value?.focus()
 }
@@ -278,6 +524,7 @@ async function openPanel() {
 async function closePanel() {
   open.value = false
   fullscreen.value = false
+  panelPos.value = null
   localStorage.setItem('ansu_assistant_closed', '1')
   await nextTick()
   launcherEl.value?.focus()
@@ -475,6 +722,34 @@ async function scrollToBottom() {
 .aw-head {
   position: relative;
   height: 160px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.aw-root.dragging .aw-head {
+  cursor: grabbing;
+}
+.aw-root.fullscreen .aw-head {
+  cursor: default;
+  touch-action: auto;
+}
+.aw-head button {
+  cursor: pointer;
+}
+/* 悬浮面板：自由定位 + 拖动，尺寸跟随视口 */
+.aw-panel.floating {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.aw-panel.is-measuring {
+  opacity: 0;
+  pointer-events: none;
 }
 .aw-topbar {
   position: relative;
@@ -871,37 +1146,29 @@ async function scrollToBottom() {
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  border: 1px solid rgba(140, 200, 255, 0.3);
-  background: rgba(8, 26, 48, 0.66);
-  box-shadow: 0 12px 30px -10px rgba(3, 12, 24, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  cursor: pointer;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   display: grid;
   place-items: center;
   padding: 0;
   transition: transform 0.18s ease;
 }
-.aw-launcher::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 58%, rgba(111, 208, 255, 0.34), rgba(111, 208, 255, 0) 68%);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-.aw-launcher:hover { transform: translateY(-1px) scale(1.02); }
-.aw-launcher:hover::before,
-.aw-launcher:focus-visible::before { opacity: 1; }
+.aw-launcher:hover { transform: translateY(-1px) scale(1.04); }
+.aw-launcher:active { cursor: grabbing; }
 .aw-launcher:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .aw-launcher-avatar {
-  width: 58px;
-  height: 58px;
+  width: 62px;
+  height: 62px;
   display: block;
   filter: drop-shadow(0 8px 14px rgba(6, 24, 43, 0.28));
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 .aw-tip {
   position: absolute;
@@ -923,6 +1190,16 @@ async function scrollToBottom() {
 .aw-launcher:hover .aw-tip,
 .aw-launcher:focus-visible .aw-tip {
   opacity: 1;
+  transform: translateX(0);
+}
+/* 悬浮球被拖到屏幕左侧时，提示气泡改到右侧，避免超出可视区域 */
+.aw-launcher.tip-right .aw-tip {
+  right: auto;
+  left: 78px;
+  transform: translateX(-4px);
+}
+.aw-launcher.tip-right:hover .aw-tip,
+.aw-launcher.tip-right:focus-visible .aw-tip {
   transform: translateX(0);
 }
 .aw-panel-enter-active,
