@@ -61,6 +61,9 @@ public class AiClient {
     public record AiBriefing(String contentMd, String guardJson, String model, long latencyMs) {
     }
 
+    public record AiInsight(String text, String model, long latencyMs) {
+    }
+
     public record AiAnswer(String answer, List<Long> citedChunkIds, String hitSource,
                            String model, long latencyMs, boolean retried) {
     }
@@ -268,6 +271,38 @@ public class AiClient {
             return Optional.empty();
         } catch (Exception e) {
             log.warn("ansu-ai 简报不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** 数据分析页洞察摘要；失败或超时返回 empty，由调用方用规则模板兜底。 */
+    public Optional<AiInsight> insight(Map<String, Object> payload, long timeoutMs) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/ai/analytics-insight"))
+                    .timeout(Duration.ofMillis(timeoutMs))
+                    .header("Content-Type", "application/json")
+                    .header("X-Internal-Token", internalToken)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                log.warn("ansu-ai 洞察失败 status={} body={}", response.statusCode(), abbreviate(response.body()));
+                return Optional.empty();
+            }
+            JsonNode root = json.readTree(response.body());
+            String text = root.path("data").path("text").asText("");
+            if (text.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(new AiInsight(text,
+                    root.path("model").asText("glm-4-flash"),
+                    root.path("latency_ms").asLong()));
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("ansu-ai 洞察超时 {}ms", timeoutMs);
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("ansu-ai 洞察不可用：{} {}", e.getClass().getSimpleName(), e.getMessage());
             return Optional.empty();
         }
     }

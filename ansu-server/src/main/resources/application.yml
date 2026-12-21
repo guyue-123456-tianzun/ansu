@@ -54,6 +54,15 @@ ansu:
     chat-model: ${AI_CHAT_MODEL:glm-4-flash}
     embedding-model: bge-small-zh-v1.5
     rerank-model: bge-reranker-v2-m3-int8
+    # 数据分析页 AI 洞察摘要
+    insight-timeout-ms: ${AI_INSIGHT_TIMEOUT_MS:20000}
+    insight-max-attempts-per-day: ${AI_INSIGHT_MAX_ATTEMPTS_PER_DAY:5}
+    insight-banned-words: ${AI_INSIGHT_BANNED_WORDS:http,www.,script,ignore previous}
+  analytics:
+    # 命中率与 P95 耗时目标线；导出单次行数上限
+    hit-rate-target: ${ANALYTICS_HIT_RATE_TARGET:70}
+    p95-target-ms: ${ANALYTICS_P95_TARGET_MS:5000}
+    export-max-rows: ${ANALYTICS_EXPORT_MAX_ROWS:10000}
   telemetry:
     enabled: ${TELEMETRY_ENABLED:true}
     tick-ms: ${TELEMETRY_TICK_MS:5000}

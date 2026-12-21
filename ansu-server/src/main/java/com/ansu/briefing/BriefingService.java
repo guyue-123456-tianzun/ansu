@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ansu.ai.AiClient;
+import com.ansu.analytics.AnalyticsService;
+import com.ansu.analytics.InsightService;
 import com.ansu.auth.UserPrincipal;
 import com.ansu.common.TimeUtil;
 
@@ -25,10 +27,15 @@ public class BriefingService {
 
     private final JdbcTemplate jdbc;
     private final AiClient aiClient;
+    private final AnalyticsService analyticsService;
+    private final InsightService insightService;
 
-    public BriefingService(JdbcTemplate jdbc, AiClient aiClient) {
+    public BriefingService(JdbcTemplate jdbc, AiClient aiClient,
+                           AnalyticsService analyticsService, InsightService insightService) {
         this.jdbc = jdbc;
         this.aiClient = aiClient;
+        this.analyticsService = analyticsService;
+        this.insightService = insightService;
     }
 
     public record GenerateRequest(String date, String type) {
@@ -60,6 +67,14 @@ public class BriefingService {
         }
 
         Map<String, Object> stats = collect(start, end);
+        Map<String, Object> qaForInsight = new LinkedHashMap<>();
+        qaForInsight.put("total", stats.get("qa_total"));
+        qaForInsight.put("hit_rate", stats.get("qa_hit_rate"));
+        qaForInsight.put("regulation_hit_rate", stats.get("qa_regulation_hit_rate"));
+        qaForInsight.put("top_gap", stats.get("qa_top_gap"));
+        qaForInsight.put("down", stats.get("qa_down"));
+        qaForInsight.put("top_reason", stats.get("qa_top_reason"));
+        stats.put("qa_insight", insightService.forBriefing(date, qaForInsight));
         String markdown;
         String genBy = "tmpl";
         String model = null;
@@ -128,6 +143,16 @@ public class BriefingService {
         numbers.put("learning_credit", intOf(stats.get("learning_credit")));
         numbers.put("avg_power_w", intOf(stats.get("avg_power_w")));
         numbers.put("peak_power_w", intOf(stats.get("peak_power_w")));
+        numbers.put("qa_total", intOf(stats.get("qa_total")));
+        numbers.put("qa_hit_rate", stats.get("qa_hit_rate"));
+        numbers.put("qa_regulation_hit_rate", stats.get("qa_regulation_hit_rate"));
+        numbers.put("qa_rag", intOf(stats.get("qa_rag")));
+        numbers.put("qa_rule_cited", intOf(stats.get("qa_rule_cited")));
+        numbers.put("qa_rule_miss", intOf(stats.get("qa_rule_miss")));
+        numbers.put("qa_fallback", intOf(stats.get("qa_fallback")));
+        numbers.put("qa_llm", intOf(stats.get("qa_llm")));
+        numbers.put("qa_up", intOf(stats.get("qa_up")));
+        numbers.put("qa_down", intOf(stats.get("qa_down")));
 
         List<Map<String, Object>> top = new ArrayList<>();
         Object rawTop = stats.get("top_dorms");
@@ -277,6 +302,20 @@ public class BriefingService {
         stats.put("avg_power_w", avgKw == null ? 0 : Math.round(((Number) avgKw).doubleValue() * 1000));
         stats.put("peak_power_w", peakKw == null ? 0 : Math.round(((Number) peakKw).doubleValue() * 1000));
         stats.put("top_dorms", topDorms);
+
+        Map<String, Object> qa = analyticsService.qaForRange(start, end);
+        stats.put("qa_total", qa.get("total"));
+        stats.put("qa_hit_rate", qa.get("hit_rate"));
+        stats.put("qa_regulation_hit_rate", qa.get("regulation_hit_rate"));
+        stats.put("qa_rag", qa.get("rag"));
+        stats.put("qa_rule_cited", qa.get("rule_cited"));
+        stats.put("qa_rule_miss", qa.get("rule_miss"));
+        stats.put("qa_fallback", qa.get("fallback"));
+        stats.put("qa_llm", qa.get("llm"));
+        stats.put("qa_up", qa.get("up"));
+        stats.put("qa_down", qa.get("down"));
+        stats.put("qa_top_gap", qa.get("top_gap"));
+        stats.put("qa_top_reason", qa.get("top_reason"));
         return stats;
     }
 
@@ -350,8 +389,46 @@ public class BriefingService {
         for (String tip : tips) {
             md.append("- ").append(tip).append("\n");
         }
+
+        md.append("\n## 五、问答质量\n\n");
+        int qaTotal = intOf(stats.get("qa_total"));
+        if (qaTotal == 0) {
+            md.append("- 统计区间暂无提问记录\n");
+        } else {
+            md.append("- 问答 ").append(qaTotal).append(" 次：整体命中率 **")
+                    .append(fmtPct(stats.get("qa_hit_rate"))).append("%**，规定命中率 **")
+                    .append(fmtPct(stats.get("qa_regulation_hit_rate"))).append("%**（依据条款 ")
+                    .append(intOf(stats.get("qa_rag"))).append("、速查已回答 ").append(intOf(stats.get("qa_rule_cited")))
+                    .append("、未命中 ").append(intOf(stats.get("qa_rule_miss"))).append("、兜底 ")
+                    .append(intOf(stats.get("qa_fallback"))).append("、通用 ").append(intOf(stats.get("qa_llm"))).append("）\n");
+            Object gapRaw = stats.get("qa_top_gap");
+            if (gapRaw instanceof Map<?, ?> gap) {
+                md.append("- 被引用最多：《").append(gap.get("document_title")).append("》")
+                        .append(gap.get("article_no") == null ? "" : gap.get("article_no"))
+                        .append("（").append(gap.get("count")).append(" 次）\n");
+            }
+            int qaDown = intOf(stats.get("qa_down"));
+            md.append("- 反馈：赞 ").append(intOf(stats.get("qa_up"))).append("、踩 ").append(qaDown);
+            Object reasonRaw = stats.get("qa_top_reason");
+            if (qaDown > 0 && reasonRaw instanceof Map<?, ?> reason) {
+                md.append("，点踩主因：").append(reason.get("reasons"));
+            }
+            md.append("\n");
+            Object insight = stats.get("qa_insight");
+            if (insight != null && !String.valueOf(insight).isBlank()) {
+                md.append("- 洞察：").append(insight).append("\n");
+            }
+        }
         md.append("\n---\n\n本简报由安宿系统按模板生成，用于值班交接与院系通报。\n");
         return md.toString();
+    }
+
+    private static String fmtPct(Object value) {
+        if (!(value instanceof Number n)) {
+            return "—";
+        }
+        double d = n.doubleValue();
+        return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
     }
 
     private LocalDate parseDate(String raw) {

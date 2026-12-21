@@ -1,5 +1,6 @@
 package com.ansu.qa;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ansu.auth.UserPrincipal;
+import com.ansu.common.TimeUtil;
 
 /** 回答反馈：赞/踩与点踩原因；一条提问每人一条，可改可撤。 */
 @Service
@@ -62,11 +64,12 @@ public class QaFeedbackService {
             }
         }
 
+        LocalDateTime now = LocalDateTime.now(TimeUtil.ZONE);
         jdbc.update("""
                 INSERT INTO qa_feedback (request_id, qa_log_id, user_id, dorm_id, rating, reasons, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, NOW(3), NOW(3))
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE rating = VALUES(rating), reasons = VALUES(reasons), updated_at = VALUES(updated_at)
-                """, rid, qaLogId, user.id(), user.dormId(), normalized, reasonText);
+                """, rid, qaLogId, user.id(), user.dormId(), normalized, reasonText, now, now);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("saved", true);
