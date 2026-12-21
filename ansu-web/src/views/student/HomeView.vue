@@ -479,7 +479,7 @@ async function fetchExtras() {
 }
 
 function typeText(type: string) {
-  return ({ resistive: '阻性负载', leakage: '漏电', overload: '总功率超限', temp: '温度异常' } as Record<string, string>)[type] || type
+  return ({ resistive: '阻性负载', leakage: '漏电', overload: '总功率超限', motor: '疑似电机类', temp: '温度异常' } as Record<string, string>)[type] || type
 }
 
 const nowTick = ref(Date.now())

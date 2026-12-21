@@ -58,6 +58,7 @@ export const alertTypeText = (type?: string) => {
   const map: Record<string, string> = {
     resistive: '阻性',
     overload: '总功率',
+    motor: '电机类',
     leakage: '漏电',
     temp: '温度',
     night_anomaly: '夜间异常',

@@ -27,9 +27,11 @@ import com.ansu.common.TimeUtil;
 public class TestDataController {
 
     private final JdbcTemplate jdbc;
+    private final SyntheticWaveformService waveforms;
 
-    public TestDataController(JdbcTemplate jdbc) {
+    public TestDataController(JdbcTemplate jdbc, SyntheticWaveformService waveforms) {
         this.jdbc = jdbc;
+        this.waveforms = waveforms;
     }
 
     public record InjectRequest(Long dormId, String scenario) {
@@ -63,16 +65,22 @@ public class TestDataController {
                 yield first + second;
             }
             case "mixed" -> insertPhase(dormId, now.plusSeconds(1), 1300, 0.994, 5);
-            case "motor" -> insertPhase(dormId, now.plusSeconds(1), 1800, 0.820, 8);
+            // 大功率短时电机类（吹风机类）：1800W / PF 0.82 持续约 20 秒 → 疑似电机类（待复核）
+            case "motor" -> insertPhase(dormId, now.plusSeconds(1), 1800, 0.820, 40);
+            // 长时运行电机类（洗衣机类）：400W / PF 0.80 持续约 70 秒 → 疑似电机类（待复核）
+            case "washer" -> insertPhase(dormId, now.plusSeconds(1), 400, 0.800, 140);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "scenario 可选：normal / heater / two_heaters / mixed / motor");
+                    "scenario 可选：normal / heater / two_heaters / mixed / motor / washer");
         };
+        // 合成波形演示数据（source=synthetic，不参与判定）：生成告警时自动挂到该告警上供详情页展示
+        waveforms.prepare(dormId, scenario);
 
         return Result.ok(Map.of(
                 "dorm_id", dormId,
                 "scenario", scenario,
                 "samples", inserted,
-                "note", "采样已写入，评估器约 2–5 秒后生成签名/告警"
+                "waveform", "synthetic",
+                "note", "采样已写入（附带合成波形演示数据，不参与判定），评估器约 2–5 秒后生成签名/告警"
         ));
     }
 

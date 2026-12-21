@@ -19,7 +19,8 @@ import com.ansu.safety.SafetyEngine;
 import com.ansu.safety.ThresholdService;
 
 /**
- * 采样评估：每 2 秒取每间宿舍最近 30 秒的聚合负荷。
+ * 采样评估：每 2 秒扫描每间宿舍最近 180 秒的聚合负荷（持续时长最长可测约 180 秒），
+ * 告警证据快照只取最近 30 秒。
  *
  * 软件版事件签名只用现有电表标量：ΔP、PF、持续时间；
  * 没有波形，THD/涌流/V-I 轨迹明确标记为未采集，不伪造。
@@ -29,19 +30,26 @@ public class LoadEvaluator {
 
     private static final Logger log = LoggerFactory.getLogger(LoadEvaluator.class);
 
+    /** 评估窗口：兼顾 60 秒级「长时电机类疑似」判定；证据快照仍只取最近 30 秒。 */
+    private static final int EVAL_WINDOW_S = 180;
+    private static final int EVIDENCE_WINDOW_S = 30;
+
     private final JdbcTemplate jdbc;
     private final SafetyEngine engine;
     private final AlertService alertService;
     private final EventSignatureService signatures;
     private final ThresholdService thresholds;
+    private final SyntheticWaveformService waveforms;
 
     public LoadEvaluator(JdbcTemplate jdbc, SafetyEngine engine, AlertService alertService,
-                         EventSignatureService signatures, ThresholdService thresholds) {
+                         EventSignatureService signatures, ThresholdService thresholds,
+                         SyntheticWaveformService waveforms) {
         this.jdbc = jdbc;
         this.engine = engine;
         this.alertService = alertService;
         this.signatures = signatures;
         this.thresholds = thresholds;
+        this.waveforms = waveforms;
     }
 
     @Scheduled(fixedDelayString = "${ansu.telemetry.evaluate-ms:2000}")
@@ -69,7 +77,7 @@ public class LoadEvaluator {
                 FROM load_record
                 WHERE dorm_id = ? AND ts >= ?
                 ORDER BY ts ASC
-                """, dormId, now.minusSeconds(30));
+                """, dormId, now.minusSeconds(EVAL_WINDOW_S));
         if (rows.size() < 2) return;
 
         Map<String, Object> latest = rows.get(rows.size() - 1);
@@ -102,6 +110,8 @@ public class LoadEvaluator {
             if (ts != null) start = ts;
         }
         double durationS = Math.max(0, java.time.Duration.between(start, latestTs).toMillis() / 1000.0);
+        // 证据快照只取最近 30 秒，避免把 180 秒评估窗口全部塞进证据
+        List<Map<String, Object>> recentRows = rowsAfter(rows, latestTs.minusSeconds(EVIDENCE_WINDOW_S));
 
         // 第一层：总功率/回路兜底。先于签名，避免混合签名把大功率事件放过去。
         int limit = circuitLimit(now.toLocalTime());
@@ -110,7 +120,7 @@ public class LoadEvaluator {
                 Decision overload = new Decision(false, "warn", "overload", "NOTIFY", "power_policy",
                         List.of("当前时段总功率 ≥ " + limit + "W"), 0, limit,
                         currentW, stepW, pf, durationS, thresholds.version());
-                createAlert(dormId, overload, rows, latestTs);
+                createAlert(dormId, overload, recentRows, latestTs);
             }
             return;
         }
@@ -121,7 +131,17 @@ public class LoadEvaluator {
         // 漏电/温度仍要独立处理
         if (isCircuitEvent(raw) && !"NONE".equals(raw.action())) {
             if (!recentlyAlerted(dormId, raw.channel(), now)) {
-                createAlert(dormId, raw, rows, latestTs);
+                createAlert(dormId, raw, recentRows, latestTs);
+            }
+            return;
+        }
+
+        // 第二层：电机类疑似（待复核）——PF 偏低 + 稳态功率/持续时长达标。只告警待复核，不自动分闸、不扣分。
+        // 放在 ΔP 门槛之前：吹风机/洗衣机长时间运行时 ΔP 已回到 0，但稳态功率与持续时长仍成立。
+        Decision motor = engine.evaluateMotorSuspect(currentW, pf, durationS, steadyRipple(rows, latestTs));
+        if (motor != null) {
+            if (!recentlyAlerted(dormId, "motor", now)) {
+                createAlert(dormId, motor, recentRows, latestTs);
             }
             return;
         }
@@ -161,8 +181,9 @@ public class LoadEvaluator {
 
         if (recentlyAlerted(dormId, "resistive", now)) return;
         long alertId = alertService.createResistiveAlert(dormId, null, decision,
-                points(rows), latestTs);
+                points(recentRows), latestTs);
         signatures.attachAlert(signatureId, alertId);
+        waveforms.bindToAlert(dormId, alertId);
         log.info("生成签名告警 dorm={} alert={} type={} step={}W pf={} cumulative={}W",
                 dormId, alertId, signature.type(), stepW, pf, cumulative);
     }
@@ -181,8 +202,55 @@ public class LoadEvaluator {
                              LocalDateTime eventTime) {
         long alertId = alertService.createAlert(dormId, null, decision,
                 points(rows), eventTime, decision.channel());
-        log.info("生成回路告警 dorm={} alert={} type={} rule={}",
+        waveforms.bindToAlert(dormId, alertId);
+        log.info("生成告警 dorm={} alert={} type={} rule={}",
                 dormId, alertId, decision.channel(), decision.ruleRef());
+    }
+
+    /** 只保留 ts 不早于 from 的行（rows 按 ts 升序）。 */
+    private static List<Map<String, Object>> rowsAfter(List<Map<String, Object>> rows, LocalDateTime from) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            LocalDateTime ts = TimeUtil.toLocal(r.get("ts"));
+            if (ts != null && !ts.isBefore(from)) {
+                out.add(r);
+            }
+        }
+        return out.isEmpty() ? rows : out;
+    }
+
+    /**
+     * 最近一段连续 ≥300W 稳态（最近 30 秒内、尾段）的功率波动：(max - min) / mean。
+     * 样本不足 3 个时返回 1.0（视为不平稳，不触发「稳态平稳」类判定）。
+     */
+    private static double steadyRipple(List<Map<String, Object>> rows, LocalDateTime latestTs) {
+        LocalDateTime from = latestTs.minusSeconds(30);
+        List<Double> tail = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            LocalDateTime ts = TimeUtil.toLocal(r.get("ts"));
+            if (ts == null || ts.isBefore(from)) {
+                continue;
+            }
+            double w = ((Number) r.get("p_active_kw")).doubleValue() * 1000;
+            if (w < 300) {
+                tail.clear();
+                continue;
+            }
+            tail.add(w);
+        }
+        if (tail.size() < 3) {
+            return 1.0;
+        }
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+        double sum = 0;
+        for (double w : tail) {
+            min = Math.min(min, w);
+            max = Math.max(max, w);
+            sum += w;
+        }
+        double mean = sum / tail.size();
+        return mean <= 0 ? 1.0 : (max - min) / mean;
     }
 
     private List<Map<String, Object>> points(List<Map<String, Object>> rows) {

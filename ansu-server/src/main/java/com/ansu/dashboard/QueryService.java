@@ -17,6 +17,7 @@ import com.ansu.common.TimeUtil;
 import com.ansu.safety.SafetyEngine;
 import com.ansu.safety.ThresholdService;
 import com.ansu.telemetry.EventSignatureService;
+import com.ansu.telemetry.SyntheticWaveformService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -29,18 +30,20 @@ public class QueryService {
     private final SafetyEngine safetyEngine;
     private final AiClient aiClient;
     private final EventSignatureService eventSignatures;
+    private final SyntheticWaveformService waveforms;
     /** 告警内容不变，AI 解释按告警缓存，避免每次打开详情都调用模型。 */
     private final Map<Long, Map<String, Object>> explainCache = new ConcurrentHashMap<>();
 
     public QueryService(JdbcTemplate jdbc, ObjectMapper json, ThresholdService thresholds,
                         SafetyEngine safetyEngine, AiClient aiClient,
-                        EventSignatureService eventSignatures) {
+                        EventSignatureService eventSignatures, SyntheticWaveformService waveforms) {
         this.jdbc = jdbc;
         this.json = json;
         this.thresholds = thresholds;
         this.safetyEngine = safetyEngine;
         this.aiClient = aiClient;
         this.eventSignatures = eventSignatures;
+        this.waveforms = waveforms;
     }
 
     /** 恢复倒计时：从学生“已撤除”那一刻开始算 restore_s 秒。 */
@@ -307,7 +310,26 @@ public class QueryService {
         boolean warning = "warning".equals(tier);
         String ruleRef = severe ? "resistive_ge_severe_w"
                 : warning ? "resistive_warning_zone" : "resistive_ge_cutoff_for_3s";
-        String thresholdVersion = "2026.12.1";
+        String thresholdVersion = s(row.get("rule_version"));
+        if (thresholdVersion.isBlank()) {
+            thresholdVersion = "2026.12.1";
+        }
+
+        // 电机类疑似（待复核）：只告警待复核、不分闸不扣分，模板说明直接给出，不走阻性 Explain 模型
+        if ("motor".equals(s(row.get("alert_type")))) {
+            Map<String, Object> explain = new LinkedHashMap<>();
+            explain.put("what", TimeUtil.shortTime(ts) + " 电机/感性类负荷持续运行，稳态功率约 "
+                    + Math.round(steady) + "W。");
+            explain.put("why", "功率因数偏低（< 0.90），稳态功率与持续时间达到「疑似电机类」待复核线（"
+                    + Math.round(threshold) + "W）；只告警待复核，不自动分闸、不扣分。");
+            explain.put("action", "请宿管/管理员人工复核是否为大功率或长时运行的电机类电器（如吹风机、洗衣机等）；"
+                    + "确认违规后按校规处置，若是误报可直接标记已处置。");
+            explain.put("rule_ref", "motor_suspect");
+            explain.put("threshold_version", thresholdVersion);
+            explain.put("gen_by", "tmpl");
+            explainCache.put(alertId, explain);
+            return explain;
+        }
 
         Map<String, Object> alert = new LinkedHashMap<>();
         alert.put("id", alertId);
@@ -469,6 +491,8 @@ public class QueryService {
         data.put("appeal", appealForAlert(alertId));
         List<Map<String, Object>> signatures = eventSignatures.latestForAlert(alertId);
         data.put("signature", signatures.isEmpty() ? null : signatures.get(0));
+        // 合成波形演示数据（source=synthetic，不参与判定）；旧告警没有则为 null，前端保持“未采集”
+        data.put("waveform", waveforms.forAlert(alertId));
         data.put("available_actions", List.of("remove", "appeal", "learn"));
         return data;
     }

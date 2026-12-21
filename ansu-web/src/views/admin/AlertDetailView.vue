@@ -115,7 +115,29 @@
               <div><span>持续时间</span><b>{{ Number(detail.signature.duration_s).toFixed(1) }}<small>s</small></b></div>
               <div><span>同签名累计</span><b>{{ Math.round(detail.signature.cumulative_w || 0) }}<small>W</small></b></div>
             </div>
-            <p class="note">当前为电表标量签名；THD、涌流、V-I 轨迹未采集。</p>
+            <p class="note">{{ detail.waveform ? '以上为电表标量；下方波形 / V-I 为合成演示数据（不参与判定）。' : '当前为电表标量签名；THD、涌流、V-I 轨迹未采集。' }}</p>
+          </section>
+
+          <section v-if="detail.waveform" class="card signature waveform">
+            <div class="card-head">
+              <h2>波形 / V-I 特征</h2>
+              <span class="chip warn">合成演示</span>
+            </div>
+            <div class="sig-grid">
+              <div><span>电流 THD</span><b>{{ wfFmt(wfFeatures.thd_i_pct) }}<small>%</small></b></div>
+              <div><span>3/5/7 次谐波</span><b>{{ wfFmt(wfFeatures.h3_pct) }} / {{ wfFmt(wfFeatures.h5_pct) }} / {{ wfFmt(wfFeatures.h7_pct) }}<small>%</small></b></div>
+              <div><span>启动涌流</span><b>{{ wfFmt(wfFeatures.inrush_x) }}<small>×</small></b></div>
+              <div><span>波峰系数</span><b>{{ wfFmt(wfFeatures.crest) }}</b></div>
+            </div>
+            <div v-if="viPoints" class="vi-box">
+              <svg viewBox="0 0 120 120" role="img" aria-label="合成 V-I 轨迹">
+                <line x1="0" y1="60" x2="120" y2="60" class="vi-axis" />
+                <line x1="60" y1="0" x2="60" y2="120" class="vi-axis" />
+                <polyline :points="viPoints" class="vi-line" />
+              </svg>
+              <p class="note">V-I 轨迹：{{ wfFeatures.vi_shape }}<br />波形类型：{{ wfFeatures.waveform_type }}</p>
+            </div>
+            <p class="note">合成演示数据（{{ detail.waveform.sample_rate_hz }} Hz 模拟波形计算），不参与告警判定；接入真实采集前端后替换为实测波形。</p>
           </section>
 
           <section class="card explain">
@@ -172,7 +194,7 @@ const dispositionHint = computed(() => {
   return '创建报修工单并关联本条告警；告警仍保持待处理，待维修闭环后再处置。'
 })
 const overValue = computed(() => Math.max(0, Math.round((detail.value?.alert?.trigger_value || 0) - (detail.value?.alert?.threshold || 0))))
-const tierText = computed(() => detail.value?.alert?.tier === 'severe' ? '严重档' : detail.value?.alert?.tier === 'warning' ? '警告档' : '提示')
+const tierText = computed(() => detail.value?.alert?.type === 'motor' ? '待复核' : detail.value?.alert?.tier === 'severe' ? '严重档' : detail.value?.alert?.tier === 'warning' ? '警告档' : '提示')
 const signatureMeta = computed(() => {
   const type = detail.value?.signature?.signature
   if (type === 'resistive_like') return { label: '阻性负荷', tone: 'warn' }
@@ -180,6 +202,17 @@ const signatureMeta = computed(() => {
   if (type === 'motor_like') return { label: '电机类', tone: 'info' }
   return { label: '未知签名', tone: 'muted' }
 })
+const wfFeatures = computed(() => detail.value?.waveform?.features || {})
+const viPoints = computed(() => {
+  const v = detail.value?.waveform?.vi_trajectory?.v
+  const i = detail.value?.waveform?.vi_trajectory?.i
+  if (!Array.isArray(v) || !Array.isArray(i) || !v.length) return ''
+  return v.map((x: number, idx: number) => `${(60 + Number(x) * 50).toFixed(1)},${(60 - Number(i[idx] ?? 0) * 50).toFixed(1)}`).join(' ')
+})
+function wfFmt(value: any) {
+  const n = Number(value)
+  return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '—'
+}
 
 function fullTime(value: string | null | undefined) {
   if (!value) return '—'
@@ -553,4 +586,9 @@ onBeforeUnmount(() => chart?.dispose())
 .disp-row select:focus, .disp-row textarea:focus { border-color: rgba(140, 200, 255, .5); }
 .disp-row textarea { resize: vertical; }
 .disp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.vi-box { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.vi-box svg { width: 96px; height: 96px; flex: none; }
+.vi-axis { stroke: currentColor; opacity: .25; stroke-width: .6; }
+.vi-line { fill: none; stroke: #2563eb; stroke-width: 1.6; stroke-linejoin: round; }
+.vi-box .note { margin: 0; }
 </style>
