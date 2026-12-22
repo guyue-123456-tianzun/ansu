@@ -344,7 +344,6 @@ onUnmounted(() => {
 .console-shell :deep(.page-head .seg) { background: rgba(255, 255, 255, .10); border: 1px solid rgba(150, 200, 255, .18); }
 .console-shell :deep(.page-head .seg button) { color: #b9d3ef; }
 .console-shell :deep(.page-head .seg button.on) { background: #eaf3ff; color: #0f3a68; box-shadow: none; }
-.console-shell :deep(.page-head select),
 .console-shell :deep(.page-head input) {
   background: rgba(255, 255, 255, .95);
   border-color: rgba(150, 200, 255, .35);
@@ -360,7 +359,6 @@ onUnmounted(() => {
 .console-shell :deep(.page-head .seg) { background: rgba(255, 255, 255, .10); border: 1px solid rgba(150, 200, 255, .18); }
 .console-shell :deep(.page-head .seg button) { color: #b9d3ef; }
 .console-shell :deep(.page-head .seg button.on) { background: #eaf3ff; color: #0f3a68; box-shadow: none; }
-.console-shell :deep(.page-head select),
 .console-shell :deep(.page-head input) {
   background: rgba(255, 255, 255, .95);
   border-color: rgba(150, 200, 255, .35);
@@ -397,6 +395,42 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, .05);
   border-color: rgba(122, 180, 240, .20);
   color: var(--ink);
+}
+/* 下拉选项：深色底 + 浅色字，修复出题工作台/简报中心等原生 option 白底白字看不清 */
+.console-shell :deep(select option),
+.console-shell :deep(select optgroup) {
+  background-color: #0e2944 !important;
+  color: #eef6ff !important;
+  font-weight: 500;
+}
+.console-shell :deep(select option:checked) {
+  background-color: #1f5f9c !important;
+  color: #ffffff !important;
+}
+.console-shell :deep(select option:disabled) {
+  color: #8fa9c2 !important;
+}
+/* 页头下拉框闭合态：与规定库的浅色玻璃按钮同款；点开后的 option 仍是上面的深蓝底浅色字 */
+.console-shell :deep(.page-head select) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: rgba(255, 255, 255, .10) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23dbeaff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 8px;
+  border-color: rgba(150, 200, 255, .34);
+  color: #eaf4ff !important;
+  padding-right: 28px;
+  box-shadow: none;
+  cursor: pointer;
+}
+.console-shell :deep(.page-head select:hover) {
+  background-color: rgba(255, 255, 255, .16) !important;
+}
+.console-shell :deep(.page-head select:focus-visible) {
+  outline: 2px solid rgba(160, 210, 255, .9);
+  outline-offset: 2px;
 }
 .console-shell :deep(.content input::placeholder),
 .console-shell :deep(.content textarea::placeholder) { color: #7f9cb8; }

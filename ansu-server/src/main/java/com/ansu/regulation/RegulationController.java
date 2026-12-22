@@ -94,7 +94,8 @@ public class RegulationController {
                                               @RequestParam(required = false) Long documentId,
                                               @AuthenticationPrincipal UserPrincipal principal) {
         requireManager(principal);
-        return Result.ok(regulationService.search(q, limit, documentId));
+        // 宿管端检索需要展示完整条文，配合前端整页滚动查看
+        return Result.ok(regulationService.search(q, limit, documentId, true));
     }
 
     private void requireManager(UserPrincipal principal) {

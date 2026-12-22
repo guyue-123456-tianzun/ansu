@@ -40,6 +40,15 @@ class GenerateRequest(BaseModel):
     course_type: str = "general"
     count: int = Field(default=5, ge=3, le=16)
     clauses: list[Clause]
+    exclude_stems: list[str] = Field(default_factory=list)
+
+
+COURSE_NAMES = {
+    "resistive": "阻性负载（发热/阻性识别/违规发热电器）",
+    "overload": "总功率（分时功率限额/回路/错峰用电）",
+    "safety": "漏电与温度（漏电保护/设备温度/触电急救/电池与消防）",
+    "general": "综合（用电安全全部主题）",
+}
 
 
 def normalize(text: str | None) -> str:
@@ -138,11 +147,18 @@ async def generate_quiz(body: GenerateRequest,
         f"[chunk_id={c.chunk_id} | 条款={c.article_no or '-'} | 章节={c.chapter or '-'}]\n{c.content[:700]}"
         for c in body.clauses[:16]
     )
+    exclude_text = ""
+    if body.exclude_stems:
+        recent = body.exclude_stems[-30:]
+        exclude_text = "\n近期已出过的题干（请换角度、换条款出题，不要重复）：\n" + "\n".join(f"- {s}" for s in recent)
+    course_name = COURSE_NAMES.get(body.course_type, body.course_type)
     user_prompt = (
-        f"课程类型：{body.course_type}\n"
+        f"课程类型：{course_name}\n"
         f"题量：{body.count} 道单选题\n"
-        f"资料片段：\n{payload_clauses}\n\n"
-        f"请生成 {body.count} 道候选单选题，只输出 JSON。"
+        f"资料片段：\n{payload_clauses}\n"
+        f"{exclude_text}\n\n"
+        f"请围绕课程类型从资料片段中挑选不同条款，生成 {body.count} 道候选单选题，"
+        f"尽量覆盖不同题型（数字/时限、禁止行为、设备识别、场景应用），只输出 JSON。"
     )
 
     messages = [
@@ -170,12 +186,13 @@ async def generate_quiz(body: GenerateRequest,
 
     accepted: list[dict[str, Any]] = []
     seen: set[str] = set()
+    excluded = {normalize(s) for s in body.exclude_stems}
     for item in items:
         checked = validate(item, clauses)
         if checked is None:
             continue
         key = normalize(checked["stem"])
-        if key in seen:
+        if key in seen or key in excluded:
             continue
         seen.add(key)
         accepted.append(checked)

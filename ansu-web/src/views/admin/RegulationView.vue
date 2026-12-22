@@ -97,7 +97,7 @@
                 <span class="hit-doc">{{ hit.document_title }}</span>
                 <span class="hit-score">相关度 {{ hit.score }}</span>
               </div>
-              <p class="hit-snippet">{{ hit.snippet }}</p>
+              <p class="hit-snippet">{{ hit.content || hit.snippet }}</p>
               <div class="hit-foot">
                 <span>{{ hit.chapter || '未分章' }}<template v-if="hit.page_no"> · 第 {{ hit.page_no }} 页</template></span>
                 <button class="link" @click="locate(hit)">定位到分块 →</button>
@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AdminShell from '../../components/AdminShell.vue'
 import { ElMessage, ElMessageBox } from '../../utils/feedback'
@@ -365,6 +365,7 @@ async function search() {
 async function locate(hit: any) {
   if (selectedId.value !== hit.document_id) {
     await selectDoc(hit.document_id)
+    await nextTick()
   }
   const el = document.getElementById(`chunk-${hit.chunk_no}`)
   if (el) {
@@ -500,11 +501,10 @@ onMounted(async () => {
 }
 
 .board {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 16px;
+  align-items: start;
 }
 .card {
   background: #fff;
@@ -524,12 +524,13 @@ onMounted(async () => {
 .docs {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  overflow: visible;
+  position: sticky;
+  top: 0;
+  align-self: start;
 }
 .doc-list {
-  flex: 1;
-  overflow-y: auto;
+  overflow: visible;
   padding: 0 8px 10px;
 }
 .doc {
@@ -632,7 +633,7 @@ onMounted(async () => {
   font-size: 12.5px;
   color: var(--ink);
 }
-.hits { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+.hits { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .hit {
   border: 1px solid var(--line-soft);
   border-radius: 10px;
@@ -650,7 +651,7 @@ onMounted(async () => {
 }
 .hit-doc { font-size: 11.5px; color: var(--ink-2); font-weight: 500; }
 .hit-score { margin-left: auto; font-size: 10.5px; color: var(--faint); }
-.hit-snippet { margin: 6px 0 0; font-size: 11.5px; line-height: 1.65; color: var(--muted); }
+.hit-snippet { margin: 6px 0 0; font-size: 11.5px; line-height: 1.65; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
 .hit-foot {
   margin-top: 6px;
   display: flex;
@@ -668,12 +669,10 @@ onMounted(async () => {
 }
 
 .detail {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 14px 16px 10px;
-  overflow: hidden;
+  overflow: visible;
 }
 .detail-head {
   display: flex;
@@ -704,9 +703,9 @@ onMounted(async () => {
   padding: 8px 10px;
 }
 .chunks {
-  flex: 1;
-  overflow-y: auto;
+  overflow: visible;
   padding-top: 10px;
+  padding-bottom: 4px;
 }
 .toc {
   display: flex;
@@ -775,7 +774,7 @@ onMounted(async () => {
 }
 @media (max-width: 900px) {
   .board { grid-template-columns: 1fr; }
-  .docs { max-height: 260px; }
+  .docs { position: static; max-height: none; }
   .kpis { grid-template-columns: 1fr; }
 }
 </style>

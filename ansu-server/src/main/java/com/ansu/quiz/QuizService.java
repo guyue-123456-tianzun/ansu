@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -54,6 +55,21 @@ public class QuizService {
                                 String explanation, String citation) {
     }
 
+    /** 各课程主题的关键词：用于从规定库中挑选与该课程相关的条款，避免总功率卷考到温度条款。 */
+    private static final Map<String, List<String>> COURSE_KEYWORDS = Map.of(
+            "resistive", List.of("阻性", "功率因数", "热得快", "电热棒", "电吹风", "吹风机", "卷发", "直发",
+                    "电熨斗", "挂烫机", "电饭", "电磁炉", "空气炸锅", "电暖", "取暖器", "电热毯", "电热",
+                    "自动断电", "发热电器", "发热", "电水壶", "烧水壶", "电热水壶", "大功率"),
+            "overload", List.of("总功率", "功率", "分时", "功率限额", "限额", "日间", "洗漱时段", "夜间", "2800", "3000",
+                    "2500", "回路", "过载", "错峰", "同时使用", "台式电脑", "饮水机", "空调", "热水器",
+                    "功率转换器", "跳闸", "超功率", "超过限额", "用电功率"),
+            "safety", List.of("漏电", "剩余电流", "mA", "温度达到", "90℃", "锁定", "报警", "触电", "急救",
+                    "绝缘", "灭火", "火灾", "火情", "烟雾", "疏散", "燃气", "电池", "鼓包", "电动车",
+                    "吸烟", "明火", "消防", "应急", "紧急"));
+
+    private record CoursePool(List<QuestionGenerator.Clause> relevant, List<QuestionGenerator.Clause> rest) {
+    }
+
     @Transactional
     public Map<String, Object> generate(GenerateRequest request, UserPrincipal user) {
         String courseType = request.courseType();
@@ -61,6 +77,7 @@ public class QuizService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "courseType 不合法");
         }
         int count = request.count() == null ? 5 : Math.max(3, Math.min(request.count(), 10));
+        int total = count * 2;
 
         String sql = """
                 SELECT c.id, c.article_no, c.chapter, c.content, d.id AS doc_id
@@ -92,6 +109,12 @@ public class QuizService {
             }
         }
 
+        java.util.Random rnd = new java.util.Random(System.nanoTime());
+        // 最近出过的题干：生成时优先避开，保证每次生成不一样或很少重复
+        Set<String> excludeStems = loadRecentStems();
+        CoursePool pool = rankClausesForCourse(clauses, courseType, rnd);
+        List<QuestionGenerator.Clause> primary = pickPrimaryClauses(pool, count);
+
         String mode = request.mode() == null ? "auto" : request.mode();
         List<QuestionGenerator.Candidate> candidates = new ArrayList<>();
         String generator = "rule-template";
@@ -99,8 +122,13 @@ public class QuizService {
         long aiLatency = 0;
 
         if (!"rule".equals(mode)) {
+            List<QuestionGenerator.Clause> aiClauses = new ArrayList<>(primary);
+            java.util.Collections.shuffle(aiClauses, rnd);
+            if (aiClauses.size() > 16) {
+                aiClauses = new ArrayList<>(aiClauses.subList(0, 16));
+            }
             List<Map<String, Object>> payload = new ArrayList<>();
-            for (QuestionGenerator.Clause clause : clauses) {
+            for (QuestionGenerator.Clause clause : aiClauses) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("chunk_id", clause.chunkId());
                 item.put("article_no", clause.article());
@@ -108,17 +136,24 @@ public class QuizService {
                 item.put("content", clause.content());
                 payload.add(item);
             }
-            // 模型输出会有少量被校验丢弃，多要 2 道再择优
-            int ask = Math.min(16, count * 2 + 2);
-            var ai = aiClient.generateQuiz(courseType, payload, ask);
+            // 模型输出会有少量被校验丢弃，多要几道再择优
+            int ask = Math.min(16, total + 4);
+            List<String> excludeList = new ArrayList<>(excludeStems);
+            if (excludeList.size() > 60) {
+                excludeList = excludeList.subList(excludeList.size() - 60, excludeList.size());
+            }
+            var ai = aiClient.generateQuiz(courseType, payload, ask, excludeList);
             if (ai.isPresent()) {
                 AiClient.AiResult result = ai.get();
                 aiLatency = result.latencyMs();
                 Map<Long, String> contentById = new LinkedHashMap<>();
-                for (QuestionGenerator.Clause clause : clauses) {
+                for (QuestionGenerator.Clause clause : aiClauses) {
                     contentById.put(clause.chunkId(), clause.content());
                 }
                 for (AiClient.AiQuestion q : result.questions()) {
+                    if (excludeStems.contains(QuestionGenerator.normalizeStem(q.stem()))) {
+                        continue;
+                    }
                     QuestionGenerator.Candidate candidate = new QuestionGenerator.Candidate(
                             q.stem(), q.options(), q.answerIndex(), q.explanation(), q.sourceQuote(),
                             q.difficulty(), q.topic(), q.sourceChunkId(),
@@ -130,7 +165,7 @@ public class QuizService {
                     }
                 }
                 candidates = QuestionGenerator.dedupe(candidates);
-                if (candidates.size() >= count * 2) {
+                if (candidates.size() >= total) {
                     generator = result.model();
                 } else {
                     fallbackReason = "AI 只返回 " + candidates.size() + " 道可用题，回退模板";
@@ -141,29 +176,28 @@ public class QuizService {
             }
         }
 
-        if (candidates.size() < count * 2) {
-            candidates = QuestionGenerator.generate(clauses, count * 2 + 2);
-            candidates = QuestionGenerator.dedupe(candidates);
+        if (candidates.size() < total) {
+            candidates = buildRuleCandidates(primary, clauses, courseType, total, excludeStems, rnd);
             generator = "rule-template";
         }
         if ("ai".equals(mode) && "rule-template".equals(generator)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     fallbackReason == null ? "AI 生成失败" : fallbackReason);
         }
-        if (candidates.size() < count) {
+        if (candidates.size() < total) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "只生成了 " + candidates.size() + " 道可用题目，不足以组成 A/B 两卷");
         }
-        if (candidates.size() < count * 2) {
+
+        // 难度配比 + A/B 分卷 + 答案位置轮转，避免整卷难度失衡或正确项集中在同一位置
+        candidates = QuestionGenerator.balance(candidates, total);
+        if (candidates.size() < total) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "可用题目不足 " + count * 2 + " 道，无法同时生成 A/B 卷，可减少题量或补充规定");
+                    "可用题目不足 " + total + " 道，无法同时生成 A/B 卷，可减少题量或补充规定");
         }
 
-        // 难度配比 + 答案位置轮转，避免整卷都是 medium、正确项集中在 B
-        candidates = QuestionGenerator.balance(candidates, count * 2);
-
         long paperA = createPaper(courseType, "A", candidates.subList(0, count), docIds, count, user, generator);
-        long paperB = createPaper(courseType, "B", candidates.subList(count, count * 2), docIds, count, user, generator);
+        long paperB = createPaper(courseType, "B", candidates.subList(count, total), docIds, count, user, generator);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("course_type", courseType);
@@ -183,6 +217,186 @@ public class QuizService {
         }
         data.put("difficulty_mix", mix);
         return data;
+    }
+
+    private Set<String> loadRecentStems() {
+        Set<String> stems = new java.util.LinkedHashSet<>();
+        try {
+            List<String> rows = jdbc.queryForList(
+                    "SELECT stem FROM quiz_question ORDER BY id DESC LIMIT 600", String.class);
+            for (String stem : rows) {
+                stems.add(QuestionGenerator.normalizeStem(stem));
+            }
+        } catch (Exception ignored) {
+            // 读取历史题目失败时不影响生成
+        }
+        return stems;
+    }
+
+    /** 按课程主题给条款打分：命中关键词的进 related，其余进 rest；综合课程全部随机打散。 */
+    private CoursePool rankClausesForCourse(List<QuestionGenerator.Clause> all,
+                                            String courseType, java.util.Random rnd) {
+        List<QuestionGenerator.Clause> copy = new ArrayList<>(all);
+        java.util.Collections.shuffle(copy, rnd);
+        if ("general".equals(courseType)) {
+            return new CoursePool(copy, List.of());
+        }
+        List<String> keywords = COURSE_KEYWORDS.getOrDefault(courseType, List.of());
+        List<QuestionGenerator.Clause> hit = new ArrayList<>();
+        List<QuestionGenerator.Clause> rest = new ArrayList<>();
+        Map<Long, Double> scores = new LinkedHashMap<>();
+        for (QuestionGenerator.Clause clause : copy) {
+            String content = clause.content();
+            double score = 0;
+            for (String kw : keywords) {
+                int idx = content.indexOf(kw);
+                if (idx >= 0) {
+                    int occurrences = 1;
+                    int from = idx + kw.length();
+                    while (from < content.length()) {
+                        int next = content.indexOf(kw, from);
+                        if (next < 0) {
+                            break;
+                        }
+                        occurrences++;
+                        from = next + kw.length();
+                    }
+                    score += 1.5 + Math.min(2, occurrences - 1);
+                }
+            }
+            // 轻微随机扰动，避免每次总是同一批边界条款
+            score += rnd.nextDouble() * 0.6;
+            scores.put(clause.chunkId(), score);
+            if (content != null && score >= 2.5) {
+                hit.add(clause);
+            } else {
+                rest.add(clause);
+            }
+        }
+        hit.sort((a, b) -> Double.compare(scores.getOrDefault(b.chunkId(), 0.0), scores.getOrDefault(a.chunkId(), 0.0)));
+        java.util.Collections.shuffle(hit, rnd);
+        // rest 也按相关度从高到低排序，后续补位时优先用最接近主题的条款
+        rest.sort((a, b) -> Double.compare(scores.getOrDefault(b.chunkId(), 0.0), scores.getOrDefault(a.chunkId(), 0.0)));
+        return new CoursePool(hit, rest);
+    }
+
+    /** 取本次出题使用的条款池：只用与课程相关的条款；相关条款过少时才按相关度补位。 */
+    private List<QuestionGenerator.Clause> pickPrimaryClauses(CoursePool pool, int count) {
+        int maxPrimary = Math.max(18, count * 3);
+        List<QuestionGenerator.Clause> chosen = new ArrayList<>();
+        for (QuestionGenerator.Clause clause : pool.relevant()) {
+            if (chosen.size() >= maxPrimary) {
+                break;
+            }
+            chosen.add(clause);
+        }
+        java.util.List<QuestionGenerator.Clause> rest = new ArrayList<>(pool.rest());
+        // 相关条款本身够 6 条以上就不掺无关条款；不足 6 条时才用最接近主题的条款补齐，保证能出题
+        while (chosen.size() < 6 && !rest.isEmpty()) {
+            chosen.add(rest.remove(0));
+        }
+        return chosen;
+    }
+
+    /** 规则出题：相关条款 + 常识题补充，每次随机抽取并避开近期已出题干；耗尽时优先在同一课程范围内复用，避免串题。 */
+    private List<QuestionGenerator.Candidate> buildRuleCandidates(List<QuestionGenerator.Clause> primary,
+                                                                  List<QuestionGenerator.Clause> all,
+                                                                  String courseType, int total,
+                                                                  Set<String> excludeStems,
+                                                                  java.util.Random rnd) {
+        List<QuestionGenerator.Candidate> merged = new ArrayList<>();
+        Set<String> used = new java.util.LinkedHashSet<>();
+
+        // 1) 课程常识题：每次约占 20%，只从本课程常识池抽取
+        int commonTarget = Math.max(1, Math.round(total * 0.2f));
+        List<QuestionGenerator.Candidate> commons = new ArrayList<>(CommonSenseQuestions.poolFor(courseType, rnd));
+        commons.removeIf(c -> excludeStems.contains(QuestionGenerator.normalizeStem(c.stem())));
+        commons = QuestionGenerator.dedupe(commons);
+        List<QuestionGenerator.Candidate> commonsRaw = new ArrayList<>(CommonSenseQuestions.poolFor(courseType, rnd));
+        if (commons.isEmpty()) {
+            commons = new ArrayList<>(commonsRaw);
+        }
+        for (QuestionGenerator.Candidate c : commons) {
+            if (merged.size() >= commonTarget) {
+                break;
+            }
+            if (used.add(QuestionGenerator.normalizeStem(c.stem()))) {
+                merged.add(c);
+            }
+        }
+
+        // 2) 相关条款规则题（避开历史重复）
+        int maxPool = Math.max(total * 2, total + 6);
+        List<QuestionGenerator.Candidate> rule = new ArrayList<>(QuestionGenerator.generate(
+                primary, total * 3, excludeStems, rnd, courseType));
+        rule = QuestionGenerator.dedupe(rule);
+        for (QuestionGenerator.Candidate c : rule) {
+            if (merged.size() >= maxPool) {
+                break;
+            }
+            String key = QuestionGenerator.normalizeStem(c.stem());
+            if (!excludeStems.contains(key) && used.add(key)) {
+                merged.add(c);
+            }
+        }
+
+        // 3) 相关条款池的历史题已刷完：允许在本课程条款内复用，仍不跨课程
+        if (merged.size() < total) {
+            List<QuestionGenerator.Candidate> retry = QuestionGenerator.generate(
+                    primary, total * 3, Set.of(), rnd, courseType);
+            for (QuestionGenerator.Candidate c : retry) {
+                if (merged.size() >= maxPool) {
+                    break;
+                }
+                String key = QuestionGenerator.normalizeStem(c.stem());
+                if (used.add(key)) {
+                    merged.add(c);
+                }
+            }
+        }
+
+        // 4) 仍不足时用本课程常识题兜底（复用）
+        for (QuestionGenerator.Candidate c : commonsRaw) {
+            if (merged.size() >= total) {
+                break;
+            }
+            if (used.add(QuestionGenerator.normalizeStem(c.stem()))) {
+                merged.add(c);
+            }
+        }
+        for (QuestionGenerator.Candidate c : commonsRaw) {
+            if (merged.size() >= total) {
+                break;
+            }
+            String key = QuestionGenerator.normalizeStem(c.stem());
+            if (used.add(key)) {
+                merged.add(c);
+            }
+        }
+
+        // 5) 最后才用其它条款补齐，保证功能不至于完全出不了题
+        if (merged.size() < total) {
+            List<QuestionGenerator.Clause> rest = new ArrayList<>(all);
+            rest.removeAll(primary);
+            java.util.Collections.shuffle(rest, rnd);
+            if (!rest.isEmpty()) {
+                Set<String> moreExclude = new java.util.LinkedHashSet<>(excludeStems);
+                for (QuestionGenerator.Candidate c : merged) {
+                    moreExclude.add(QuestionGenerator.normalizeStem(c.stem()));
+                }
+                List<QuestionGenerator.Candidate> extra = QuestionGenerator.generate(
+                        rest, total * 3, moreExclude, rnd, courseType);
+                for (QuestionGenerator.Candidate c : extra) {
+                    if (merged.size() >= total) {
+                        break;
+                    }
+                    if (used.add(QuestionGenerator.normalizeStem(c.stem()))) {
+                        merged.add(c);
+                    }
+                }
+            }
+        }
+        return merged;
     }
 
     private long createPaper(String courseType, String variant,

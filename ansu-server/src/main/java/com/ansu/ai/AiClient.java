@@ -346,11 +346,19 @@ public class AiClient {
     }
 
     public Optional<AiResult> generateQuiz(String courseType, List<Map<String, Object>> clauses, int count) {
+        return generateQuiz(courseType, clauses, count, List.of());
+    }
+
+    public Optional<AiResult> generateQuiz(String courseType, List<Map<String, Object>> clauses, int count,
+                                           List<String> excludeStems) {
         try {
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("course_type", courseType);
             body.put("count", count);
             body.put("clauses", clauses);
+            if (excludeStems != null && !excludeStems.isEmpty()) {
+                body.put("exclude_stems", excludeStems);
+            }
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/ai/quiz/generate"))

@@ -1,9 +1,12 @@
 package com.ansu.quiz;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,12 +14,14 @@ import java.util.regex.Pattern;
 /**
  * 规则出题器：只依据条款原文出题，保证每题都能回到原文。
  *
- * 三类模板：
+ * 题型：
  * 1) 数值填空：条款里有秒/分钟/小时/W/mA/℃/分/次，挖空后给 4 个候选值；
  * 2) 禁止行为：条款含禁止/不得/严禁，选项为「被禁止的事」+ 3 个「应做的事」；
- * 3) 条款定位：引用条款开头 24 字，问出自哪一条（兜底题型）。
+ * 3) 违规电器识别：从违规电器目录中抽取具体电器，干扰项取允许使用的合规电器；
+ * 4) 条款定位：引用条款原文，问出自哪一条（兜底题型，控制占比不超过 20%）。
  *
- * 生成后做自动校验（见 {@link #validate}），不通过的题不进卷。
+ * 生成后做自动校验（见 {@link #validate}），不通过的题不进卷；
+ * 支持排除近期已出过的题干并随机打乱，保证每次生成的题目有明显变化。
  */
 public final class QuestionGenerator {
 
@@ -31,8 +36,8 @@ public final class QuestionGenerator {
         }
     }
 
-    private static final Pattern NUMBER = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(秒|分钟|小时|mA|W|℃|分|次)");
-    private static final Pattern PROHIBIT = Pattern.compile("(禁止|不得|严禁|不允许)([^。；\\n]{4,80})");
+    private static final Pattern NUMBER = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(mAh|秒|分钟|小时|mA|W|℃|分|次)");
+    private static final Pattern PROHIBIT = Pattern.compile("(禁止|不得(?!超过)|严禁|不允许)([^。；，\\n：]{4,80})");
     private static final Pattern DUTY = Pattern.compile("(应当|须|应)([^。；\\n]{4,60})");
     private static final Pattern ABSOLUTE = Pattern.compile("保证|绝对|必然|一定会");
     private static final List<String> FALLBACK_DUTIES = List.of(
@@ -41,78 +46,121 @@ public final class QuestionGenerator {
             "饮水机使用专用回路并校验额定功率",
             "吹风机仅在洗漱时段使用");
 
+    /** 允许在宿舍使用的合规设备，用作「违规电器识别」的干扰项。 */
+    private static final List<String> ALLOWED_DEVICES = List.of(
+            "台灯", "电风扇", "加湿器", "空气净化器", "电子阅读器", "显示器",
+            "手机原装充电器", "笔记本电脑", "合规电蚊香液", "带总控开关的插线板");
+
     private QuestionGenerator() {
     }
 
+    /** 兼容旧调用：不排除历史题目、不区分课程。 */
     public static List<Candidate> generate(List<Clause> clauses, int need) {
-        List<Candidate> numeric = new ArrayList<>();
-        List<Candidate> prohibit = new ArrayList<>();
-        List<Candidate> article = new ArrayList<>();
-
-        Map<String, Set<String>> valuesByUnit = collectValues(clauses);
-        List<String> duties = collectDuties(clauses);
-        List<String> articleNos = clauses.stream().map(Clause::article).filter(a -> a != null && !a.isBlank())
-                .distinct().toList();
-
-        for (Clause clause : clauses) {
-            numeric.addAll(numericCandidates(clause, valuesByUnit));
-            Candidate p = prohibitCandidate(clause, duties);
-            if (p != null) {
-                prohibit.add(p);
-            }
-            Candidate a = articleCandidate(clause, articleNos);
-            if (a != null) {
-                article.add(a);
-            }
-        }
-
-        // 三类题轮流出，避免一张卷全是「补全空缺」同一种问法
-        List<Candidate> ordered = new ArrayList<>();
-        int iNum = 0;
-        int iPro = 0;
-        int iArt = 0;
-        while (ordered.size() < need + 4
-                && (iNum < numeric.size() || iPro < prohibit.size() || iArt < article.size())) {
-            if (iNum < numeric.size()) {
-                ordered.add(numeric.get(iNum++));
-            }
-            if (iPro < prohibit.size()) {
-                ordered.add(prohibit.get(iPro++));
-            }
-            if (iArt < article.size()) {
-                ordered.add(article.get(iArt++));
-            }
-        }
-
-        // 去重（同题干或同原文只留一条）并过滤硬失败
-        List<Candidate> result = new ArrayList<>();
-        Set<String> stems = new LinkedHashSet<>();
-        Set<String> quotes = new LinkedHashSet<>();
-        for (Candidate c : ordered) {
-            if (!c.hardValid()) {
-                continue;
-            }
-            String stemKey = normalize(c.stem());
-            String quoteKey = normalize(c.sourceQuote());
-            if (stems.contains(stemKey) || quotes.contains(quoteKey)) {
-                continue;
-            }
-            stems.add(stemKey);
-            quotes.add(quoteKey);
-            result.add(c);
-            if (result.size() >= need) {
-                break;
-            }
-        }
-        return result;
+        return generate(clauses, need, Set.of(), new Random(), "general");
     }
 
-    private static List<Candidate> limit(List<Candidate> list, int max) {
-        return list.size() <= max ? list : new ArrayList<>(list.subList(0, max));
+    /**
+     * 随机生成候选题目：各题型按比例混排，排除 excludeStems 中的题干（归一化后比较），
+     * 并对选项顺序做随机化，避免每次生成完全一样或正确答案总是在 A。
+     */
+    public static List<Candidate> generate(List<Clause> clauses, int need, Set<String> excludeStems,
+                                           Random rnd, String courseType) {
+        if (clauses == null || clauses.isEmpty() || need <= 0) {
+            return List.of();
+        }
+        Map<String, Set<String>> valuesByUnit = collectValues(clauses);
+        List<String> duties = collectDuties(clauses);
+        List<String> articleNos = clauses.stream().map(Clause::article)
+                .filter(a -> a != null && !a.isBlank()).distinct().toList();
+        Set<String> allowedItems = collectListItems(clauses, true);
+        Set<String> forbiddenItems = collectListItems(clauses, false);
+
+        List<Candidate> numeric = new ArrayList<>();
+        List<Candidate> prohibit = new ArrayList<>();
+        List<Candidate> device = new ArrayList<>();
+        List<Candidate> article = new ArrayList<>();
+
+        for (Clause clause : clauses) {
+            numeric.addAll(numericCandidates(clause, valuesByUnit, rnd));
+            prohibit.addAll(prohibitCandidates(clause, duties, rnd));
+            article.addAll(articleCandidates(clause, articleNos));
+            device.addAll(deviceCandidates(clause, allowedItems, forbiddenItems, rnd));
+        }
+        Collections.shuffle(numeric, rnd);
+        Collections.shuffle(prohibit, rnd);
+        Collections.shuffle(device, rnd);
+        Collections.shuffle(article, rnd);
+
+        // 各题型目标占比：数值 35%、禁止行为 30%、违规识别 15%、条款定位最多 20%
+        int numericCap = (int) Math.ceil(need * 0.35);
+        int prohibitCap = (int) Math.ceil(need * 0.30);
+        int deviceCap = (int) Math.ceil(need * 0.15);
+        int articleCap = Math.max(1, need - numericCap - prohibitCap - deviceCap);
+
+        List<List<Candidate>> pools = List.of(numeric, prohibit, device, article);
+        int[] caps = {numericCap, prohibitCap, deviceCap, articleCap};
+        int[] taken = new int[4];
+        int[] idx = new int[4];
+        List<Candidate> ordered = new ArrayList<>();
+        Set<String> usedStems = new LinkedHashSet<>();
+        Set<String> usedQuotes = new LinkedHashSet<>();
+
+        boolean progress = true;
+        while (ordered.size() < need && progress) {
+            progress = false;
+            for (int t = 0; t < pools.size() && ordered.size() < need; t++) {
+                if (taken[t] >= caps[t]) {
+                    continue;
+                }
+                List<Candidate> pool = pools.get(t);
+                while (idx[t] < pool.size()) {
+                    Candidate c = pool.get(idx[t]++);
+                    if (!accept(c, excludeStems, usedStems, usedQuotes)) {
+                        continue;
+                    }
+                    ordered.add(c);
+                    taken[t]++;
+                    progress = true;
+                    break;
+                }
+            }
+        }
+        // 配额没用完时，按顺序从所有候选中补齐
+        if (ordered.size() < need) {
+            for (List<Candidate> pool : pools) {
+                for (Candidate c : pool) {
+                    if (ordered.size() >= need) {
+                        break;
+                    }
+                    if (accept(c, excludeStems, usedStems, usedQuotes)) {
+                        ordered.add(c);
+                    }
+                }
+            }
+        }
+        return ordered;
+    }
+
+    private static boolean accept(Candidate c, Set<String> excludeStems,
+                                  Set<String> usedStems, Set<String> usedQuotes) {
+        if (c == null || !c.hardValid()) {
+            return false;
+        }
+        String stemKey = normalizeStem(c.stem());
+        if (stemKey.isEmpty() || excludeStems.contains(stemKey) || usedStems.contains(stemKey)) {
+            return false;
+        }
+        String quoteKey = normalize(c.sourceQuote());
+        if (quoteKey.isEmpty() || usedQuotes.contains(quoteKey)) {
+            return false;
+        }
+        usedStems.add(stemKey);
+        usedQuotes.add(quoteKey);
+        return true;
     }
 
     private static Map<String, Set<String>> collectValues(List<Clause> clauses) {
-        Map<String, Set<String>> map = new java.util.LinkedHashMap<>();
+        Map<String, Set<String>> map = new LinkedHashMap<>();
         for (Clause clause : clauses) {
             Matcher m = NUMBER.matcher(clause.content());
             while (m.find()) {
@@ -137,125 +185,269 @@ public final class QuestionGenerator {
         return duties;
     }
 
-    private static List<Candidate> numericCandidates(Clause clause, Map<String, Set<String>> valuesByUnit) {
+    /** 从条款的列举段落中抽取设备名（违规电器清单 / 允许使用清单）。 */
+    private static Set<String> collectListItems(List<Clause> clauses, boolean allowedSection) {
+        Set<String> items = new LinkedHashSet<>();
+        for (Clause clause : clauses) {
+            String text = clause.content();
+            boolean allowedClause = text.contains("可在宿舍正常使用") || text.contains("允许在宿舍使用")
+                    || text.contains("可正常使用");
+            if (allowedClause != allowedSection) {
+                continue;
+            }
+            if (!allowedSection && !text.contains("违规电器")) {
+                continue;
+            }
+            for (String sentence : text.split("[。；\\n]")) {
+                String s = clean(sentence);
+                int colon = Math.max(s.indexOf('：'), s.indexOf(':'));
+                String tail = null;
+                if (colon >= 0 && colon < s.length() - 4) {
+                    tail = s.substring(colon + 1);
+                } else if (s.contains("包括")) {
+                    tail = s.substring(s.indexOf("包括") + 2);
+                }
+                if (tail == null || !tail.contains("、")) {
+                    continue;
+                }
+                for (String raw : tail.split("、")) {
+                    String item = clean(raw).replaceAll("[等。；，,]+$", "")
+                            .replaceAll("^[（(]?[一二三四五六七八九十0-9]+[）)、.]+", "").trim();
+                    if (item.length() >= 2 && item.length() <= 14
+                            && !item.endsWith("类") && !item.contains("等")
+                            && !item.matches(".*[\\d].*")) {
+                        items.add(item);
+                    }
+                }
+            }
+        }
+        return items;
+    }
+
+    private static List<Candidate> numericCandidates(Clause clause, Map<String, Set<String>> valuesByUnit,
+                                                     Random rnd) {
         List<Candidate> list = new ArrayList<>();
         Set<String> sentences = new LinkedHashSet<>(splitSentences(clause.content()));
         for (String sentence : sentences) {
             Matcher m = NUMBER.matcher(sentence);
-            if (!m.find()) {
-                continue;
-            }
-            String value = trimNumber(m.group(1));
-            String unit = m.group(2);
-            String blanked = sentence.substring(0, m.start()) + "____" + sentence.substring(m.end());
-            blanked = clean(blanked);
-            if (blanked.length() < 12) {
-                continue;
-            }
-
-            Set<String> pool = new LinkedHashSet<>(valuesByUnit.getOrDefault(unit, Set.of()));
-            pool.remove(value);
-            List<String> distractors = new ArrayList<>(pool).subList(0, Math.min(3, pool.size()));
-            double v = Double.parseDouble(value);
-            for (int i = 0; distractors.size() < 3 && i < 6; i++) {
-                String candidate = switch (i) {
-                    case 0 -> trimNumber(String.valueOf(v * 2));
-                    case 1 -> trimNumber(String.valueOf(v / 2));
-                    case 2 -> trimNumber(String.valueOf(v + 10));
-                    case 3 -> trimNumber(String.valueOf(Math.max(1, v - 5)));
-                    case 4 -> trimNumber(String.valueOf(v * 3));
-                    default -> trimNumber(String.valueOf(v + 1));
-                };
-                if (!candidate.equals(value) && !distractors.contains(candidate)) {
-                    distractors.add(candidate);
+            int matches = 0;
+            while (m.find() && matches < 2) {
+                matches++;
+                String value = trimNumber(m.group(1));
+                String unit = m.group(2);
+                String blanked = clean(sentence.substring(0, m.start()) + "____" + sentence.substring(m.end()));
+                if (blanked.length() < 12) {
+                    continue;
                 }
-            }
-            if (distractors.size() < 3) {
-                continue;
-            }
+                Set<String> pool = new LinkedHashSet<>(valuesByUnit.getOrDefault(unit, Set.of()));
+                pool.remove(value);
+                List<String> distractors = new ArrayList<>(pool);
+                Collections.shuffle(distractors, rnd);
+                distractors = new ArrayList<>(distractors.subList(0, Math.min(3, distractors.size())));
+                double v;
+                try {
+                    v = Double.parseDouble(value);
+                } catch (NumberFormatException e) {
+                    v = 1;
+                }
+                int step = 0;
+                while (distractors.size() < 3 && step < 12) {
+                    String candidate = switch (step++ % 6) {
+                        case 0 -> trimNumber(String.valueOf(v * 2));
+                        case 1 -> trimNumber(String.valueOf(v / 2));
+                        case 2 -> trimNumber(String.valueOf(v + 10));
+                        case 3 -> trimNumber(String.valueOf(Math.max(1, v - 5)));
+                        case 4 -> trimNumber(String.valueOf(v * 3));
+                        default -> trimNumber(String.valueOf(v + step));
+                    };
+                    if (!candidate.equals(value) && !distractors.contains(candidate)) {
+                        distractors.add(candidate);
+                    }
+                }
+                if (distractors.size() < 3) {
+                    continue;
+                }
 
-            List<String> options = new ArrayList<>();
-            options.add(value + unit);
-            for (String d : distractors) {
-                options.add(d + unit);
-            }
-            String articleAtSentence = articleAt(clause.content(), clause.content().indexOf(sentence));
-            String articleLabel = articleAtSentence != null ? articleAtSentence : clause.article();
-            String stem = "根据《规定》" + (articleLabel == null ? "" : articleLabel + "，")
-                    + "补全下列条款的空缺处：" + blanked;
-            List<String> flags = new ArrayList<>();
-            Candidate c = new Candidate(stem, options, 0, "原文：" + clean(sentence), clean(sentence),
-                    "easy", unitTopic(unit), clause.chunkId(), flags);
-            c = validate(c, clause.content());
-            if (c != null) {
-                list.add(c);
-            }
-            if (list.size() >= 2) {
-                break;
+                List<String> options = new ArrayList<>();
+                options.add(value + unit);
+                for (String d : distractors) {
+                    options.add(d + unit);
+                }
+                String articleAtSentence = articleAt(clause.content(), clause.content().indexOf(sentence));
+                String articleLabel = articleAtSentence != null ? articleAtSentence : clause.article();
+                String stem = "根据《规定》" + (articleLabel == null ? "" : articleLabel + "，")
+                        + "补全下列条款的空缺处：" + blanked;
+                Candidate c = new Candidate(stem, options, 0, "原文：" + clean(sentence),
+                        clean(sentence), "easy", unitTopic(unit), clause.chunkId(), new ArrayList<>());
+                c = validate(c, clause.content());
+                if (c != null) {
+                    list.add(shuffleOptions(c, rnd));
+                }
             }
         }
         return list;
     }
 
-    private static Candidate prohibitCandidate(Clause clause, List<String> duties) {
+    private static List<Candidate> prohibitCandidates(Clause clause, List<String> duties, Random rnd) {
+        List<Candidate> list = new ArrayList<>();
         Matcher m = PROHIBIT.matcher(clause.content());
-        if (!m.find()) {
-            return null;
-        }
-        String forbidden = clean(m.group(2));
-        if (forbidden.length() < 6) {
-            return null;
-        }
-        if (forbidden.length() > 34) {
-            forbidden = forbidden.substring(0, 32) + "…";
-        }
-        List<String> options = new ArrayList<>();
-        options.add(forbidden);
-        int i = 0;
-        while (options.size() < 4 && i < duties.size()) {
-            String duty = duties.get(i++);
-            if (!duty.equals(forbidden) && !options.contains(duty)) {
+        int count = 0;
+        while (m.find() && count < 2) {
+            String forbidden = clean(m.group(2));
+            if (forbidden.length() < 6) {
+                continue;
+            }
+            if (forbidden.length() > 34) {
+                forbidden = forbidden.substring(0, 32) + "…";
+            }
+            final String forbiddenAnswer = forbidden;
+            List<String> options = new ArrayList<>();
+            options.add(forbiddenAnswer);
+            List<String> pool = new ArrayList<>(duties);
+            pool.removeIf(d -> d.equals(forbiddenAnswer) || options.contains(d));
+            Collections.shuffle(pool, rnd);
+            for (String duty : pool) {
+                if (options.size() >= 4) {
+                    break;
+                }
                 options.add(duty);
             }
+            if (options.size() < 4) {
+                continue;
+            }
+            String sentence = sentenceOf(clause.content(), m.start());
+            String articleAtHit = articleAt(clause.content(), m.start());
+            String label = location(clause, articleAtHit);
+            String stem = "根据《规定》" + (label.isEmpty() ? "" : label + "，") + "下列哪项行为被明确禁止？";
+            Candidate c = new Candidate(stem, options, 0, "原文：" + sentence, sentence,
+                    "medium", "禁止行为", clause.chunkId(), new ArrayList<>());
+            c = validate(c, clause.content());
+            if (c != null) {
+                list.add(shuffleOptions(c, rnd));
+                count++;
+            }
         }
-        if (options.size() < 4) {
-            return null;
-        }
-        String sentence = sentenceOf(clause.content(), m.start());
-        String articleAtHit = articleAt(clause.content(), m.start());
-        Candidate c = new Candidate("根据规定，宿舍内下列哪项行为被明确禁止？", options, 0,
-                "原文：" + sentence, sentence, "medium", "禁止行为", clause.chunkId(), new ArrayList<>());
-        return validate(c, clause.content());
+        return list;
     }
 
-    private static Candidate articleCandidate(Clause clause, List<String> articleNos) {
+    private static List<Candidate> articleCandidates(Clause clause, List<String> articleNos) {
         if (clause.article() == null || clause.article().isBlank() || articleNos.size() < 4) {
-            return null;
+            return List.of();
         }
         String correctArticle = articleAt(clause.content(), 0);
         if (correctArticle == null) {
             correctArticle = clause.article();
         }
         String quote = clean(clause.content());
-        if (quote.length() < 16 || correctArticle == null) {
-            return null;
+        if (quote.length() < 16) {
+            return List.of();
         }
         quote = quote.substring(0, Math.min(24, quote.length()));
         List<String> others = new ArrayList<>();
         for (String no : articleNos) {
-            if (!no.equals(correctArticle) && others.size() < 3) {
+            if (!no.equals(correctArticle) && !others.contains(no) && others.size() < 3) {
                 others.add(no);
             }
         }
         if (others.size() < 3) {
-            return null;
+            return List.of();
         }
         List<String> options = new ArrayList<>();
         options.add(correctArticle);
         options.addAll(others);
         Candidate c = new Candidate("“" + quote + "……”这一规定出自本规定的哪一条？", options, 0,
-                "原文：本条即 " + correctArticle, quote, "easy", "条款定位", clause.chunkId(), new ArrayList<>());
-        return validate(c, clause.content());
+                "原文：本条即 " + correctArticle, quote, "easy", "条款定位",
+                clause.chunkId(), new ArrayList<>());
+        c = validate(c, clause.content());
+        return c == null ? List.of() : List.of(c);
+    }
+
+    /** 违规电器识别 / 允许电器识别：从列举清单抽取具体设备，干扰项取反侧清单。 */
+    private static List<Candidate> deviceCandidates(Clause clause, Set<String> allowedItems,
+                                                    Set<String> forbiddenItems, Random rnd) {
+        List<Candidate> list = new ArrayList<>();
+        String text = clause.content();
+        String label = location(clause, null);
+        boolean allowedClause = text.contains("可在宿舍正常使用") || text.contains("允许在宿舍使用")
+                || text.contains("可正常使用");
+        Set<String> source = allowedClause ? allowedItems : forbiddenItems;
+        Set<String> distractorPool = allowedClause ? forbiddenItems : allowedItems;
+        List<String> present = new ArrayList<>();
+        for (String item : source) {
+            if (item.length() >= 2 && text.contains(item)) {
+                present.add(item);
+            }
+        }
+        Collections.shuffle(present, rnd);
+        int generated = 0;
+        for (String item : present) {
+            if (generated >= (allowedClause ? 1 : 2)) {
+                break;
+            }
+            List<String> others = new ArrayList<>(distractorPool);
+            others.removeIf(o -> o.equals(item) || text.contains(o));
+            Collections.shuffle(others, rnd);
+            if (others.size() < 3) {
+                continue;
+            }
+            List<String> options = new ArrayList<>();
+            options.add(item);
+            options.addAll(others.subList(0, 3));
+            String stem = allowedClause
+                    ? "根据《规定》" + (label.isEmpty() ? "" : label + "，") + "下列哪项属于学校允许在宿舍正常使用的合规电器？"
+                    : "根据《规定》" + (label.isEmpty() ? "" : label + "，") + "下列哪项属于宿舍禁止存放或使用的违规电器？";
+            if (stem.length() > 150) {
+                stem = "根据学校规定，下列哪项" + (allowedClause ? "属于允许在宿舍正常使用的合规电器？" : "属于宿舍禁止存放或使用的违规电器？");
+            }
+            String quote = snippetAround(text, item, 14);
+            Candidate c = new Candidate(stem, options, 0, "原文：" + quote, quote,
+                    allowedClause ? "easy" : "medium",
+                    allowedClause ? "允许电器" : "违规电器识别",
+                    clause.chunkId(), new ArrayList<>());
+            c = validate(c, text);
+            if (c != null) {
+                list.add(shuffleOptions(c, rnd));
+                generated++;
+            }
+        }
+        return list;
+    }
+
+    private static String location(Clause clause, String articleOverride) {
+        String article = articleOverride != null && !articleOverride.isBlank()
+                ? articleOverride : (clause.article() == null ? "" : clause.article());
+        String chapter = clause.chapter() == null ? "" : clause.chapter().trim();
+        if (!chapter.isEmpty() && !article.isEmpty()) {
+            return chapter + " " + article;
+        }
+        return !article.isEmpty() ? article : chapter;
+    }
+
+    private static String snippetAround(String text, String item, int radius) {
+        int idx = text.indexOf(item);
+        if (idx < 0) {
+            return clean(item);
+        }
+        int start = Math.max(0, idx - radius);
+        int end = Math.min(text.length(), idx + item.length() + radius);
+        return clean(text.substring(start, end));
+    }
+
+    /** 随机打乱四个选项，同步更新正确项位置。 */
+    public static Candidate shuffleOptions(Candidate c, Random rnd) {
+        List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3));
+        Collections.shuffle(order, rnd);
+        List<String> shuffled = new ArrayList<>();
+        int newAnswer = 0;
+        for (int i = 0; i < order.size(); i++) {
+            int src = order.get(i);
+            shuffled.add(c.options().get(src));
+            if (src == c.answerIndex()) {
+                newAnswer = i;
+            }
+        }
+        return new Candidate(c.stem(), shuffled, newAnswer, c.explanation(), c.sourceQuote(),
+                c.difficulty(), c.topic(), c.chunkId(), c.flags());
     }
 
     /** 自动校验：硬失败返回 null；有疑点则带 flags 交给人工。 */
@@ -368,22 +560,30 @@ public final class QuestionGenerator {
             }
         }
 
-        // 难度交错：A/B 卷切分后都能拿到简单题和中等题，不会一卷全易一卷全难
-        List<Candidate> ordered = new ArrayList<>();
-        int maxSize = Math.max(easyPicked.size(), Math.max(mediumPicked.size(), hardPicked.size()));
-        for (int i = 0; i < maxSize; i++) {
-            if (i < easyPicked.size()) {
-                ordered.add(easyPicked.get(i));
-            }
-            if (i < mediumPicked.size()) {
-                ordered.add(mediumPicked.get(i));
-            }
-            if (i < hardPicked.size()) {
-                ordered.add(hardPicked.get(i));
+        // 逐类交替分到 A/B 两卷，保证每卷难度配比接近，并随机打散两卷内部顺序。
+        // A 卷取前 total/2 道，B 卷取后 total/2 道（见 QuizService#createPaper）。
+        int half = total / 2;
+        List<Candidate> paperA = new ArrayList<>();
+        List<Candidate> paperB = new ArrayList<>();
+        List<Candidate> sequence = new ArrayList<>();
+        sequence.addAll(easyPicked);
+        sequence.addAll(mediumPicked);
+        sequence.addAll(hardPicked);
+        for (Candidate c : sequence) {
+            if (paperA.size() >= half) {
+                paperB.add(c);
+            } else if (paperB.size() >= half) {
+                paperA.add(c);
+            } else if (paperA.size() <= paperB.size()) {
+                paperA.add(c);
+            } else {
+                paperB.add(c);
             }
         }
-
-        // 选项轮转由 createPaper 按题号统一处理（rotate(no-1)），这里只负责难度交错
+        Collections.shuffle(paperA);
+        Collections.shuffle(paperB);
+        List<Candidate> ordered = new ArrayList<>(paperA);
+        ordered.addAll(paperB);
         return ordered;
     }
 
@@ -391,7 +591,7 @@ public final class QuestionGenerator {
         return new ArrayList<>(pool.subList(0, Math.min(n, pool.size())));
     }
 
-    private static String normalizeStem(String stem) {
+    public static String normalizeStem(String stem) {
         return stem == null ? "" : stem.toLowerCase().replaceAll("[^\\p{IsHan}a-z0-9]", "");
     }
 
@@ -460,8 +660,7 @@ public final class QuestionGenerator {
         if (content == null || index < 0) {
             return null;
         }
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(content);
+        Matcher m = Pattern.compile("(第[一二三四五六七八九十百千两0-9]+条)").matcher(content);
         String found = null;
         while (m.find() && m.start() <= index) {
             found = m.group(1);
@@ -474,6 +673,7 @@ public final class QuestionGenerator {
             case "秒", "分钟", "小时" -> "时限";
             case "W" -> "功率";
             case "mA" -> "漏电";
+            case "mAh" -> "电池容量";
             case "℃" -> "温度";
             case "分" -> "信用分";
             default -> "次数";
