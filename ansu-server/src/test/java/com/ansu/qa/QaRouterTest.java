@@ -40,6 +40,19 @@ class QaRouterTest {
     }
 
     @Test
+    void routesColloquialViolationQuestionsToRegulation() {
+        // 「被发现了会怎么处理」这类不含设备名/条号的口语问法，应进入规定处置检索而不是被判为域外
+        assertThat(QaRouter.route("被发现了会怎么处理？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被查到用违规电器怎么办？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被举报了会怎么样？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被没收了怎么办？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        // 口语问法同时触发「违规处理」同义扩展，检索词里带上处分/扣分等条款用词
+        assertThat(QueryExpander.expand("被发现了会怎么处理？")).contains("处分").contains("扣分").contains("违规");
+        // 不误伤真正的域外问题
+        assertThat(QaRouter.route("今天天气怎么样？", List.of()).intent()).isEqualTo(QaIntent.OOS);
+    }
+
+    @Test
     void routesPersonalStateQuestionsToAccountStatus() {
         QaRouter.Decision score = QaRouter.route("我的信用分还剩多少？", List.of());
         assertThat(score.intent()).isEqualTo(QaIntent.ACCOUNT_STATUS);
