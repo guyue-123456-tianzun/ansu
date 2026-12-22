@@ -40,6 +40,23 @@ class QaRouterTest {
     }
 
     @Test
+    void routesAssistantDirectedTalkToMetaCapability() {
+        // 对助手本人的搭话/提问：之前会掉进域外，现在按能力自述回答
+        QaRouter.Decision ask = QaRouter.route("我能问你问题吗", List.of());
+        assertThat(ask.intent()).isEqualTo(QaIntent.META_CAPABILITY);
+        assertThat(ask.subtopic()).isEqualTo("invite");
+        assertThat(QaReplies.meta("invite").text()).contains("当然可以").contains("查规定");
+
+        assertThat(QaRouter.route("可以和你聊聊天吗？", List.of()).subtopic()).isEqualTo("invite");
+        assertThat(QaRouter.route("你是机器人吗？", List.of()).subtopic()).isEqualTo("identity");
+        assertThat(QaReplies.meta("identity").text()).contains("AI").contains("查规定");
+
+        // 不抢真正的具体问题
+        assertThat(QaRouter.route("能问你一下热得快算违规吗", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("今天天气怎么样？", List.of()).intent()).isEqualTo(QaIntent.OOS);
+    }
+
+    @Test
     void routesColloquialViolationQuestionsToRegulation() {
         // 「被发现了会怎么处理」这类不含设备名/条号的口语问法，应进入规定处置检索而不是被判为域外
         assertThat(QaRouter.route("被发现了会怎么处理？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
