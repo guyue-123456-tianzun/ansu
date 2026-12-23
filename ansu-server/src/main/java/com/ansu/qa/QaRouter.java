@@ -26,6 +26,15 @@ public final class QaRouter {
             "(管理员|管理端|宿管|宿管端|管理后台|后台|辅导员|维修工).{0,8}"
                     + "(怎么用|如何使用|使用说明|能做什么|能干什么|能帮我什么|能帮我做什么|有什么功能|有什么能力|怎么操作)");
 
+    /** 对助手本人的搭话：「我能问你问题吗」「可以和你聊天吗」「你会聊天吗」。 */
+    private static final Pattern META_INVITE = Pattern.compile(
+            "(能|可以|能不能|可不可以|想|让我).{0,6}(问.{0,4}问题|问你|提问|咨询你|和你聊|跟你聊|陪你聊|聊聊天|聊天|说说话)"
+                    + "|(你聪明吗|听得懂我说话吗|你会聊天吗|能陪我聊)");
+
+    /** 问助手身份：「你是机器人吗」「你是真人吗」「你是什么模型」。 */
+    private static final Pattern META_IDENTITY = Pattern.compile(
+            "你是(真人|机器人|ai|AI|人工智能)|你是什么模型");
+
     /** 宿舍号：3 位数字（如 314），排除 300W/1500W 等带单位的数字。 */
     private static final Pattern ROOM_NO = Pattern.compile(
             "(?<!\\d)([1-4]\\d{2})(?!\\d)(?!\\s*(?:[Ww]|瓦|度|元|条|块|分|次|个|人|天|小时|分钟|秒|米|层|楼|年|月|日|周|岁))");
@@ -64,7 +73,9 @@ public final class QaRouter {
                     + "|吸烟|抽烟|香烟|电子烟|烟蒂|打火机|蜡烛|蚊香|电蚊香|艾灸|烧烤|煤油炉"
                     + "|饮水机|净化器|加湿器|除湿机|空气净化器|接线板|串联|私拉|乱接|电线|飞线"
                     + "|没收|暂扣|收缴|领回|热得块|热的快|电砂锅|砂锅|烤炉|面包机|三明治机|早餐机|电蒸锅|电炖锅|电热饼|热水袋|暖宝宝|蚊帐"
-                    + "|宠物|养猫|养狗|养宠|小动物|仓鼠|乌龟|自行车");
+                    + "|宠物|养猫|养狗|养宠|小动物|仓鼠|乌龟|自行车"
+                    // 口语化的违规处置问法：「被发现了会怎么处理」「被查到怎么办」「被举报了会怎么样」
+                    + "|被发现|被查到|被查出|被逮|抓到|被举报");
 
     private static final Pattern DORM_LIFE = Pattern.compile(
             "(宿舍|寝室|室友|学校|校园|食堂|澡堂|洗澡|热水|断网|校园网|作息|生活服务)");
@@ -104,6 +115,16 @@ public final class QaRouter {
         }
         if (META.matcher(combined).find() || META_ADMIN.matcher(combined).find()) {
             return new Decision(QaIntent.META_CAPABILITY, query, "capability");
+        }
+        if (META_IDENTITY.matcher(combined).find()) {
+            return new Decision(QaIntent.META_CAPABILITY, query, "identity");
+        }
+        // 搭话类问法（「我能问你问题吗」）只有在不含具体规定/宿舍状态内容时才走能力自述，
+        // 「能问你一下热得快算违规吗」仍应进入规定检索
+        if (META_INVITE.matcher(combined).find()
+                && !REGULATION_HINT.matcher(combined).find()
+                && !isAccountQuestion(combined)) {
+            return new Decision(QaIntent.META_CAPABILITY, query, "invite");
         }
         String room = extractRoom(combined);
         if (room != null && DORM_CONTEXT.matcher(combined).find()

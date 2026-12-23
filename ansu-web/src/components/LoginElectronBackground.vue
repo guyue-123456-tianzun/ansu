@@ -418,8 +418,15 @@
   to { transform: translate(11px, -13px); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .network path, .network-nodes circle, .network-flow path, .particles circle { animation: none; }
-  /* 系统开启“减少动态效果”时仍保留极缓慢的整体漂移，不做闪烁 */
-  .network, .network-nodes { animation: net-drift 24s ease-in-out infinite alternate; }
+  /* 系统开启「减少动态效果」时：不做快速闪烁，但保留慢速、轻微的登录背景动效。
+     使用 .electron-bg 前缀 + !important 覆盖 tokens.css 的全局重置
+     （`* { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important }`），
+     否则背景会完全静止（原意是保留极慢的整体漂移）。 */
+  .electron-bg .network,
+  .electron-bg .network-nodes { animation: net-drift 24s ease-in-out infinite alternate !important; }
+  .electron-bg .network path { animation: net-breathe 10s ease-in-out infinite !important; }
+  .electron-bg .network-nodes circle { animation: node-breathe 8s ease-in-out infinite !important; }
+  .electron-bg .network-flow path { animation: net-travel 12s linear infinite !important; }
+  .electron-bg .particles circle { animation: particle-float 14s ease-in-out infinite alternate !important; }
 }
 </style>

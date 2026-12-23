@@ -40,6 +40,36 @@ class QaRouterTest {
     }
 
     @Test
+    void routesAssistantDirectedTalkToMetaCapability() {
+        // 对助手本人的搭话/提问：之前会掉进域外，现在按能力自述回答
+        QaRouter.Decision ask = QaRouter.route("我能问你问题吗", List.of());
+        assertThat(ask.intent()).isEqualTo(QaIntent.META_CAPABILITY);
+        assertThat(ask.subtopic()).isEqualTo("invite");
+        assertThat(QaReplies.meta("invite").text()).contains("当然可以").contains("查规定");
+
+        assertThat(QaRouter.route("可以和你聊聊天吗？", List.of()).subtopic()).isEqualTo("invite");
+        assertThat(QaRouter.route("你是机器人吗？", List.of()).subtopic()).isEqualTo("identity");
+        assertThat(QaReplies.meta("identity").text()).contains("AI").contains("查规定");
+
+        // 不抢真正的具体问题
+        assertThat(QaRouter.route("能问你一下热得快算违规吗", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("今天天气怎么样？", List.of()).intent()).isEqualTo(QaIntent.OOS);
+    }
+
+    @Test
+    void routesColloquialViolationQuestionsToRegulation() {
+        // 「被发现了会怎么处理」这类不含设备名/条号的口语问法，应进入规定处置检索而不是被判为域外
+        assertThat(QaRouter.route("被发现了会怎么处理？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被查到用违规电器怎么办？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被举报了会怎么样？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        assertThat(QaRouter.route("被没收了怎么办？", List.of()).intent()).isEqualTo(QaIntent.REGULATION_QA);
+        // 口语问法同时触发「违规处理」同义扩展，检索词里带上处分/扣分等条款用词
+        assertThat(QueryExpander.expand("被发现了会怎么处理？")).contains("处分").contains("扣分").contains("违规");
+        // 不误伤真正的域外问题
+        assertThat(QaRouter.route("今天天气怎么样？", List.of()).intent()).isEqualTo(QaIntent.OOS);
+    }
+
+    @Test
     void routesPersonalStateQuestionsToAccountStatus() {
         QaRouter.Decision score = QaRouter.route("我的信用分还剩多少？", List.of());
         assertThat(score.intent()).isEqualTo(QaIntent.ACCOUNT_STATUS);
