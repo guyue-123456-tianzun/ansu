@@ -71,11 +71,6 @@
       <header class="topbar">
         <div class="crumb"><b>1 号楼</b><span>/</span><span>学生社区</span><span>/</span><span>安全大屏</span></div>
         <div class="top-actions">
-          <button class="mode-btn" type="button" :aria-pressed="isFullscreen" @click="toggleFullscreen">
-            <svg v-if="!isFullscreen" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            {{ isFullscreen ? '退出全屏' : '全屏' }}
-          </button>
           <button class="mode-btn" @click="router.push('/admin/appeals')">工作台</button>
           <span class="live-pill"><i />{{ dorms.length || 0 }} 间在线</span>
           <span class="clock num">{{ clock }}</span>
@@ -283,21 +278,6 @@ const FONT_SANS = '"PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Mi
 
 const route = useRoute()
 const router = useRouter()
-const isFullscreen = ref(false)
-
-function syncFullscreen() {
-  isFullscreen.value = !!document.fullscreenElement
-}
-
-async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  } catch {
-    ElMessage.warning('当前浏览器不允许进入全屏')
-  }
-  syncFullscreen()
-}
 const auth = useAuthStore()
 const avatar = computed(() => (auth.user?.display_name || '安').trim().slice(0, 1))
 const roleText = computed(() => ({ manager: '宿管', admin: '管理员', counselor: '辅导员', repair: '维修工', guest: '访客' } as Record<string, string>)[auth.user?.role || 'manager'] || '宿管')
@@ -617,8 +597,6 @@ function resizeChart() { chart?.resize() }
 
 onMounted(() => {
   badgeStore.start()
-  syncFullscreen()
-  document.addEventListener('fullscreenchange', syncFullscreen)
   updateClock()
   if (route.query.alerts === '1') alertsOpen.value = true
   refresh()
@@ -637,7 +615,6 @@ watch(() => route.query.alerts, (value) => {
 
 onUnmounted(() => {
   badgeStore.stop()
-  document.removeEventListener('fullscreenchange', syncFullscreen)
   if (timer) window.clearInterval(timer)
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('resize', resizeChart)
