@@ -236,6 +236,22 @@ python -m venv .venv
 
 > 依赖较重的 RAG 解析/向量组件（PyMuPDF、fastembed 等）在 `requirements-rag.txt`，按需安装；未安装时侧车自动退回关键词检索。
 
+### 方式三：Docker 整套运行（可选，可与方式一同时开着）
+
+Docker Desktop 启动后，双击 `启动安宿-Docker.bat`，或：
+
+```powershell
+docker compose up -d --build
+```
+
+- 访问 **http://127.0.0.1:8081/login**，页面、接口与 AI 侧车全部跑在容器里。
+- 与本机启动完全隔离，可同时运行：本机占 3306 / 8080 / 8000，Docker 用 3307 / 8081 / 容器内网 `ai:8000`；数据库与数据卷各自独立。
+- 容器：`ansu-mysql`（数据在 `./data/mysql`）、`ansu-server`（后端 jar + 前端 `dist`）、`ansu-ai`（向量目录在命名卷）。
+- `.env` 不用改：compose 只取其中的 `JWT_SECRET`、`INTERNAL_TOKEN`、`RAG_LLM_API_KEY` 等传给容器，数据库地址固定为容器内 `mysql:3306`。
+- 停止：双击 `停止安宿-Docker.bat` 或 `docker compose stop`；查看日志：`docker compose logs -f server`。
+- 镜像直接使用现成的 `ansu-server/target/ansu-server-0.1.0.jar` 与 `ansu-web/dist`；改过源码后先重新打包（本机启动一次或 `mvn package` / `npm run build`），再执行 `docker compose up -d --build`。
+- 重置 Docker 数据：`docker compose down -v` 并删除 `data/mysql`（不影响本机 MySQL）。
+
 ### 访问与登录
 
 打开 **http://127.0.0.1:8080/login**（开发模式为 5173，生产预览 `npm run preview` 为 4173）。
