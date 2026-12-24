@@ -1,0 +1,23 @@
+# ansu-server/Dockerfile 以 01-源代码 为构建上下文，这里裁掉无关与大体积目录。
+.git
+.env
+.env.*
+logs
+data
+graphify-out
+prototype
+docs
+scripts
+ansu-ai
+ansu-server/target/classes
+ansu-server/target/test-classes
+ansu-server/target/generated-sources
+ansu-server/target/maven-archiver
+ansu-server/target/maven-status
+ansu-server/target/surefire-reports
+ansu-server/target/*.original
+ansu-web/node_modules
+ansu-web/src
+ansu-web/public
+ansu-web/mockups
+ansu-web/scripts

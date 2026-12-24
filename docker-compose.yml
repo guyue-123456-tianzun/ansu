@@ -1,3 +1,11 @@
+# AnSu · 安宿 —— Docker 整套运行（MySQL + 后端/前端 + AI 侧车）
+#
+# 与本机终端启动（启动安宿.bat）完全隔离，两套可以同时运行：
+#   本机启动  ：MySQL 3306、页面 http://127.0.0.1:8080、AI 8000
+#   Docker 启动：MySQL 3307、页面 http://127.0.0.1:8081、AI 只在容器内网 ai:8000
+#   数据库与数据卷各自独立（本机用本机 MySQL，Docker 用 ansu-mysql + 命名卷）。
+name: ansu
+
 services:
   mysql:
     image: mysql:8.0
@@ -21,3 +29,75 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: ansu-server/Dockerfile
+    image: ansu-server:docker
+    restart: unless-stopped
+    container_name: ansu-server
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    environment:
+      TZ: Asia/Shanghai
+      # 容器内走 compose 服务名与 3306，不使用宿主机 .env 里的 DB_URL
+      DB_URL: jdbc:mysql://mysql:3306/ansu?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ansu
+      DB_PASSWORD: ansu
+      JWT_SECRET: ${JWT_SECRET:-ansu-dev-secret-change-me-at-least-32-bytes}
+      AI_BASE_URL: http://ai:8000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
+      TELEMETRY_TICK_MS: ${TELEMETRY_TICK_MS:-5000}
+      TELEMETRY_EVALUATE_MS: ${TELEMETRY_EVALUATE_MS:-2000}
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      RAG_LLM_MODE: ${RAG_LLM_MODE:-api}
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-glm-4-flash}
+      RAG_LLM_MAX_SNIPPETS: ${RAG_LLM_MAX_SNIPPETS:-6}
+      RAG_LLM_REDACT: ${RAG_LLM_REDACT:-true}
+      STORAGE_ROOT: /app/data/uploads
+      REGULATION_DIR: /app/data/regulations
+      ANSU_WEB_DIST: /app/web
+    ports:
+      # 宿主机 8081，避开本机启动占用的 8080
+      - "8081:8080"
+    volumes:
+      - ansu-uploads:/app/data/uploads
+      - ansu-regulations:/app/data/regulations
+
+  ai:
+    build:
+      context: ./ansu-ai
+    image: ansu-ai:docker
+    restart: unless-stopped
+    container_name: ansu-ai
+    environment:
+      TZ: Asia/Shanghai
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      RAG_LLM_MODE: ${RAG_LLM_MODE:-api}
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-glm-4-flash}
+      RAG_LLM_BASE_URL: ${RAG_LLM_BASE_URL:-https://open.bigmodel.cn/api/paas/v4}
+      RAG_LLM_API_KEY: ${RAG_LLM_API_KEY:-}
+      RAG_LLM_MAX_SNIPPETS: ${RAG_LLM_MAX_SNIPPETS:-6}
+      RAG_LLM_REDACT: ${RAG_LLM_REDACT:-true}
+      RAG_TOP_K: ${RAG_TOP_K:-6}
+      RAG_SCORE_THRESHOLD: ${RAG_SCORE_THRESHOLD:-0.35}
+      RAG_CHROMA_DIR: /app/data/chroma
+    volumes:
+      - ansu-chroma:/app/data/chroma
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; req=urllib.request.Request('http://127.0.0.1:8000/ai/health', headers={'X-Internal-Token': os.environ.get('INTERNAL_TOKEN','')}); urllib.request.urlopen(req, timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  ansu-uploads:
+  ansu-regulations:
+  ansu-chroma:
