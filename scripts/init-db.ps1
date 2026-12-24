@@ -76,7 +76,7 @@ if ($rootPwd -eq "CHANGE_ME") {
 }
 $rootPwdIsEmpty = [string]::IsNullOrEmpty($rootPwd)
 if ($rootPwdIsEmpty) {
-    Say "[i] MYSQL_ROOT_PASSWORD 为空，将按“root 无密码”连接 MySQL" Yellow
+    Say "[i] MYSQL_ROOT_PASSWORD 为空，将按「root 无密码」连接 MySQL" Yellow
 }
 
 # 找 mysql.exe：优先 PATH，其次常见安装目录。
